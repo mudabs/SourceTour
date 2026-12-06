@@ -79,10 +79,18 @@ jobs:
         # has no patched release yet. picomatch only arrives through vite,
         # vitest, knip and micromatch (build and test tooling), matching our
         # own fixed patterns. Remove once picomatch ships a fix.
+        # GHSA-qxr8-q827-836c and GHSA-c6wh-w8c3-cv3g (glob <=14.0.5, ignore
+        # patterns) and GHSA-c859-jr93-m5j4 (minimatch <=11.0.7, escape())
+        # are the same case as the glob and minimatch ignores above: they only
+        # reach OpenNext's build step and lint tooling, which pass our own
+        # fixed patterns, and the fixes (glob 14.0.6, minimatch 11.0.8) are
+        # majors that @opennextjs/cloudflare (^13) and @eslint/config-array
+        # (^10) do not accept yet. Remove once those packages move.
         run: >-
           bun audit --ignore=GHSA-vfj7-8cjw-p6xm --ignore=GHSA-5j98-mcp5-4vw2
           --ignore=GHSA-g3hv-75wg-m249 --ignore=GHSA-3g3m-2fjr-6pw4
-          --ignore=GHSA-fc5q-39xc-vjpf
+          --ignore=GHSA-fc5q-39xc-vjpf --ignore=GHSA-qxr8-q827-836c
+          --ignore=GHSA-c6wh-w8c3-cv3g --ignore=GHSA-c859-jr93-m5j4
       - name: Tests
         run: bun run test
         env:
