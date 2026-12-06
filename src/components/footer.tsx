@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { SITE_NAME } from "~/lib/site";
+import { GITHUB_REPO_URL, SITE_NAME } from "~/lib/site";
 
 export function Footer() {
   return (
@@ -12,6 +12,13 @@ export function Footer() {
           <Link href="/self-host" className="neo-link hover:underline">
             Self-host
           </Link>
+          <span className="mx-2 text-black dark:text-neutral-100">/</span>
+          <a
+            href={`${GITHUB_REPO_URL}/discussions`}
+            className="neo-link hover:underline"
+          >
+            Community
+          </a>
         </span>
       </div>
     </footer>
