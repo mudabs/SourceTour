@@ -17,7 +17,7 @@ const HOME_DESCRIPTION = VIDEOS_ENABLED
   : "Turn any GitHub repository into an interactive architecture diagram for quick codebase understanding.";
 
 export const metadata: Metadata = {
-  title: "SourceTour - Visualize Any GitHub Repository",
+  title: "SourceTour",
   description: HOME_DESCRIPTION,
   alternates: {
     canonical: "/",
