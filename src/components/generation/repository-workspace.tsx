@@ -10,6 +10,10 @@ import {
 } from "react";
 import dynamic from "next/dynamic";
 import type { DiagramStreamState } from "~/features/diagram/types";
+import {
+  DIAGRAM_KIND_OPTIONS,
+  type DiagramKindOption,
+} from "~/features/diagram/kinds";
 import { GenerationAuditPanel } from "~/components/generation-audit-panel";
 import { loadDiagramRenderer } from "./load-diagram-renderer";
 import { GenerationActivity } from "./generation-activity";
@@ -18,6 +22,7 @@ import { GenerationFeedback } from "./generation-feedback";
 import { RepositorySource } from "./repository-source";
 import { RepositoryToolbar } from "./repository-toolbar";
 import { RepositoryStory } from "./repository-story";
+import { RepositoryDiagramKind } from "./repository-diagram-kind";
 import { useDiagramPresentation } from "./use-diagram-presentation";
 import styles from "./workspace.module.css";
 
@@ -36,6 +41,7 @@ export function RepositoryWorkspace({
   video,
   info,
   readme,
+  kinds = DIAGRAM_KIND_OPTIONS,
 }: {
   repository: string;
   state: DiagramStreamState;
@@ -52,6 +58,8 @@ export function RepositoryWorkspace({
   info?: ReactNode;
   /** A stored public diagram, which the Export menu offers for READMEs. */
   readme?: { owner: string; repo: string };
+  /** Diagram types besides the map; the map stays the default. */
+  kinds?: readonly DiagramKindOption[];
 }) {
   const {
     presented,
@@ -73,6 +81,8 @@ export function RepositoryWorkspace({
   const [zooming, setZooming] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
   const [showVideo, setShowVideo] = useState(false);
+  const [kind, setKind] = useState<DiagramKindOption | null>(null);
+  const [kindDiagram, setKindDiagram] = useState<string | null>(null);
   const videoId = useId();
   const videoVisible = Boolean(video) && toolbarVisible && showVideo;
   const workspace = useRef<HTMLElement>(null);
@@ -106,6 +116,7 @@ export function RepositoryWorkspace({
   const regenerateDiagram = () => {
     focusRun.current = document.activeElement === regenerate.current;
     setShowHistory(false);
+    setKind(null);
     onRegenerate();
   };
   const cancelGeneration = () => {
@@ -137,7 +148,7 @@ export function RepositoryWorkspace({
         <div className={styles.foldClip}>
           <RepositoryToolbar
             repository={repository}
-            diagram={result.diagram}
+            diagram={kind ? (kindDiagram ?? "") : result.diagram}
             historyId={historyId}
             historyVisible={historyVisible}
             toggleHistory={() => setShowHistory((value) => !value)}
@@ -148,7 +159,8 @@ export function RepositoryWorkspace({
             regenerateRef={regenerate}
             getSvg={getSvg}
             pending={!presented}
-            readme={readme}
+            exportDisabled={Boolean(kind) && !kindDiagram}
+            readme={kind ? undefined : readme}
             video={
               video
                 ? {
@@ -237,12 +249,41 @@ export function RepositoryWorkspace({
       <span className="sr-only" role="status">
         {announcement}
       </span>
-      <RepositoryStory
-        repository={repository}
-        getSvg={getSvg}
-        enabled={Boolean(presented) && ready && !active}
-      />
+      {kinds.length > 0 && presented && (
+        <div className={styles.kinds} role="group" aria-label="Diagram type">
+          {[null, ...kinds].map((option) => (
+            <button
+              key={option?.id ?? "map"}
+              type="button"
+              className={styles.actionButton}
+              aria-pressed={kind?.id === option?.id}
+              onClick={() => {
+                setKindDiagram(null);
+                setKind(option);
+              }}
+            >
+              {option?.label ?? "Architecture map"}
+            </button>
+          ))}
+        </div>
+      )}
+      {kind ? (
+        <RepositoryDiagramKind
+          key={kind.id}
+          repository={repository}
+          kind={kind}
+          zooming={zooming}
+          onDiagram={setKindDiagram}
+        />
+      ) : (
+        <RepositoryStory
+          repository={repository}
+          getSvg={getSvg}
+          enabled={Boolean(presented) && ready && !active}
+        />
+      )}
       <div
+        hidden={Boolean(kind)}
         className={styles.diagram}
         data-zooming={zooming}
         data-opening={opening}
@@ -255,7 +296,7 @@ export function RepositoryWorkspace({
             <div
               key={layer.key}
               className={styles.graphLayer}
-              data-diagram-visible={visible}
+              data-diagram-visible={visible && !kind}
               aria-hidden={!visible}
               inert={!visible}
             >

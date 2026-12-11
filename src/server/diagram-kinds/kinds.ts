@@ -1,0 +1,64 @@
+import "server-only";
+
+import type { GithubData } from "~/server/generate/github";
+import type { SourceContext } from "~/server/generate/source-context";
+import type { StorageLocation } from "~/server/storage/cache-key";
+import type { DiagramArtifact } from "~/server/storage/types";
+
+export interface DiagramKindInput {
+  /** owner/repo */
+  repository: string;
+  /** The stored architecture map. */
+  map: DiagramArtifact;
+  /** The repository as read now, with the caller's token. */
+  github: GithubData;
+  /** Bounded excerpts of these files, read with the caller's token. */
+  readSource: (paths: string[]) => Promise<SourceContext>;
+  apiKey?: string;
+  signal: AbortSignal;
+}
+
+export type DiagramKindBuild =
+  | {
+      available: true;
+      mermaid: string;
+      model: string | null;
+      /** Repository paths each element comes from, keyed by element id. */
+      evidence: Record<string, string[]>;
+    }
+  /** The repository lacks what this type is drawn from. */
+  | { available: false; reason: string };
+
+export interface DiagramKindDefinition {
+  /** Lowercase letters, digits and dashes; it is part of the storage key. */
+  id: string;
+  /** Raise it when the output changes so stored copies are made again. */
+  version: number;
+  /** Model-written types count against the generation rate limit. */
+  usesModel: boolean;
+  build: (input: DiagramKindInput) => Promise<DiagramKindBuild>;
+}
+
+/** Every diagram type the server can make; it matches `DIAGRAM_KIND_OPTIONS`. */
+export const DIAGRAM_KINDS: ReadonlyMap<string, DiagramKindDefinition> =
+  new Map();
+
+export const DIAGRAM_KIND_ID = /^[a-z][a-z0-9-]*$/;
+
+/**
+ * A kind lives beside the map it was built from, in the same bucket and namespace, so a private map's kinds stay
+ * private. The kind is a prefix segment, never a suffix on the repository name, so no repository name can reach
+ * another repository's or another kind's object.
+ */
+export function kindLocation(
+  location: StorageLocation,
+  kind: string,
+): { bucket: string; key: string } {
+  if (!DIAGRAM_KIND_ID.test(kind)) {
+    throw new Error(`Invalid diagram kind: ${kind}`);
+  }
+  return {
+    bucket: location.bucket,
+    key: location.artifactKey.replace(/^([a-z]+)\/v1\//, `kind/v1/${kind}/$1/`),
+  };
+}

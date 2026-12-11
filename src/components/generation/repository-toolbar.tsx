@@ -20,6 +20,7 @@ export function RepositoryToolbar({
   regenerateRef,
   getSvg,
   pending,
+  exportDisabled = false,
   video,
   readme,
 }: {
@@ -35,6 +36,7 @@ export function RepositoryToolbar({
   regenerateRef: RefObject<HTMLButtonElement | null>;
   getSvg: () => SVGSVGElement | null;
   pending: boolean;
+  exportDisabled?: boolean;
   video?: { id: string; open: boolean; toggle: () => void };
   readme?: { owner: string; repo: string };
 }) {
@@ -95,7 +97,7 @@ export function RepositoryToolbar({
             repository={repository}
             diagram={diagram}
             getSvg={getSvg}
-            disabled={pending}
+            disabled={pending || exportDisabled}
             readme={readme}
           />
         </div>
