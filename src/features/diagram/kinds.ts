@@ -9,7 +9,7 @@ export interface DiagramKindOption {
 
 export const DIAGRAM_KIND_OPTIONS: readonly DiagramKindOption[] = [];
 
-export interface DiagramKindEvidence {
+interface DiagramKindEvidence {
   path: string;
   url: string;
 }

@@ -295,6 +295,12 @@ describe("kind storage", () => {
     expect(() => kindLocation(privateMap, "../public")).toThrow(
       "Invalid diagram kind",
     );
+    expect(() =>
+      kindLocation(
+        { ...privateMap, artifactKey: "other/acme/demo.json" },
+        "erd",
+      ),
+    ).toThrow("Unexpected map key");
   });
 
   it("lists the same kinds on the server and on the page", () => {

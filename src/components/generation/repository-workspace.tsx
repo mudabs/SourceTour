@@ -262,6 +262,7 @@ export function RepositoryWorkspace({
               className={styles.actionButton}
               aria-pressed={kind?.id === option?.id}
               onClick={() => {
+                if (option?.id === kind?.id) return;
                 setKindDiagram(null);
                 setKind(option);
               }}

@@ -5,7 +5,7 @@ import type { SourceContext } from "~/server/generate/source-context";
 import type { StorageLocation } from "~/server/storage/cache-key";
 import type { DiagramArtifact } from "~/server/storage/types";
 
-export interface DiagramKindInput {
+interface DiagramKindInput {
   /** owner/repo */
   repository: string;
   /** The stored architecture map. */
@@ -57,8 +57,13 @@ export function kindLocation(
   if (!DIAGRAM_KIND_ID.test(kind)) {
     throw new Error(`Invalid diagram kind: ${kind}`);
   }
+  const prefix = /^(public|private)\/v1\//.exec(location.artifactKey);
+  if (!prefix) {
+    // Never fall back to the map's own key.
+    throw new Error(`Unexpected map key: ${location.artifactKey}`);
+  }
   return {
     bucket: location.bucket,
-    key: location.artifactKey.replace(/^([a-z]+)\/v1\//, `kind/v1/${kind}/$1/`),
+    key: `kind/v1/${kind}/${prefix[1]}/${location.artifactKey.slice(prefix[0].length)}`,
   };
 }

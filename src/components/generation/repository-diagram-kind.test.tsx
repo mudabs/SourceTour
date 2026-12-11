@@ -119,6 +119,9 @@ describe("diagram types on the repository page", () => {
 
     const exportButton = screen.getByRole("button", { name: "Export" });
     await waitFor(() => expect(exportButton).toBeEnabled());
+    // Choosing the type already shown keeps it exportable.
+    fireEvent.click(screen.getByRole("button", { name: "Test diagram" }));
+    expect(exportButton).toBeEnabled();
     fireEvent.click(exportButton);
     // README embeds show the map, so they are not offered for other types.
     expect(screen.queryByRole("button", { name: "README picture" })).toBeNull();

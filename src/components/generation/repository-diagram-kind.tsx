@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import type {
   DiagramKindOption,
@@ -34,6 +34,13 @@ export function RepositoryDiagramKind({
 }) {
   const [view, setView] = useState<View>({ phase: "loading" });
   const [owner, repo] = repository.split("/");
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
 
   const request = useCallback(
     async (action: "read" | "generate"): Promise<View> => {
@@ -77,12 +84,12 @@ export function RepositoryDiagramKind({
 
   const generate = async () => {
     setView({ phase: "generating" });
-    setView(
-      await request("generate").catch(() => ({
-        phase: "error" as const,
-        message: "This diagram is unavailable right now.",
-      })),
-    );
+    const next = await request("generate").catch(() => ({
+      phase: "error" as const,
+      message: "This diagram is unavailable right now.",
+    }));
+    // Switching to another type while it is made leaves nothing to update.
+    if (mounted.current) setView(next);
   };
 
   const makeButton = (label: string) => (
