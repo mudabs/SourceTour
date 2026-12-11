@@ -118,13 +118,20 @@ beforeEach(() => {
   mocks.getGithubData.mockResolvedValue({
     ref: SHA,
     isPrivate: false,
-    pathTypes: new Map([["src/a.ts", "blob"]]),
+    pathTypes: new Map([
+      ["src", "tree"],
+      ["src/a.ts", "blob"],
+    ]),
   });
   build = {
     available: true,
     mermaid: "flowchart TD\n  a[A] --> b[B]",
     model: null,
-    evidence: { a: ["src/a.ts", "src/a.ts", "invented.ts"], b: ["nope.ts"] },
+    evidence: {
+      a: ["src/a.ts", "src/a.ts", "invented.ts"],
+      b: ["nope.ts"],
+      c: ["src"],
+    },
   };
   storeMap(PUBLIC_MAP, "2026-12-01T00:00:00.000Z");
 });
@@ -155,6 +162,13 @@ describe("diagram kind requests", () => {
             {
               path: "src/a.ts",
               url: `https://github.com/acme/demo/blob/${SHA}/src/a.ts`,
+            },
+          ],
+          // Folders link to GitHub's folder view.
+          c: [
+            {
+              path: "src",
+              url: `https://github.com/acme/demo/tree/${SHA}/src`,
             },
           ],
         },

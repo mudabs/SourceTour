@@ -45,15 +45,16 @@ const requestSchema = z.strictObject({
   github_pat: credentialSchema.optional(),
 });
 
-function fileUrl(
+function pathUrl(
   username: string,
   repo: string,
   ref: string,
   path: string,
+  type: "blob" | "tree",
 ): string {
   const encode = (value: string) =>
     value.split("/").map(encodeURIComponent).join("/");
-  return `https://github.com/${encodeURIComponent(username)}/${encodeURIComponent(repo)}/blob/${encode(ref)}/${encode(path)}`;
+  return `https://github.com/${encodeURIComponent(username)}/${encodeURIComponent(repo)}/${type}/${encode(ref)}/${encode(path)}`;
 }
 
 function reply(body: DiagramKindResponse): Response {
@@ -188,7 +189,13 @@ export async function handleDiagramKindRequest(
       if (known.length > 0) {
         evidence[element] = known.map((path) => ({
           path,
-          url: fileUrl(username, repo, github.ref, path),
+          url: pathUrl(
+            username,
+            repo,
+            github.ref,
+            path,
+            github.pathTypes.get(path) ?? "blob",
+          ),
         }));
       }
     }
