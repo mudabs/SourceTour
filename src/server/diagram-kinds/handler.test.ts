@@ -47,6 +47,7 @@ import {
   type DiagramKindResponse,
 } from "~/features/diagram/kinds";
 import { getPrivateLocation } from "~/server/storage/cache-key";
+import { folderMindMap } from "./folder-mind-map";
 import { handleDiagramKindRequest } from "./handler";
 import {
   DIAGRAM_KINDS,
@@ -85,6 +86,7 @@ function storeMap(key: string, generatedAt: string) {
 
 async function call(
   body: Record<string, unknown>,
+  using: ReadonlyMap<string, DiagramKindDefinition> = kinds,
 ): Promise<{ status: number; data: DiagramKindResponse & { error?: string } }> {
   const response = await handleDiagramKindRequest(
     new Request("https://gitdiagram.com/api/diagram-kind", {
@@ -101,7 +103,7 @@ async function call(
         ...body,
       }),
     }),
-    kinds,
+    using,
   );
   return { status: response.status, data: await response.json() };
 }
@@ -289,6 +291,25 @@ describe("diagram kind requests", () => {
       new Map([["test", modelKind]]),
     );
     expect(response.status).toBe(429);
+  });
+
+  it("makes the folder map from the repository re-read", async () => {
+    const made = await call(
+      { kind: "folders", action: "generate" },
+      DIAGRAM_KINDS,
+    );
+    expect(made.data).toMatchObject({
+      status: "ready",
+      record: {
+        kind: "folders",
+        model: null,
+        mermaid: "mindmap\n  root((acme/demo - 0 files))\n    f0[src - 1 file]",
+        evidence: {
+          f0: [{ url: `https://github.com/acme/demo/tree/${SHA}/src` }],
+        },
+      },
+    });
+    expect(DIAGRAM_KINDS.get("folders")).toBe(folderMindMap);
   });
 
   it("rejects unknown kinds and requests without a map", async () => {
