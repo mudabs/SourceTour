@@ -1,0 +1,328 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("server-only", () => ({}));
+
+const mocks = vi.hoisted(() => ({
+  objects: new Map<string, unknown>(),
+  reads: [] as string[],
+  getGithubData: vi.fn(),
+  consumeGenerationRateLimit: vi.fn(),
+}));
+
+vi.mock("~/server/storage/r2", () => ({
+  R2_REQUEST_TIMEOUT_MS: 1000,
+  getJsonObject: async (bucket: string, key: string) => {
+    mocks.reads.push(`${bucket}/${key}`);
+    return structuredClone(mocks.objects.get(`${bucket}/${key}`) ?? null);
+  },
+  putJsonObject: async (bucket: string, key: string, value: unknown) => {
+    mocks.objects.set(`${bucket}/${key}`, structuredClone(value));
+  },
+}));
+vi.mock("~/server/http/request-credentials", () => ({
+  resolveRequestCredentials: async (
+    _request: Request,
+    { githubPat }: { githubPat?: string },
+  ) => ({ githubPat, githubStorageKey: githubPat }),
+}));
+vi.mock("~/server/generate/github", () => ({
+  getGithubData: mocks.getGithubData,
+}));
+vi.mock("~/server/generate/source-context", () => ({
+  fetchSourceContext: async ({
+    selectedPaths,
+  }: {
+    selectedPaths: string[];
+  }) => ({ text: selectedPaths.join("\n"), paths: selectedPaths }),
+}));
+vi.mock("~/server/generate/rate-limit", () => ({
+  consumeGenerationInfrastructureRateLimit: async () => ({ allowed: true }),
+  consumeGenerationRateLimit: mocks.consumeGenerationRateLimit,
+  getGenerationInfrastructureRateLimitMessage: () => "slow down",
+  getGenerationRateLimitMessage: () => "slow down",
+}));
+
+import {
+  DIAGRAM_KIND_OPTIONS,
+  type DiagramKindResponse,
+} from "~/features/diagram/kinds";
+import { getPrivateLocation } from "~/server/storage/cache-key";
+import { handleDiagramKindRequest } from "./handler";
+import {
+  DIAGRAM_KINDS,
+  kindLocation,
+  type DiagramKindBuild,
+  type DiagramKindDefinition,
+} from "./kinds";
+
+const SHA = "a".repeat(40);
+const PUBLIC_MAP = "public-bucket/public/v1/acme/demo.json";
+
+let build: DiagramKindBuild;
+const testKind: DiagramKindDefinition = {
+  id: "test",
+  version: 1,
+  usesModel: false,
+  build: vi.fn(async ({ readSource }) => {
+    await readSource(["src/a.ts"]);
+    return build;
+  }),
+};
+const kinds = new Map([[testKind.id, testKind]]);
+
+function storeMap(key: string, generatedAt: string) {
+  mocks.objects.set(key, {
+    version: 1,
+    visibility: key.startsWith("private") ? "private" : "public",
+    username: "acme",
+    repo: "demo",
+    diagram: "flowchart TD\nA-->B",
+    explanation: "",
+    graph: null,
+    generatedAt,
+  });
+}
+
+async function call(
+  body: Record<string, unknown>,
+): Promise<{ status: number; data: DiagramKindResponse & { error?: string } }> {
+  const response = await handleDiagramKindRequest(
+    new Request("https://gitdiagram.com/api/diagram-kind", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Origin: "https://gitdiagram.com",
+        "Sec-Fetch-Site": "same-origin",
+      },
+      body: JSON.stringify({
+        username: "acme",
+        repo: "demo",
+        kind: "test",
+        ...body,
+      }),
+    }),
+    kinds,
+  );
+  return { status: response.status, data: await response.json() };
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.spyOn(console, "info").mockImplementation(() => undefined);
+  vi.spyOn(console, "error").mockImplementation(() => undefined);
+  process.env.R2_PUBLIC_BUCKET = "public-bucket";
+  process.env.R2_PRIVATE_BUCKET = "private-bucket";
+  process.env.CACHE_KEY_SECRET = "secret";
+  mocks.objects.clear();
+  mocks.reads.length = 0;
+  mocks.getGithubData.mockResolvedValue({
+    ref: SHA,
+    isPrivate: false,
+    pathTypes: new Map([
+      ["src", "tree"],
+      ["src/a.ts", "blob"],
+    ]),
+  });
+  build = {
+    available: true,
+    mermaid: "flowchart TD\n  a[A] --> b[B]",
+    model: null,
+    evidence: {
+      a: ["src/a.ts", "src/a.ts", "invented.ts"],
+      b: ["nope.ts"],
+      c: ["src"],
+    },
+  };
+  storeMap(PUBLIC_MAP, "2026-12-01T00:00:00.000Z");
+});
+
+describe("diagram kind requests", () => {
+  it("generates, stores and reads back a kind with its provenance", async () => {
+    expect(await call({ action: "read" })).toEqual({
+      status: 200,
+      data: { status: "missing" },
+    });
+
+    const made = await call({ action: "generate" });
+    expect(made.status).toBe(200);
+    expect(made.data).toMatchObject({
+      status: "ready",
+      stale: false,
+      record: {
+        kind: "test",
+        version: 1,
+        repository: "acme/demo",
+        diagramGeneratedAt: "2026-12-01T00:00:00.000Z",
+        ref: SHA,
+        model: null,
+        mermaid: build.available && build.mermaid,
+        // Only files that exist in the repository count as evidence.
+        evidence: {
+          a: [
+            {
+              path: "src/a.ts",
+              url: `https://github.com/acme/demo/blob/${SHA}/src/a.ts`,
+            },
+          ],
+          // Folders link to GitHub's folder view.
+          c: [
+            {
+              path: "src",
+              url: `https://github.com/acme/demo/tree/${SHA}/src`,
+            },
+          ],
+        },
+      },
+    });
+    expect(
+      mocks.objects.has("public-bucket/kind/v1/test/public/acme/demo.json"),
+    ).toBe(true);
+    // A kind that draws without a model does not spend the generation limit.
+    expect(mocks.consumeGenerationRateLimit).not.toHaveBeenCalled();
+
+    expect(await call({ action: "read" })).toEqual(made);
+    expect(await call({ action: "generate" })).toEqual(made);
+    expect(testKind.build).toHaveBeenCalledTimes(1);
+  });
+
+  it("marks a kind stale once the map is regenerated, and remakes it on request", async () => {
+    await call({ action: "generate" });
+    storeMap(PUBLIC_MAP, "2026-12-09T00:00:00.000Z");
+
+    const read = await call({ action: "read" });
+    expect(read.data).toMatchObject({
+      status: "ready",
+      stale: true,
+      record: { diagramGeneratedAt: "2026-12-01T00:00:00.000Z" },
+    });
+
+    const remade = await call({ action: "generate" });
+    expect(remade.data).toMatchObject({
+      status: "ready",
+      stale: false,
+      record: { diagramGeneratedAt: "2026-12-09T00:00:00.000Z" },
+    });
+  });
+
+  it("reports a kind whose inputs are missing as not available and stores nothing", async () => {
+    build = { available: false, reason: "No schema files were found." };
+
+    expect(await call({ action: "generate" })).toEqual({
+      status: 200,
+      data: { status: "unavailable", reason: "No schema files were found." },
+    });
+    expect([...mocks.objects.keys()]).toEqual([PUBLIC_MAP]);
+  });
+
+  it.each([
+    'flowchart TD\n  a[A]\n  click a "javascript:alert(1)"',
+    '%%{init: {"securityLevel": "loose"}}%%\nflowchart TD\n  a[A]',
+    "   ",
+  ])("refuses Mermaid that fails the security checks: %j", async (mermaid) => {
+    build = { available: true, mermaid, model: null, evidence: {} };
+
+    expect((await call({ action: "generate" })).status).toBe(502);
+    expect([...mocks.objects.keys()]).toEqual([PUBLIC_MAP]);
+  });
+
+  it("never serves a private repository's kind without the caller's token", async () => {
+    mocks.objects.clear();
+    const privateMap = getPrivateLocation("acme", "demo", "token");
+    storeMap(
+      `${privateMap.bucket}/${privateMap.artifactKey}`,
+      "2026-12-01T00:00:00.000Z",
+    );
+    mocks.getGithubData.mockResolvedValue({
+      ref: SHA,
+      isPrivate: true,
+      pathTypes: new Map(),
+    });
+
+    const made = await call({ action: "generate", github_pat: "token" });
+    expect(made.data).toMatchObject({ status: "ready" });
+    const kindKey = kindLocation(privateMap, "test");
+    expect(mocks.objects.has(`${kindKey.bucket}/${kindKey.key}`)).toBe(true);
+
+    mocks.reads.length = 0;
+    for (const action of ["read", "generate"]) {
+      expect((await call({ action })).status).toBe(404);
+    }
+    expect(mocks.reads.every((key) => key.startsWith("public-bucket/"))).toBe(
+      true,
+    );
+  });
+
+  it("does not store a repository that became private in the public namespace", async () => {
+    mocks.getGithubData.mockResolvedValue({
+      ref: SHA,
+      isPrivate: true,
+      pathTypes: new Map(),
+    });
+
+    expect(
+      (await call({ action: "generate", github_pat: "token" })).status,
+    ).toBe(403);
+    expect([...mocks.objects.keys()]).toEqual([PUBLIC_MAP]);
+  });
+
+  it("counts a model-written kind against the generation limit", async () => {
+    const modelKind = { ...testKind, usesModel: true };
+    mocks.consumeGenerationRateLimit.mockResolvedValue({
+      allowed: false,
+      retryAfterSeconds: 60,
+    });
+    const response = await handleDiagramKindRequest(
+      new Request("https://gitdiagram.com/api/diagram-kind", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Origin: "https://gitdiagram.com",
+          "Sec-Fetch-Site": "same-origin",
+        },
+        body: JSON.stringify({
+          username: "acme",
+          repo: "demo",
+          kind: "test",
+          action: "generate",
+        }),
+      }),
+      new Map([["test", modelKind]]),
+    );
+    expect(response.status).toBe(429);
+  });
+
+  it("rejects unknown kinds and requests without a map", async () => {
+    expect((await call({ kind: "other", action: "read" })).status).toBe(404);
+    mocks.objects.clear();
+    expect((await call({ action: "read" })).status).toBe(404);
+  });
+});
+
+describe("kind storage", () => {
+  it("puts the kind in a prefix segment beside the map's namespace", () => {
+    const privateMap = getPrivateLocation("acme", "demo", "token");
+    const key = kindLocation(privateMap, "erd");
+    expect(key.bucket).toBe("private-bucket");
+    expect(key.key).toBe(
+      privateMap.artifactKey.replace("private/v1/", "kind/v1/erd/private/"),
+    );
+    expect(() => kindLocation(privateMap, "../public")).toThrow(
+      "Invalid diagram kind",
+    );
+    expect(() =>
+      kindLocation(
+        { ...privateMap, artifactKey: "other/acme/demo.json" },
+        "erd",
+      ),
+    ).toThrow("Unexpected map key");
+  });
+
+  it("lists the same kinds on the server and on the page", () => {
+    expect([...DIAGRAM_KINDS.keys()].sort()).toEqual(
+      DIAGRAM_KIND_OPTIONS.map((option) => option.id).sort(),
+    );
+    for (const [id, definition] of DIAGRAM_KINDS) {
+      expect(definition.id).toBe(id);
+    }
+  });
+});

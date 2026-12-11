@@ -1,0 +1,163 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
+import type {
+  DiagramKindOption,
+  DiagramKindRecord,
+  DiagramKindResponse,
+} from "~/features/diagram/kinds";
+import { loadDiagramRenderer } from "./load-diagram-renderer";
+import styles from "./story.module.css";
+import workspaceStyles from "./workspace.module.css";
+
+const MermaidChart = dynamic(loadDiagramRenderer, { loading: () => null });
+
+type View =
+  | { phase: "loading" | "missing" | "generating" }
+  | { phase: "error"; message: string }
+  | { phase: "unavailable"; reason: string }
+  | { phase: "ready"; stale: boolean; record: DiagramKindRecord };
+
+/** One diagram type other than the map: read on open, made on request, kept with the map it was built from. */
+export function RepositoryDiagramKind({
+  repository,
+  kind,
+  zooming,
+  onDiagram,
+}: {
+  repository: string;
+  kind: DiagramKindOption;
+  zooming: boolean;
+  /** The Mermaid source being shown, for Export; null while there is none. */
+  onDiagram: (mermaid: string | null) => void;
+}) {
+  const [view, setView] = useState<View>({ phase: "loading" });
+  const [owner, repo] = repository.split("/");
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+
+  const request = useCallback(
+    async (action: "read" | "generate"): Promise<View> => {
+      const response = await fetch("/api/diagram-kind", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ username: owner, repo, kind: kind.id, action }),
+      });
+      const data = (await response.json().catch(() => ({}))) as
+        DiagramKindResponse | { error?: string };
+      if (!response.ok || !("status" in data)) {
+        return {
+          phase: "error",
+          message:
+            ("error" in data && data.error) ||
+            "This diagram is unavailable right now.",
+        };
+      }
+      return data.status === "ready"
+        ? { phase: "ready", stale: data.stale, record: data.record }
+        : data.status === "unavailable"
+          ? { phase: "unavailable", reason: data.reason }
+          : { phase: "missing" };
+    },
+    [owner, repo, kind.id],
+  );
+
+  useEffect(() => {
+    let current = true;
+    setView({ phase: "loading" });
+    request("read")
+      .catch(() => ({ phase: "missing" }) as View)
+      .then((next) => current && setView(next));
+    return () => {
+      current = false;
+    };
+  }, [request]);
+
+  const shown = view.phase === "ready" ? view.record.mermaid : null;
+  useEffect(() => onDiagram(shown), [shown, onDiagram]);
+
+  const generate = async () => {
+    setView({ phase: "generating" });
+    const next = await request("generate").catch(() => ({
+      phase: "error" as const,
+      message: "This diagram is unavailable right now.",
+    }));
+    // Switching to another type while it is made leaves nothing to update.
+    if (mounted.current) setView(next);
+  };
+
+  const makeButton = (label: string) => (
+    <button
+      type="button"
+      className={styles.primary}
+      onClick={generate}
+      disabled={view.phase === "generating"}
+    >
+      {view.phase === "generating" ? "Reading the code…" : label}
+    </button>
+  );
+
+  if (view.phase === "loading") {
+    return <p className={styles.muted}>Loading {kind.label}…</p>;
+  }
+  if (view.phase !== "ready") {
+    return (
+      <section className={styles.card} aria-label={kind.label}>
+        <div className={styles.cardHeader}>
+          <h2>{kind.label}</h2>
+        </div>
+        {view.phase === "unavailable" ? (
+          <p className={styles.muted}>
+            Not available for this repository. {view.reason}
+          </p>
+        ) : (
+          <>
+            {view.phase === "error" && (
+              <p className={styles.error}>{view.message}</p>
+            )}
+            {makeButton(`Make the ${kind.label}`)}
+          </>
+        )}
+      </section>
+    );
+  }
+
+  const { record, stale } = view;
+  return (
+    <>
+      <section className={styles.card} aria-label={kind.label}>
+        <div className={styles.cardHeader}>
+          <h2>{kind.label}</h2>
+          <span className={styles.ref} title={record.ref}>
+            at {record.ref.length === 40 ? record.ref.slice(0, 7) : record.ref}
+            {record.model ? ` · ${record.model}` : ""}
+          </span>
+        </div>
+        {stale && (
+          <>
+            <p className={styles.muted}>
+              Made from an older architecture map. It may not match the map
+              shown now.
+            </p>
+            {makeButton("Make it again")}
+          </>
+        )}
+      </section>
+      <div className={workspaceStyles.diagram} data-zooming={zooming}>
+        <div className={workspaceStyles.graphLayer} data-diagram-visible="true">
+          <MermaidChart
+            chart={record.mermaid}
+            zoomingEnabled={zooming}
+            containerClassName={workspaceStyles.chart}
+          />
+        </div>
+      </div>
+    </>
+  );
+}

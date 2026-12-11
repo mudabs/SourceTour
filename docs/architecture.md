@@ -24,6 +24,7 @@ The Workers serve both the UI and the generation endpoints:
 - `/api/generate/stream` streams Server-Sent Events for explanation and graph progress.
 - `/api/generate/cancel` records authenticated, same-origin cancellation signals.
 - `/api/diagram-state` reads and writes the persisted result contract.
+- `/api/diagram-kind` makes or returns one diagram type other than the architecture map (`src/server/diagram-kinds`), with the same rate limits as the story.
 - `/api/healthz` provides a lightweight deployment health check.
 
 Long-running generation uses a 300-second route budget with a shorter application deadline so quota reconciliation and persistence still have time to finish. Requests use explicit upstream deadlines, retries, structured logs, heartbeats, and distributed cancellation rather than process-local state.
@@ -48,6 +49,7 @@ The full Mermaid parser remains in the test suite as a compiler contract test. I
 
 - **Successful public generations:** R2 object keyed by repository
 - **Successful private generations:** separate R2 namespace derived with a server-side secret
+- **Other diagram types:** one R2 object per repository and type at `kind/v1/<type>/` beside the map's own key, in the map's bucket and namespace. Each records the map's `generatedAt`, so a regenerated map marks it stale. A type whose inputs the repository lacks is reported as not available and is not stored.
 - **Complimentary quota and active cancellation tokens:** Upstash Redis
 - **Terminal failures without a saved artifact:** short-lived Upstash state
 - **Concurrent writes:** distributed lock plus newest-session-wins persistence
