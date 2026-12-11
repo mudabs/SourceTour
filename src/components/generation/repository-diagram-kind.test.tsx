@@ -144,6 +144,39 @@ describe("diagram types on the repository page", () => {
     expect(screen.getByRole("button", { name: "Export" })).toBeDisabled();
   });
 
+  it("shows the map again while it is regenerated", async () => {
+    replies = [{ status: "ready", stale: false, record }];
+    const { rerender } = render(
+      <RepositoryWorkspace
+        repository="acme/demo"
+        loading={false}
+        onRegenerate={vi.fn()}
+        onCancel={vi.fn()}
+        onRenderError={vi.fn()}
+        state={{ status: "complete", diagram: "map", explanation: "" }}
+        kinds={[{ id: "test", label: "Test diagram" }]}
+      />,
+    );
+    act(() => completions.get("map")?.());
+    fireEvent.click(screen.getByRole("button", { name: "Test diagram" }));
+    await screen.findByTestId(`chart-${record.mermaid}`);
+
+    rerender(
+      <RepositoryWorkspace
+        repository="acme/demo"
+        loading
+        onRegenerate={vi.fn()}
+        onCancel={vi.fn()}
+        onRenderError={vi.fn()}
+        state={{ status: "started", startedAt: 1 }}
+        kinds={[{ id: "test", label: "Test diagram" }]}
+      />,
+    );
+    expect(screen.queryByTestId(`chart-${record.mermaid}`)).toBeNull();
+    expect(screen.getByTestId("chart-map").closest("[hidden]")).toBeNull();
+    expect(screen.queryByRole("group", { name: "Diagram type" })).toBeNull();
+  });
+
   it("marks a type built from an older map as stale", async () => {
     replies = [{ status: "ready", stale: true, record }];
     openKind();

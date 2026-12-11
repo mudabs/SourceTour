@@ -81,8 +81,12 @@ export function RepositoryWorkspace({
   const [zooming, setZooming] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
   const [showVideo, setShowVideo] = useState(false);
-  const [kind, setKind] = useState<DiagramKindOption | null>(null);
+  const [selectedKind, setKind] = useState<DiagramKindOption | null>(null);
   const [kindDiagram, setKindDiagram] = useState<string | null>(null);
+  // Other types show only beside a drawn map; a run always shows the map.
+  const kindsVisible =
+    kinds.length > 0 && Boolean(presented) && ready && !active;
+  const kind = kindsVisible ? selectedKind : null;
   const videoId = useId();
   const videoVisible = Boolean(video) && toolbarVisible && showVideo;
   const workspace = useRef<HTMLElement>(null);
@@ -249,7 +253,7 @@ export function RepositoryWorkspace({
       <span className="sr-only" role="status">
         {announcement}
       </span>
-      {kinds.length > 0 && presented && (
+      {kindsVisible && (
         <div className={styles.kinds} role="group" aria-label="Diagram type">
           {[null, ...kinds].map((option) => (
             <button
@@ -302,7 +306,7 @@ export function RepositoryWorkspace({
             >
               <MermaidChart
                 chart={layer.diagram}
-                zoomingEnabled={zooming}
+                zoomingEnabled={zooming && !kind}
                 containerClassName={styles.chart}
                 onRenderComplete={candidate ? complete : undefined}
                 onRenderError={candidate ? fail : undefined}
