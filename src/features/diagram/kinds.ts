@@ -18,7 +18,7 @@ export const DIAGRAM_KIND_OPTIONS: readonly DiagramKindOption[] = [
   },
   {
     id: "imports",
-    label: "Import graph",
+    label: "File dependencies",
     description:
       "Which code files use which: an arrow from A to B means A imports B. Drawn from the import lines in the files SourceTour read, without AI.",
   },
