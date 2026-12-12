@@ -52,6 +52,13 @@ const TEST_FILE =
   /(?:\.test|\.spec|_test|\.stories)\.[^/]+$|(?:^|\/)test_[^/]+$/i;
 const MIGRATION = /(?:^|\/)migrations?\//i;
 
+// A whole word of the file name: `auth.machine.ts` and `cartSlice.ts`, not `restore.ts`. "store" alone also names
+// storage modules (`quota-store.ts`), so only a file or folder called that counts.
+const MACHINE =
+  /(?:^|[._-])(?:[Mm]achine|[Ss]tatechart|[Ff]sm)s?\.[^.]+$|[a-z0-9](?:Machine|Statechart|Fsm)s?\.[^.]+$/;
+const REDUCER =
+  /(?:^|[._-])(?:[Rr]educer|[Ss]lice)s?\.[^.]+$|[a-z0-9](?:Reducer|Slice)s?\.[^.]+$/;
+const compare = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 const fileName = (path: string) => path.slice(path.lastIndexOf("/") + 1);
 
 /** How useful a path is for the kind; 0 means it does not match. */
@@ -59,14 +66,15 @@ const SCORES: Record<TargetedKind, (path: string) => number> = {
   schema: (path) => {
     const file = fileName(path);
     if (/\.prisma$/i.test(file)) return 100;
-    if (/^(?:schema\.rb|structure\.sql)$/i.test(file)) return 90;
+    if (/^(?:schema\.rb|structure\.sql|schema\.sql)$/i.test(file)) return 90;
     if (/(?:^|\/)(?:db|database|drizzle)\/schema\.[cm]?[jt]s$/i.test(path))
       return 85;
     if (/^models\.py$/i.test(file) || /\.(?:entity|model)\.[jt]s$/i.test(file))
       return 70;
     if (/(?:^|\/)(?:models|entities)\/[^/]+$/i.test(path) && isSourceFile(path))
       return 60;
-    if (/\.sql$/i.test(file)) return MIGRATION.test(path) ? 40 : 50;
+    // Migrations before other SQL, such as seeds and queries.
+    if (/\.sql$/i.test(file)) return MIGRATION.test(path) ? 40 : 30;
     return 0;
   },
   deployment: (path) => {
@@ -103,13 +111,12 @@ const SCORES: Record<TargetedKind, (path: string) => number> = {
   state: (path) => {
     if (!isSourceFile(path)) return 0;
     const file = fileName(path);
-    if (/(?:machine|statechart|fsm)s?\.[^/]+$/i.test(file)) return 80;
-    if (/(?:reducer|slice|store)s?\.[^/]+$/i.test(file)) return 70;
-    if (
-      /(?:^|\/)(?:store|stores|state|machines?|reducers?)\/[^/]+$/i.test(path)
-    )
+    if (MACHINE.test(file)) return 80;
+    if (REDUCER.test(file)) return 70;
+    if (/(?:^|\/)(?:stores?|machines?|reducers?)\/[^/]+$/i.test(path))
       return 60;
-    if (/^(?:enums?|status(?:es)?|states?)\.[^/]+$/i.test(file)) return 50;
+    if (/^stores?\.[^.]+$/i.test(file)) return 55;
+    if (/^(?:enums?|status(?:es)?|states?)\.[^.]+$/i.test(file)) return 50;
     return 0;
   },
 };
@@ -135,9 +142,10 @@ export function selectTargetedFiles(
         b.score - a.score ||
         a.path.split("/").length - b.path.split("/").length ||
         // Among migrations, the newest describe the schema as it is now.
+        // Code-unit order, so the list does not depend on the runtime's locale.
         (MIGRATION.test(a.path) && MIGRATION.test(b.path)
-          ? b.path.localeCompare(a.path)
-          : a.path.localeCompare(b.path)),
+          ? compare(b.path, a.path)
+          : compare(a.path, b.path)),
     );
 
   const budget = TARGETED_BUDGETS[kind];

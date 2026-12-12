@@ -68,6 +68,7 @@ describe("targeted file selectors", () => {
         "app/models.py",
         "src/user.entity.ts",
         "db/seed.sql",
+        "db/schema.sql",
         "prisma/schema.prisma",
         "examples/blog/schema.prisma",
         "test/fixtures/schema.sql",
@@ -75,12 +76,14 @@ describe("targeted file selectors", () => {
       ]),
     ).toEqual([
       "prisma/schema.prisma",
+      "db/schema.sql",
       "app/models.py",
       "src/user.entity.ts",
       "src/models/order.ts",
-      "db/seed.sql",
       "prisma/migrations/20240301_orders/migration.sql",
       "prisma/migrations/20240101_init/migration.sql",
+      // Seeds and queries come after the migrations.
+      "db/seed.sql",
     ]);
   });
 
@@ -140,7 +143,7 @@ describe("targeted file selectors", () => {
     ]);
   });
 
-  it("finds state machines, reducers, stores and enums", () => {
+  it("finds state machines, reducers, stores and enums, not storage modules", () => {
     expect(
       selected("state", [
         "src/auth.machine.ts",
@@ -150,6 +153,10 @@ describe("targeted file selectors", () => {
         "src/enums.ts",
         "src/app.tsx",
         "src/store.test.ts",
+        "src/server/storage/quota-store.ts",
+        "src/restore.ts",
+        "src/virtualMachinery.ts",
+        "src/app/api/state/route.ts",
       ]),
     ).toEqual([
       "src/auth.machine.ts",
@@ -226,8 +233,8 @@ describe("targeted file reader", () => {
     expect(result).toEqual({
       kind: "deployment",
       files: [
-        { path: "docker-compose.yml", text: compose },
         { path: "Dockerfile", text: dockerfile },
+        { path: "docker-compose.yml", text: compose },
       ],
       skipped: [],
       treeTruncated: false,
@@ -315,6 +322,39 @@ describe("targeted file reader", () => {
       skipped: [{ path: "Dockerfile", reason: "changed" }],
       treeTruncated: true,
     });
+  });
+
+  it("rejects a private file that is larger in transit than one file may be", async () => {
+    const large = "x".repeat(MAX_TARGETED_FILE_BYTES + 1);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify({
+              encoding: "base64",
+              content: Buffer.from(large).toString("base64"),
+              size: Buffer.byteLength(large),
+            }),
+          ),
+      ),
+    );
+    const result = await readTargetedFiles({
+      username: "acme",
+      repo: "shop",
+      // The hash matches and the tree claims a small file, so only the size limit can reject it.
+      githubData: {
+        ...repo({}, { isPrivate: true }),
+        sourceBlobs: new Map([
+          ["Dockerfile", { sha: blobHash(large), size: 100 }],
+        ]),
+      },
+      kind: "deployment",
+      githubPat: "caller-token",
+    });
+    expect(result.skipped).toEqual([
+      { path: "Dockerfile", reason: "unreadable" },
+    ]);
   });
 
   it("reads private files through the API with the caller's token only", async () => {
