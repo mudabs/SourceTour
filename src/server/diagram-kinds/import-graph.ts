@@ -1,6 +1,5 @@
 import "server-only";
 
-import { escapeMermaidText } from "~/server/generate/graph";
 import {
   MAX_REFERENCE_FILES,
   MAX_SOURCE_FILES,
@@ -14,6 +13,14 @@ export const MAX_IMPORT_EDGES = 60;
 function directory(path: string): string {
   const slash = path.lastIndexOf("/");
   return slash < 0 ? "" : path.slice(0, slash);
+}
+
+/**
+ * Labels sit in double quotes, where brackets and parentheses are plain text. This app draws labels as SVG text,
+ * which never decodes entity codes, so the characters that could end the quote or start an entity become "_".
+ */
+function label(text: string): string {
+  return text.replace(/["`#;&<>\\]/g, "_");
 }
 
 function blobUrl(repository: string, ref: string, path: string): string {
@@ -57,20 +64,18 @@ export function buildImportGraph(params: {
   }
 
   const note = [
-    `${read.size} files read; files that were not read are not shown.`,
+    `${read.size} files read. Files that were not read are not shown.`,
     shown.length < edges.length
       ? `Showing ${shown.length} of ${edges.length} imports.`
       : "",
   ]
     .filter(Boolean)
     .join(" ");
-  const lines = ["flowchart LR", `  note["${escapeMermaidText(note)}"]`];
+  const lines = ["flowchart LR", `  note["${label(note)}"]`];
   [...groups].forEach(([folder, paths], index) => {
-    lines.push(
-      `  subgraph g${index}["${escapeMermaidText(folder || "(top level)")}"]`,
-    );
+    lines.push(`  subgraph g${index}["${label(folder || "(top level)")}"]`);
     for (const path of paths) {
-      lines.push(`    ${ids.get(path)}["${escapeMermaidText(path)}"]`);
+      lines.push(`    ${ids.get(path)}["${label(path)}"]`);
     }
     lines.push("  end");
   });
@@ -99,7 +104,8 @@ export function buildImportGraph(params: {
 
 export const importGraph: DiagramKindDefinition = {
   id: "imports",
-  version: 1,
+  // 1 was made only during development, with entity-coded labels.
+  version: 2,
   usesModel: false,
   build: async ({ repository, github, readSource }) => {
     // The same files, ranked the same way, as the architecture generator reads.

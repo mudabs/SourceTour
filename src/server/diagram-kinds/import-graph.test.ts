@@ -53,7 +53,7 @@ describe("import graph", () => {
       model: null,
       mermaid: [
         "flowchart LR",
-        '  note["3 files read; files that were not read are not shown."]',
+        '  note["3 files read. Files that were not read are not shown."]',
         '  subgraph g0["src"]',
         '    n0["src/index.ts"]',
         "  end",
@@ -128,6 +128,8 @@ describe("import graph", () => {
       }),
     );
     expect(sanitizeMermaidSourceForRender(mermaid)).toBe(mermaid);
+    // Brackets stay readable; the quote, backtick and entity starters do not survive.
+    expect(mermaid).toContain('n1["src/we_ird] (x)/a_b{c}_1.ts"]');
     expect(mermaid).toContain(
       `click n1 "https://github.com/acme/odd/blob/${SHA}/src/we%22ird%5D%20(x)/a%60b%7Bc%7D%231.ts"`,
     );
