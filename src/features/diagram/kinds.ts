@@ -5,10 +5,23 @@
 export interface DiagramKindOption {
   id: string;
   label: string;
+  /** One line on what the diagram shows, above it on the page. */
+  description: string;
 }
 
 export const DIAGRAM_KIND_OPTIONS: readonly DiagramKindOption[] = [
-  { id: "folders", label: "Folder map" },
+  {
+    id: "folders",
+    label: "Folder map",
+    description:
+      "The repository's folders and how many files each holds. Very deep or large parts are folded into counts.",
+  },
+  {
+    id: "imports",
+    label: "File dependencies",
+    description:
+      "Which code files use which: an arrow from A to B means A imports B. Drawn from the import lines in the files SourceTour read, without AI.",
+  },
 ];
 
 interface DiagramKindEvidence {
@@ -29,6 +42,8 @@ export interface DiagramKindRecord {
   /** The model that wrote it, or null when it was built without one. */
   model: string | null;
   mermaid: string;
+  /** A few sentences on what this diagram shows for the repository, or null. */
+  summary: string | null;
   /** The files each diagram element comes from, keyed by element id. */
   evidence: Record<string, DiagramKindEvidence[]>;
 }

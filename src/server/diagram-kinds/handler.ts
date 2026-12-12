@@ -160,12 +160,13 @@ export async function handleDiagramKindRequest(
       repository: `${username}/${repo}`,
       map: artifact,
       github,
-      readSource: (paths) =>
+      readSource: (paths, referencePaths) =>
         fetchSourceContext({
           username,
           repo,
           githubData: github,
           selectedPaths: paths,
+          referencePaths,
           githubPat: credentials.githubPat,
           signal: request.signal,
         }),
@@ -208,6 +209,7 @@ export async function handleDiagramKindRequest(
       ref: github.ref,
       model: build.model,
       mermaid: build.mermaid,
+      summary: build.summary?.trim().slice(0, 600) || null,
       evidence,
     };
     await putJsonObject(where.bucket, where.key, record);

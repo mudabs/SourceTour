@@ -112,6 +112,7 @@ export function RepositoryDiagramKind({
         <div className={styles.cardHeader}>
           <h2>{kind.label}</h2>
         </div>
+        <p className={styles.muted}>{kind.description}</p>
         {view.phase === "unavailable" ? (
           <p className={styles.muted}>
             Not available for this repository. {view.reason}
@@ -139,6 +140,8 @@ export function RepositoryDiagramKind({
             {record.model ? ` · ${record.model}` : ""}
           </span>
         </div>
+        <p className={styles.muted}>{kind.description}</p>
+        {record.summary && <p className={styles.summary}>{record.summary}</p>}
         {stale && (
           <>
             <p className={styles.muted}>

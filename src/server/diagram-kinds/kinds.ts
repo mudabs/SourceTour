@@ -5,6 +5,7 @@ import type { SourceContext } from "~/server/generate/source-context";
 import type { StorageLocation } from "~/server/storage/cache-key";
 import type { DiagramArtifact } from "~/server/storage/types";
 import { folderMindMap } from "./folder-mind-map";
+import { importGraph } from "./import-graph";
 
 interface DiagramKindInput {
   /** owner/repo */
@@ -13,8 +14,14 @@ interface DiagramKindInput {
   map: DiagramArtifact;
   /** The repository as read now, with the caller's token. */
   github: GithubData;
-  /** Bounded excerpts of these files, read with the caller's token. */
-  readSource: (paths: string[]) => Promise<SourceContext>;
+  /**
+   * Reads these files with the caller's token, as the generator does: `paths` are excerpted, `referencePaths` are
+   * read in full only for the import lists.
+   */
+  readSource: (
+    paths: string[],
+    referencePaths?: string[],
+  ) => Promise<SourceContext>;
   apiKey?: string;
   signal: AbortSignal;
 }
@@ -24,6 +31,8 @@ export type DiagramKindBuild =
       available: true;
       mermaid: string;
       model: string | null;
+      /** A few sentences on what this diagram shows for the repository. */
+      summary?: string;
       /** Repository paths each element comes from, keyed by element id. */
       evidence: Record<string, string[]>;
     }
@@ -42,7 +51,10 @@ export interface DiagramKindDefinition {
 
 /** Every diagram type the server can make; it matches `DIAGRAM_KIND_OPTIONS`. */
 export const DIAGRAM_KINDS: ReadonlyMap<string, DiagramKindDefinition> =
-  new Map([[folderMindMap.id, folderMindMap]]);
+  new Map([
+    [folderMindMap.id, folderMindMap],
+    [importGraph.id, importGraph],
+  ]);
 
 export const DIAGRAM_KIND_ID = /^[a-z][a-z0-9-]*$/;
 

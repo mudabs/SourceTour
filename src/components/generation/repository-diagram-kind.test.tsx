@@ -24,6 +24,13 @@ vi.mock("next/dynamic", () => ({
   },
 }));
 
+const testKinds = [
+  {
+    id: "test",
+    label: "Test diagram",
+    description: "What the test diagram shows.",
+  },
+];
 const record = {
   kind: "test",
   version: 1,
@@ -33,6 +40,7 @@ const record = {
   ref: "a".repeat(40),
   model: null,
   mermaid: "flowchart TD; a --> b",
+  summary: "2 of the 2 files read import one another.",
   evidence: {},
 };
 let replies: DiagramKindResponse[];
@@ -67,7 +75,7 @@ function openKind() {
       onRenderError={vi.fn()}
       state={{ status: "complete", diagram: "map", explanation: "" }}
       readme={{ owner: "acme", repo: "demo" }}
-      kinds={[{ id: "test", label: "Test diagram" }]}
+      kinds={testKinds}
     />,
   );
   act(() => completions.get("map")?.());
@@ -85,7 +93,7 @@ describe("diagram types on the repository page", () => {
         onCancel={vi.fn()}
         onRenderError={vi.fn()}
         state={{ status: "complete", diagram: "map", explanation: "" }}
-        kinds={[{ id: "test", label: "Test diagram" }]}
+        kinds={testKinds}
       />,
     );
     act(() => completions.get("map")?.());
@@ -104,6 +112,9 @@ describe("diagram types on the repository page", () => {
       await screen.findByRole("button", { name: "Make the Test diagram" }),
     );
     const chart = await screen.findByTestId(`chart-${record.mermaid}`);
+    // The card says what the type shows and what this diagram found.
+    expect(screen.getByText("What the test diagram shows.")).toBeVisible();
+    expect(screen.getByText(record.summary)).toBeVisible();
     expect(chart.parentElement).toHaveAttribute("data-diagram-visible", "true");
     expect(screen.getByTestId("chart-map").closest("[hidden]")).not.toBeNull();
     // PNG export draws the one visible diagram, so the map must not count as visible.
@@ -157,7 +168,7 @@ describe("diagram types on the repository page", () => {
         onCancel={vi.fn()}
         onRenderError={vi.fn()}
         state={{ status: "complete", diagram: "map", explanation: "" }}
-        kinds={[{ id: "test", label: "Test diagram" }]}
+        kinds={testKinds}
       />,
     );
     act(() => completions.get("map")?.());
@@ -172,7 +183,7 @@ describe("diagram types on the repository page", () => {
         onCancel={vi.fn()}
         onRenderError={vi.fn()}
         state={{ status: "started", startedAt: 1 }}
-        kinds={[{ id: "test", label: "Test diagram" }]}
+        kinds={testKinds}
       />,
     );
     expect(screen.queryByTestId(`chart-${record.mermaid}`)).toBeNull();
