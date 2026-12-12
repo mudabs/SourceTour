@@ -158,6 +158,8 @@ describe("diagram kind requests", () => {
         ref: SHA,
         model: null,
         mermaid: build.available && build.mermaid,
+        // The test kind writes no summary.
+        summary: null,
         // Only files that exist in the repository count as evidence.
         evidence: {
           a: [

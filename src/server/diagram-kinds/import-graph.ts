@@ -23,6 +23,32 @@ function label(text: string): string {
   return text.replace(/["`#;&<>\\]/g, "_");
 }
 
+function plural(count: number, word: string): string {
+  return `${count} ${word}${count === 1 ? "" : "s"}`;
+}
+
+/** The gist of the dependencies, from every import found (not only the arrows drawn). */
+function summarize(edges: readonly [string, string][], read: number): string {
+  const importedBy = new Map<string, number>();
+  const imports = new Map<string, number>();
+  for (const [from, to] of edges) {
+    imports.set(from, (imports.get(from) ?? 0) + 1);
+    importedBy.set(to, (importedBy.get(to) ?? 0) + 1);
+  }
+  const top = (counts: Map<string, number>, n: number) =>
+    [...counts].sort(([a, x], [b, y]) => y - x || (a < b ? -1 : 1)).slice(0, n);
+  const used = top(importedBy, 3)
+    .map(([path, count], index) =>
+      index === 0
+        ? `${path} (by ${plural(count, "file")})`
+        : `${path} (${count})`,
+    )
+    .join(", ");
+  const [heaviest, heaviestCount] = top(imports, 1)[0]!;
+  const connected = new Set(edges.flat()).size;
+  return `${connected} of the ${plural(read, "file")} read import one another. Most imported: ${used}. Imports the most: ${heaviest} (${plural(heaviestCount, "file")}).`;
+}
+
 function blobUrl(repository: string, ref: string, path: string): string {
   const encode = (value: string) =>
     value.split("/").map(encodeURIComponent).join("/");
@@ -115,14 +141,15 @@ export function buildImportGraph(params: {
     available: true,
     model: null,
     mermaid: lines.join("\n"),
+    summary: summarize(edges, read.size),
     evidence,
   };
 }
 
 export const importGraph: DiagramKindDefinition = {
   id: "imports",
-  // 1 and 2 were made only during development (entity-coded labels, then full paths and 60 arrows).
-  version: 3,
+  // 1 to 3 were made only during development (entity-coded labels, full paths and 60 arrows, no summary).
+  version: 4,
   usesModel: false,
   build: async ({ repository, github, readSource }) => {
     // The same files, ranked the same way, as the architecture generator reads.

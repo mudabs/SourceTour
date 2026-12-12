@@ -31,6 +31,8 @@ export type DiagramKindBuild =
       available: true;
       mermaid: string;
       model: string | null;
+      /** A few sentences on what this diagram shows for the repository. */
+      summary?: string;
       /** Repository paths each element comes from, keyed by element id. */
       evidence: Record<string, string[]>;
     }

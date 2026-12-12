@@ -209,6 +209,7 @@ export async function handleDiagramKindRequest(
       ref: github.ref,
       model: build.model,
       mermaid: build.mermaid,
+      summary: build.summary?.trim().slice(0, 600) || null,
       evidence,
     };
     await putJsonObject(where.bucket, where.key, record);

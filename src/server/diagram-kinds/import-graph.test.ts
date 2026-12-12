@@ -67,6 +67,8 @@ describe("import graph", () => {
         `  click n1 "https://github.com/acme/demo/blob/${SHA}/src/server/api.ts"`,
         `  click n2 "https://github.com/acme/demo/blob/${SHA}/src/server/db.ts"`,
       ].join("\n"),
+      summary:
+        "3 of the 3 files read import one another. Most imported: src/server/api.ts (by 1 file), src/server/db.ts (1). Imports the most: src/index.ts (1 file).",
       evidence: {
         n0: ["src/index.ts"],
         n1: ["src/server/api.ts"],
@@ -87,15 +89,19 @@ describe("import graph", () => {
     for (let i = 0; i < 40; i += 1) {
       files[`f${i}.ts`] = 'import { hub } from "./hub";';
     }
-    const mermaid = mermaidOf(
-      buildImportGraph({
-        repository: "acme/big",
-        ref: SHA,
-        readPaths: Object.keys(files),
-        references: referencesOf(files),
-      }),
-    );
+    const result = buildImportGraph({
+      repository: "acme/big",
+      ref: SHA,
+      readPaths: Object.keys(files),
+      references: referencesOf(files),
+    });
+    const mermaid = mermaidOf(result);
     expect(mermaid.match(/ --> /g)).toHaveLength(MAX_IMPORT_EDGES);
+    // The summary counts every import found, including those past the cap.
+    expect(result).toMatchObject({
+      summary:
+        "43 of the 43 files read import one another. Most imported: hub.ts (by 40 files), a/y.ts (1). Imports the most: a/x.ts (1 file).",
+    });
     expect(mermaid).toContain(
       `Showing ${MAX_IMPORT_EDGES} of 41 imports, between the most connected files.`,
     );
