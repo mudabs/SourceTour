@@ -73,12 +73,14 @@ describe("folder mind map", () => {
           "dist/app.js",
           "packages/web/build/out.js",
           "packages/web/src/app.ts",
+          "packages/web/src/build",
         ]),
       }),
     );
     expect(mermaid).not.toMatch(/dist|build/);
     expect(mermaid).toContain("f0[packages - 0 files]");
-    expect(mermaid).toContain("f2[src - 1 file]");
+    // A file named "build" still counts; only folders by that name are skipped.
+    expect(mermaid).toContain("f2[src - 2 files]");
   });
 
   it("keeps large trees within the folder limit and says what was folded", () => {

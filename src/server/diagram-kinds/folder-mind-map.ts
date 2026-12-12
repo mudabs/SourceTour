@@ -69,7 +69,9 @@ export function buildFolderMindMap(params: {
 
   for (const [path, type] of params.pathTypes) {
     const segments = path.split("/");
-    if (segments.some((segment) => SKIPPED.has(segment.toLowerCase()))) {
+    // A file named "build" is kept; only folders by these names are skipped.
+    const folders = type === "tree" ? segments : segments.slice(0, -1);
+    if (folders.some((segment) => SKIPPED.has(segment.toLowerCase()))) {
       continue;
     }
     if (type === "tree") {
