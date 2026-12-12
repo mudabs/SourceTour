@@ -26,6 +26,15 @@ const MANIFEST =
 const SENSITIVE =
   /(?:^|\/)(?:.*(?:secrets?|credentials?|passwords?|private[_-]?key).*|\.env.*|.*\.(?:pem|key|p12|pfx))$/i;
 
+/** Secrets, keys and `.env` files, which no reader fetches. */
+export function isSensitivePath(path: string): boolean {
+  return SENSITIVE.test(path);
+}
+
+export function isSourceFile(path: string): boolean {
+  return SOURCE.test(path);
+}
+
 export function isManifestPath(path: string): boolean {
   return MANIFEST.test(path);
 }

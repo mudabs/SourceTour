@@ -1,0 +1,360 @@
+import { createHash } from "node:crypto";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { GithubData, SourceBlob } from "./github";
+import {
+  MAX_TARGETED_FILE_BYTES,
+  TARGETED_BUDGETS,
+  readTargetedFiles,
+  selectTargetedFiles,
+} from "./targeted-files";
+
+vi.mock("../github-auth", () => ({
+  getGitHubApiHeaders: async ({ githubPat }: { githubPat?: string }) => ({
+    Authorization: `Bearer ${githubPat ?? "public-server-token"}`,
+  }),
+}));
+afterEach(() => vi.unstubAllGlobals());
+
+const blobHash = (text: string) =>
+  createHash("sha1")
+    .update(`blob ${Buffer.byteLength(text)}\0`)
+    .update(text)
+    .digest("hex");
+
+function blobs(paths: string[], size = 100): Map<string, SourceBlob> {
+  return new Map(paths.map((path) => [path, { sha: "a".repeat(40), size }]));
+}
+
+/** A repository whose files hold `contents`, with matching blob hashes. */
+function repo(
+  contents: Record<string, string>,
+  extra: Partial<GithubData> = {},
+): GithubData {
+  const paths = Object.keys(contents);
+  return {
+    defaultBranch: "main",
+    ref: "main",
+    fileTree: paths.join("\n"),
+    readme: "",
+    isPrivate: false,
+    stargazerCount: 0,
+    pathTypes: new Map(paths.map((path) => [path, "blob"])),
+    sourceBlobs: new Map(
+      paths.map((path) => [
+        path,
+        {
+          sha: blobHash(contents[path]!),
+          size: Buffer.byteLength(contents[path]!),
+        },
+      ]),
+    ),
+    ...extra,
+  };
+}
+
+const selected = (
+  kind: Parameters<typeof selectTargetedFiles>[0],
+  paths: string[],
+) => selectTargetedFiles(kind, blobs(paths)).selected;
+
+describe("targeted file selectors", () => {
+  it("finds schemas, models and migrations, newest migration first", () => {
+    expect(
+      selected("schema", [
+        "src/index.ts",
+        "prisma/migrations/20240101_init/migration.sql",
+        "prisma/migrations/20240301_orders/migration.sql",
+        "src/models/order.ts",
+        "app/models.py",
+        "src/user.entity.ts",
+        "db/seed.sql",
+        "prisma/schema.prisma",
+        "examples/blog/schema.prisma",
+        "test/fixtures/schema.sql",
+        ".env",
+      ]),
+    ).toEqual([
+      "prisma/schema.prisma",
+      "app/models.py",
+      "src/user.entity.ts",
+      "src/models/order.ts",
+      "db/seed.sql",
+      "prisma/migrations/20240301_orders/migration.sql",
+      "prisma/migrations/20240101_init/migration.sql",
+    ]);
+  });
+
+  it("finds deployment config and CI workflows, not samples or editor containers", () => {
+    expect(
+      selected("deployment", [
+        "Dockerfile",
+        "apps/web/Dockerfile",
+        "docker-compose.yml",
+        "wrangler.toml",
+        "vercel.json",
+        "helm/shop/Chart.yaml",
+        "k8s/base/deployment.yaml",
+        ".github/workflows/ci.yml",
+        "infra/main.tf",
+        "src/server.ts",
+        "examples/docker-compose.yml",
+        ".devcontainer/Dockerfile",
+        ".github/dependabot.yml",
+      ]).sort(),
+    ).toEqual(
+      [
+        "Dockerfile",
+        "apps/web/Dockerfile",
+        "docker-compose.yml",
+        "wrangler.toml",
+        "vercel.json",
+        "helm/shop/Chart.yaml",
+        "k8s/base/deployment.yaml",
+        ".github/workflows/ci.yml",
+        "infra/main.tf",
+      ].sort(),
+    );
+  });
+
+  it("finds type declaration files, not tests of them", () => {
+    expect(
+      selected("types", [
+        "src/types.ts",
+        "src/user.types.ts",
+        "src/types/index.ts",
+        "global.d.ts",
+        "src/domain/order.ts",
+        "src/schemas/user.ts",
+        "src/app.ts",
+        "test/types.ts",
+        "src/types.test.ts",
+        "src/types.md",
+      ]),
+    ).toEqual([
+      "global.d.ts",
+      "src/types.ts",
+      "src/user.types.ts",
+      "src/types/index.ts",
+      "src/domain/order.ts",
+      "src/schemas/user.ts",
+    ]);
+  });
+
+  it("finds state machines, reducers, stores and enums", () => {
+    expect(
+      selected("state", [
+        "src/auth.machine.ts",
+        "src/features/cart/cartSlice.ts",
+        "src/store/index.ts",
+        "src/reducers/user.ts",
+        "src/enums.ts",
+        "src/app.tsx",
+        "src/store.test.ts",
+      ]),
+    ).toEqual([
+      "src/auth.machine.ts",
+      "src/features/cart/cartSlice.ts",
+      "src/reducers/user.ts",
+      "src/store/index.ts",
+      "src/enums.ts",
+    ]);
+  });
+
+  it("never picks secrets, even when the name matches a selector", () => {
+    expect(
+      selected("deployment", [
+        "docker-compose.secrets.yml",
+        "deploy/credentials.yaml",
+        "k8s/private-key.yaml",
+      ]),
+    ).toEqual([]);
+  });
+
+  it("holds the file budget on a large repository and reports the rest", () => {
+    const paths = Array.from(
+      { length: 3000 },
+      (_, i) => `db/migrations/${String(i).padStart(5, "0")}_step.sql`,
+    );
+    const result = selectTargetedFiles("schema", blobs(paths, 1_000));
+    expect(result.selected).toHaveLength(TARGETED_BUDGETS.schema.files);
+    expect(result.selected[0]).toBe("db/migrations/02999_step.sql");
+    expect(result.skipped).toHaveLength(3000 - TARGETED_BUDGETS.schema.files);
+    expect(new Set(result.skipped.map((s) => s.reason))).toEqual(
+      new Set(["over-budget"]),
+    );
+  });
+
+  it("holds the byte budget and skips files too large to read", () => {
+    const sha = "a".repeat(40);
+    const result = selectTargetedFiles(
+      "deployment",
+      new Map([
+        ["Dockerfile", { sha, size: MAX_TARGETED_FILE_BYTES + 1 }],
+        ["docker-compose.yml", { sha, size: 150_000 }],
+        ["vercel.json", { sha, size: 60_000 }],
+        ["fly.toml", { sha, size: 40_000 }],
+      ]),
+    );
+    expect(result.selected).toEqual(["docker-compose.yml", "fly.toml"]);
+    expect(result.skipped).toEqual([
+      { path: "Dockerfile", reason: "too-large" },
+      { path: "vercel.json", reason: "over-budget" },
+    ]);
+  });
+});
+
+describe("targeted file reader", () => {
+  const compose = "services:\n  web:\n    build: .\n";
+  const dockerfile = "FROM node:22\n";
+
+  it("reads public files from the CDN without credentials or redirects", async () => {
+    const fetchMock = vi.fn(
+      async (url: string, _init: RequestInit) =>
+        new Response(url.endsWith("Dockerfile") ? dockerfile : compose),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const result = await readTargetedFiles({
+      username: "acme",
+      repo: "shop",
+      githubData: repo({
+        "docker-compose.yml": compose,
+        Dockerfile: dockerfile,
+        "src/index.ts": "x",
+      }),
+      kind: "deployment",
+    });
+    expect(result).toEqual({
+      kind: "deployment",
+      files: [
+        { path: "docker-compose.yml", text: compose },
+        { path: "Dockerfile", text: dockerfile },
+      ],
+      skipped: [],
+      treeTruncated: false,
+    });
+    expect(fetchMock.mock.calls.map(([url]) => url).sort()).toEqual([
+      "https://raw.githubusercontent.com/acme/shop/main/Dockerfile",
+      "https://raw.githubusercontent.com/acme/shop/main/docker-compose.yml",
+    ]);
+    for (const [, init] of fetchMock.mock.calls) {
+      expect(init).toMatchObject({ redirect: "manual", cache: "no-store" });
+      expect(init.headers).toBeUndefined();
+    }
+  });
+
+  it("does not follow a redirect", async () => {
+    const fetchMock = vi.fn(
+      async () =>
+        new Response(null, {
+          status: 302,
+          headers: { location: "https://evil.example/Dockerfile" },
+        }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const result = await readTargetedFiles({
+      username: "acme",
+      repo: "shop",
+      githubData: repo({ Dockerfile: dockerfile }),
+      kind: "deployment",
+    });
+    expect(fetchMock).toHaveBeenCalledOnce();
+    expect(result.files).toEqual([]);
+    expect(result.skipped).toEqual([
+      { path: "Dockerfile", reason: "unreadable" },
+    ]);
+  });
+
+  it("rejects a file that is larger in transit than one file may be", async () => {
+    // Under the map reader's limit, so only this reader's own limit rejects it.
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("x".repeat(MAX_TARGETED_FILE_BYTES + 1))),
+    );
+    const result = await readTargetedFiles({
+      username: "acme",
+      repo: "shop",
+      githubData: repo({ Dockerfile: dockerfile }),
+      kind: "deployment",
+    });
+    expect(result.skipped).toEqual([
+      { path: "Dockerfile", reason: "unreadable" },
+    ]);
+  });
+
+  it("never fetches a file the tree says is too large", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const result = await readTargetedFiles({
+      username: "acme",
+      repo: "shop",
+      githubData: {
+        ...repo({}),
+        sourceBlobs: blobs(["Dockerfile"], MAX_TARGETED_FILE_BYTES + 1),
+      },
+      kind: "deployment",
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(result.skipped).toEqual([
+      { path: "Dockerfile", reason: "too-large" },
+    ]);
+  });
+
+  it("reports a file whose content no longer matches the tree", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("FROM other\n")),
+    );
+    const result = await readTargetedFiles({
+      username: "acme",
+      repo: "shop",
+      githubData: { ...repo({ Dockerfile: dockerfile }), treeTruncated: true },
+      kind: "deployment",
+    });
+    expect(result).toMatchObject({
+      files: [],
+      skipped: [{ path: "Dockerfile", reason: "changed" }],
+      treeTruncated: true,
+    });
+  });
+
+  it("reads private files through the API with the caller's token only", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const githubData = repo({ Dockerfile: dockerfile }, { isPrivate: true });
+    await expect(
+      readTargetedFiles({
+        username: "acme",
+        repo: "shop",
+        githubData,
+        kind: "deployment",
+      }),
+    ).rejects.toThrow("A GitHub token is required");
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    fetchMock.mockImplementation(
+      async () =>
+        new Response(
+          JSON.stringify({
+            encoding: "base64",
+            content: Buffer.from(dockerfile).toString("base64"),
+            size: Buffer.byteLength(dockerfile),
+          }),
+        ),
+    );
+    const result = await readTargetedFiles({
+      username: "acme",
+      repo: "shop",
+      githubData,
+      kind: "deployment",
+      githubPat: "caller-token",
+    });
+    expect(result.files).toEqual([{ path: "Dockerfile", text: dockerfile }]);
+    expect(fetchMock.mock.calls[0]?.[0]).toBe(
+      `https://api.github.com/repos/acme/shop/git/blobs/${blobHash(dockerfile)}`,
+    );
+    expect(fetchMock.mock.calls[0]?.[1]).toMatchObject({
+      redirect: "manual",
+      headers: { Authorization: "Bearer caller-token" },
+    });
+  });
+});
