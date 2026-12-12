@@ -17,7 +17,7 @@ function node(id: string, extra: Partial<Node> = {}): Node {
   return {
     id,
     label: id,
-    type: "Service",
+    type: "Worker",
     description: null,
     groupId: null,
     path: null,
@@ -196,8 +196,23 @@ describe("C4 container diagram", () => {
     const mermaid = mermaidOf(result);
     expect(mermaid).not.toContain("click");
     // A part whose group is not in the map is drawn outside any boundary.
-    expect(mermaid).toContain('  n_b["b<br/>[Service]"]');
+    expect(mermaid).toContain('  n_b["b<br/>[Worker]"]');
     expect(result).toMatchObject({ evidence: {} });
+  });
+
+  it("leaves out kinds too generic to say anything", () => {
+    const mermaid = mermaidOf(
+      build({
+        groups: [],
+        nodes: [
+          node("a", { type: "component", path: "src/api" }),
+          node("b", { type: "Service" }),
+        ],
+        edges: [],
+      }),
+    );
+    expect(mermaid).toContain('  n_a["a<br/>[Container]"]');
+    expect(mermaid).toContain('  n_b["b"]');
   });
 
   it("cuts long descriptions at a word", () => {

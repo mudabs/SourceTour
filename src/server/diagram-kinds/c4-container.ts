@@ -2,6 +2,7 @@ import "server-only";
 
 import type { DiagramGraph } from "~/features/diagram/graph";
 import type { RepositoryPathType } from "~/server/generate/github";
+import { genericNodeTypes } from "~/server/generate/graph";
 import type { DiagramKindBuild, DiagramKindDefinition } from "./kinds";
 import { plainLabel as label } from "./mermaid-text";
 
@@ -57,8 +58,13 @@ export function buildC4Container(params: {
   const edges = graph.edges;
 
   const box = (node: DiagramGraph["nodes"][number]) => {
-    const kind = node.path ? `Container: ${node.type}` : node.type;
-    const text = [node.label, `[${kind}]`, shortDescription(node.description)]
+    const type = genericNodeTypes.has(node.type.trim().toLowerCase())
+      ? null
+      : node.type.trim();
+    const kind = node.path
+      ? `[Container${type ? `: ${type}` : ""}]`
+      : type && `[${type}]`;
+    const text = [node.label, kind, shortDescription(node.description)]
       .filter((part): part is string => Boolean(part))
       .map(label)
       .join("<br/>");
@@ -133,7 +139,8 @@ export function buildC4Container(params: {
 
 export const c4Container: DiagramKindDefinition = {
   id: "c4-container",
-  version: 1,
+  // 1 was made only during development, showing generic kinds like "component".
+  version: 2,
   usesModel: false,
   build: async ({ repository, map, github }) =>
     buildC4Container({
