@@ -9,6 +9,7 @@ export interface DiagramKindOption {
 
 export const DIAGRAM_KIND_OPTIONS: readonly DiagramKindOption[] = [
   { id: "folders", label: "Folder map" },
+  { id: "imports", label: "Import graph" },
 ];
 
 interface DiagramKindEvidence {

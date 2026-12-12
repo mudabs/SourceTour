@@ -241,7 +241,7 @@ export function isRepairableWithoutRetry(
   );
 }
 
-function escapeMermaidText(value: string): string {
+export function escapeMermaidText(value: string): string {
   const escaped = normalizeDiagramText(value)
     .replace(/&/g, "&amp;")
     // Mermaid decodes its own '#nn;' entity codes inside label text, so an

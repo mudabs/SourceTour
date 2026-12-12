@@ -160,12 +160,13 @@ export async function handleDiagramKindRequest(
       repository: `${username}/${repo}`,
       map: artifact,
       github,
-      readSource: (paths) =>
+      readSource: (paths, referencePaths) =>
         fetchSourceContext({
           username,
           repo,
           githubData: github,
           selectedPaths: paths,
+          referencePaths,
           githubPat: credentials.githubPat,
           signal: request.signal,
         }),
