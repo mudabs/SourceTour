@@ -4,6 +4,7 @@ import type { GithubData } from "~/server/generate/github";
 import type { SourceContext } from "~/server/generate/source-context";
 import type { StorageLocation } from "~/server/storage/cache-key";
 import type { DiagramArtifact } from "~/server/storage/types";
+import { c4Container } from "./c4-container";
 import { folderMindMap } from "./folder-mind-map";
 import { importGraph } from "./import-graph";
 
@@ -54,6 +55,7 @@ export const DIAGRAM_KINDS: ReadonlyMap<string, DiagramKindDefinition> =
   new Map([
     [folderMindMap.id, folderMindMap],
     [importGraph.id, importGraph],
+    [c4Container.id, c4Container],
   ]);
 
 export const DIAGRAM_KIND_ID = /^[a-z][a-z0-9-]*$/;

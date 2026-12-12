@@ -6,6 +6,7 @@ import {
   rankSourcePaths,
 } from "~/server/generate/repository-context";
 import type { DiagramKindBuild, DiagramKindDefinition } from "./kinds";
+import { plainLabel as label } from "./mermaid-text";
 
 /** More arrows than this stop being readable; the diagram says when some were left out. */
 export const MAX_IMPORT_EDGES = 30;
@@ -13,14 +14,6 @@ export const MAX_IMPORT_EDGES = 30;
 function directory(path: string): string {
   const slash = path.lastIndexOf("/");
   return slash < 0 ? "" : path.slice(0, slash);
-}
-
-/**
- * Labels sit in double quotes, where brackets and parentheses are plain text. This app draws labels as SVG text,
- * which never decodes entity codes, so the characters that could end the quote or start an entity become "_".
- */
-function label(text: string): string {
-  return text.replace(/["`#;&<>\\]/g, "_");
 }
 
 function plural(count: number, word: string): string {

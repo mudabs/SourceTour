@@ -268,7 +268,8 @@ function escapeMermaidText(value: string): string {
   return escaped || "Unnamed";
 }
 
-const genericNodeTypes = new Set([
+/** Node types too generic to show; the map and the C4 diagram leave them out. */
+export const genericNodeTypes = new Set([
   "app",
   "application",
   "component",
