@@ -4,6 +4,21 @@ import type { MermaidConfig } from "mermaid";
 // (src/components/mermaid-diagram.tsx) and the diagram view shown inside AI
 // chat apps (src/mcp-app/), so a diagram looks the same everywhere.
 
+// Mind map branches take section colours, which the base theme leaves near
+// black on a dark page. Flowcharts do not use them. Mid tones from the dark
+// palette below, with dark labels.
+const DARK_SECTIONS = Object.fromEntries(
+  Array.from({ length: 12 }, (_, index) => [
+    [
+      `cScale${index}`,
+      ["#7d9cc4", "#d4a24c", "#85b285", "#d98278", "#a597d6", "#4fb8ac"][
+        index % 6
+      ],
+    ],
+    [`cScaleLabel${index}`, "#1b1a17"],
+  ]).flat(),
+) as Record<string, string>;
+
 export function buildMermaidConfig({
   isDark,
   backgroundColor,
@@ -41,6 +56,7 @@ export function buildMermaidConfig({
           secondaryColor: "#201f1b",
           tertiaryColor: "#2a2924",
           fontFamily: "var(--font-geist-sans), ui-sans-serif, sans-serif",
+          ...DARK_SECTIONS,
         }
       : {
           background: backgroundColor ?? "#fffdf8",
@@ -78,6 +94,21 @@ export function buildMermaidConfig({
         }
       `,
   } satisfies MermaidConfig;
+}
+
+/**
+ * ELK, the site-wide layout above, fails on mind maps. The site config is shared by every diagram on the page and
+ * reset by each render, so a mind map names its own layout in front matter, which wins over the site config.
+ */
+export function withDiagramLayout(chart: string): string {
+  const type = chart
+    .split("\n")
+    .map((line) => line.trim())
+    .find((line) => line && !line.startsWith("%%"))
+    ?.split(/\s/)[0];
+  return type === "mindmap"
+    ? `---\nconfig:\n  layout: cose-bilkent\n---\n${chart}`
+    : chart;
 }
 
 /** DOMPurify options for a rendered diagram SVG. */

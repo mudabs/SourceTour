@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { themeDiagramTones } from "./mermaid-config";
+import {
+  buildMermaidConfig,
+  themeDiagramTones,
+  withDiagramLayout,
+} from "./mermaid-config";
 
 const chart = [
   "flowchart TD",
@@ -33,5 +37,26 @@ describe("themeDiagramTones", () => {
   it("does not touch a tone name that only appears inside a label", () => {
     const labelled = 'node_x["classDef toneBlue fill:#000"]';
     expect(themeDiagramTones(labelled, true)).toBe(labelled);
+  });
+});
+
+describe("withDiagramLayout", () => {
+  it("gives mind maps Mermaid's own layout and leaves flowcharts on the site layout", () => {
+    expect(withDiagramLayout(chart)).toBe(chart);
+    expect(withDiagramLayout("%% note\nmindmap\n  root((repo))")).toBe(
+      "---\nconfig:\n  layout: cose-bilkent\n---\n%% note\nmindmap\n  root((repo))",
+    );
+  });
+});
+
+describe("buildMermaidConfig", () => {
+  it("gives mind map sections readable colours on a dark page only", () => {
+    const dark = buildMermaidConfig({ isDark: true }).themeVariables;
+    const light = buildMermaidConfig({ isDark: false }).themeVariables;
+    expect(dark).toMatchObject({
+      cScale0: "#7d9cc4",
+      cScaleLabel11: "#1b1a17",
+    });
+    expect(light).not.toHaveProperty("cScale0");
   });
 });

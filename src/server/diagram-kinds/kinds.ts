@@ -4,6 +4,7 @@ import type { GithubData } from "~/server/generate/github";
 import type { SourceContext } from "~/server/generate/source-context";
 import type { StorageLocation } from "~/server/storage/cache-key";
 import type { DiagramArtifact } from "~/server/storage/types";
+import { folderMindMap } from "./folder-mind-map";
 
 interface DiagramKindInput {
   /** owner/repo */
@@ -41,7 +42,7 @@ export interface DiagramKindDefinition {
 
 /** Every diagram type the server can make; it matches `DIAGRAM_KIND_OPTIONS`. */
 export const DIAGRAM_KINDS: ReadonlyMap<string, DiagramKindDefinition> =
-  new Map();
+  new Map([[folderMindMap.id, folderMindMap]]);
 
 export const DIAGRAM_KIND_ID = /^[a-z][a-z0-9-]*$/;
 

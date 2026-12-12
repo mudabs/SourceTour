@@ -15,6 +15,7 @@ import {
   buildMermaidConfig,
   MERMAID_SVG_SANITIZE_OPTIONS,
   themeDiagramTones,
+  withDiagramLayout,
 } from "~/features/diagram/mermaid-config";
 import {
   enforceSafeMermaidLinks,
@@ -115,9 +116,8 @@ const MermaidChart = ({
 
       try {
         const renderId = `sourcetour-${Math.random().toString(36).slice(2)}`;
-        const safeChart = themeDiagramTones(
-          sanitizeMermaidSourceForRender(chart),
-          isDark,
+        const safeChart = withDiagramLayout(
+          themeDiagramTones(sanitizeMermaidSourceForRender(chart), isDark),
         );
         const { svg, bindFunctions } = await withDomNodesSerializingSafely(() =>
           mermaid.render(renderId, safeChart, renderTarget),

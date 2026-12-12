@@ -7,7 +7,9 @@ export interface DiagramKindOption {
   label: string;
 }
 
-export const DIAGRAM_KIND_OPTIONS: readonly DiagramKindOption[] = [];
+export const DIAGRAM_KIND_OPTIONS: readonly DiagramKindOption[] = [
+  { id: "folders", label: "Folder map" },
+];
 
 interface DiagramKindEvidence {
   path: string;
