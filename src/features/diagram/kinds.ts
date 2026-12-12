@@ -22,6 +22,12 @@ export const DIAGRAM_KIND_OPTIONS: readonly DiagramKindOption[] = [
     description:
       "Which code files use which: an arrow from A to B means A imports B. Drawn from the import lines in the files SourceTour read, without AI.",
   },
+  {
+    id: "c4-container",
+    label: "C4 containers",
+    description:
+      "The architecture map in C4 container style: groups as dashed boundaries, each part with its kind. A connection with no file behind it is dashed and marked inferred.",
+  },
 ];
 
 interface DiagramKindEvidence {
