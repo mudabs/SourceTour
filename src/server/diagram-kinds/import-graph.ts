@@ -8,7 +8,7 @@ import {
 import type { DiagramKindBuild, DiagramKindDefinition } from "./kinds";
 
 /** More arrows than this stop being readable; the diagram says when some were left out. */
-export const MAX_IMPORT_EDGES = 60;
+export const MAX_IMPORT_EDGES = 30;
 
 function directory(path: string): string {
   const slash = path.lastIndexOf("/");
@@ -54,7 +54,21 @@ export function buildImportGraph(params: {
     };
   }
 
-  const shown = edges.slice(0, MAX_IMPORT_EDGES);
+  // Over the cap, keep the arrows between the most connected files.
+  const degree = new Map<string, number>();
+  for (const edge of edges)
+    for (const path of edge) degree.set(path, (degree.get(path) ?? 0) + 1);
+  const weight = ([from, to]: [string, string]) =>
+    degree.get(from)! + degree.get(to)!;
+  const shown =
+    edges.length <= MAX_IMPORT_EDGES
+      ? edges
+      : edges
+          .map((edge, order) => ({ edge, order }))
+          .sort((a, b) => weight(b.edge) - weight(a.edge) || a.order - b.order)
+          .slice(0, MAX_IMPORT_EDGES)
+          .sort((a, b) => a.order - b.order)
+          .map(({ edge }) => edge);
   const files = [...new Set(shown.flat())].sort();
   const ids = new Map(files.map((path, index) => [path, `n${index}`]));
   const groups = new Map<string, string[]>();
@@ -66,16 +80,19 @@ export function buildImportGraph(params: {
   const note = [
     `${read.size} files read. Files that were not read are not shown.`,
     shown.length < edges.length
-      ? `Showing ${shown.length} of ${edges.length} imports.`
+      ? `Showing ${shown.length} of ${edges.length} imports, between the most connected files.`
       : "",
   ]
     .filter(Boolean)
     .join(" ");
-  const lines = ["flowchart LR", `  note["${label(note)}"]`];
+  const lines = ["flowchart TB", `  note["${label(note)}"]`];
   [...groups].forEach(([folder, paths], index) => {
     lines.push(`  subgraph g${index}["${label(folder || "(top level)")}"]`);
     for (const path of paths) {
-      lines.push(`    ${ids.get(path)}["${label(path)}"]`);
+      // The folder box names the folder, so a file shows only its name.
+      lines.push(
+        `    ${ids.get(path)}["${label(path.slice(folder ? folder.length + 1 : 0))}"]`,
+      );
     }
     lines.push("  end");
   });
@@ -104,8 +121,8 @@ export function buildImportGraph(params: {
 
 export const importGraph: DiagramKindDefinition = {
   id: "imports",
-  // 1 was made only during development, with entity-coded labels.
-  version: 2,
+  // 1 and 2 were made only during development (entity-coded labels, then full paths and 60 arrows).
+  version: 3,
   usesModel: false,
   build: async ({ repository, github, readSource }) => {
     // The same files, ranked the same way, as the architecture generator reads.

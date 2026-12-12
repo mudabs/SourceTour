@@ -52,14 +52,14 @@ describe("import graph", () => {
       available: true,
       model: null,
       mermaid: [
-        "flowchart LR",
+        "flowchart TB",
         '  note["3 files read. Files that were not read are not shown."]',
         '  subgraph g0["src"]',
-        '    n0["src/index.ts"]',
+        '    n0["index.ts"]',
         "  end",
         '  subgraph g1["src/server"]',
-        '    n1["src/server/api.ts"]',
-        '    n2["src/server/db.ts"]',
+        '    n1["api.ts"]',
+        '    n2["db.ts"]',
         "  end",
         "  n0 --> n1",
         "  n1 --> n2",
@@ -77,13 +77,15 @@ describe("import graph", () => {
     });
   });
 
-  it("caps the arrows and says how many were left out", () => {
-    const files: Record<string, string> = {};
-    for (let i = 0; i < 12; i += 1) {
-      files[`m${i}.ts`] = Array.from(
-        { length: 12 },
-        (_, j) => `import "./m${j}";`,
-      ).join("\n");
+  it("keeps the arrows between the most connected files and says how many were left out", () => {
+    const files: Record<string, string> = {
+      "hub.ts": "export const hub = 1;",
+      // A pair that imports nothing else is the least connected.
+      "a/x.ts": 'import { y } from "./y";',
+      "a/y.ts": "export const y = 1;",
+    };
+    for (let i = 0; i < 40; i += 1) {
+      files[`f${i}.ts`] = 'import { hub } from "./hub";';
     }
     const mermaid = mermaidOf(
       buildImportGraph({
@@ -95,8 +97,10 @@ describe("import graph", () => {
     );
     expect(mermaid.match(/ --> /g)).toHaveLength(MAX_IMPORT_EDGES);
     expect(mermaid).toContain(
-      `Showing ${MAX_IMPORT_EDGES} of ${12 * 11} imports.`,
+      `Showing ${MAX_IMPORT_EDGES} of 41 imports, between the most connected files.`,
     );
+    expect(mermaid).toContain('["hub.ts"]');
+    expect(mermaid).not.toContain('["x.ts"]');
   });
 
   it("is not available when the files read import none of each other", () => {
@@ -129,7 +133,8 @@ describe("import graph", () => {
     );
     expect(sanitizeMermaidSourceForRender(mermaid)).toBe(mermaid);
     // Brackets stay readable; the quote, backtick and entity starters do not survive.
-    expect(mermaid).toContain('n1["src/we_ird] (x)/a_b{c}_1.ts"]');
+    expect(mermaid).toContain('subgraph g1["src/we_ird] (x)"]');
+    expect(mermaid).toContain('n1["a_b{c}_1.ts"]');
     expect(mermaid).toContain(
       `click n1 "https://github.com/acme/odd/blob/${SHA}/src/we%22ird%5D%20(x)/a%60b%7Bc%7D%231.ts"`,
     );
