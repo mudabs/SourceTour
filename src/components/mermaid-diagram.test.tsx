@@ -150,6 +150,21 @@ describe("MermaidChart", () => {
       />,
     );
     expect(user).toHaveAttribute("aria-pressed", "true");
+
+    // An element no longer listed is no longer a button.
+    rerender(
+      <MermaidChart
+        chart={'erDiagram\n  e0["User"]\n  e1["Post"]'}
+        zoomingEnabled={false}
+        selectable={new Map()}
+        onSelect={onSelect}
+      />,
+    );
+    for (const attribute of ["role", "tabindex", "aria-label", "aria-pressed"])
+      expect(user).not.toHaveAttribute(attribute);
+    expect(user).not.toHaveClass("selectable");
+    fireEvent.click(user);
+    expect(onSelect).toHaveBeenCalledTimes(3);
   });
 
   it("draws ER table rows and markers in the theme's colours", async () => {

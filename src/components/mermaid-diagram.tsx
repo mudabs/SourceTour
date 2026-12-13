@@ -216,6 +216,15 @@ const MermaidChart = ({
       cleanups.push(() => {
         element.removeEventListener("click", onClick);
         element.removeEventListener("keydown", onKeyDown);
+        element.classList.remove("selectable");
+        for (const attribute of [
+          "role",
+          "tabindex",
+          "aria-label",
+          "aria-pressed",
+          "data-selectable-id",
+        ])
+          element.removeAttribute(attribute);
       });
     }
     return () => cleanups.forEach((cleanup) => cleanup());
