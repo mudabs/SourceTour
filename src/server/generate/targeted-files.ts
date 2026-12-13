@@ -50,7 +50,7 @@ const SKIPPED =
   /(?:^|\/)(?:tests?|__tests__|__mocks__|mocks?|testdata|fixtures?|e2e|cypress|examples?|samples?|demos?|docs?|documentation|stories|storybook|vendor|third_party|node_modules|dist|build|out|generated|\.(?!github\/)[^/]+)\//i;
 const TEST_FILE =
   /(?:\.test|\.spec|_test|\.stories)\.[^/]+$|(?:^|\/)test_[^/]+$/i;
-const MIGRATION = /(?:^|\/)migrations?\//i;
+export const MIGRATION = /(?:^|\/)migrations?\//i;
 
 // A whole word of the file name: `auth.machine.ts` and `cartSlice.ts`, not `restore.ts`. "store" alone also names
 // storage modules (`quota-store.ts`), so only a file or folder called that counts.

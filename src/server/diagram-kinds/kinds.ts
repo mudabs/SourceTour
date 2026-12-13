@@ -7,9 +7,11 @@ import type {
   TargetedKind,
 } from "~/server/generate/targeted-files";
 import type { StorageLocation } from "~/server/storage/cache-key";
+import type { DiagramKindPart } from "~/features/diagram/kinds";
 import type { DiagramArtifact } from "~/server/storage/types";
 import { c4Container } from "./c4-container";
 import { deployment } from "./deployment";
+import { erd } from "./erd";
 import { folderMindMap } from "./folder-mind-map";
 import { importGraph } from "./import-graph";
 
@@ -43,6 +45,8 @@ export type DiagramKindBuild =
       summary?: string;
       /** Repository paths each element comes from, keyed by element id. */
       evidence: Record<string, string[]>;
+      /** What the page shows when an element is selected, keyed by element id; only for kinds that have more to say. */
+      parts?: Record<string, DiagramKindPart>;
     }
   /** The repository lacks what this type is drawn from. */
   | { available: false; reason: string };
@@ -64,6 +68,7 @@ export const DIAGRAM_KINDS: ReadonlyMap<string, DiagramKindDefinition> =
     [importGraph.id, importGraph],
     [c4Container.id, c4Container],
     [deployment.id, deployment],
+    [erd.id, erd],
   ]);
 
 export const DIAGRAM_KIND_ID = /^[a-z][a-z0-9-]*$/;
