@@ -164,6 +164,11 @@ describe("MermaidChart", () => {
       rowEven: "#f4f1e9",
     });
     expect(config.themeCSS).toContain("marker.er circle");
+    // The selected table is marked by its border, not by filtering its text.
+    expect(config.themeCSS).toContain(
+      '.selectable[aria-pressed="true"] > .outer-path path',
+    );
+    expect(config.themeCSS).not.toContain("drop-shadow");
   });
 
   it("only gives clickable diagram nodes hover feedback", async () => {

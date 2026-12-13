@@ -82,10 +82,13 @@ export function buildMermaidConfig({
           cursor: pointer;
           outline: none;
         }
-        .selectable:focus-visible > *,
-        .selectable[aria-pressed="true"] > * {
-          filter: drop-shadow(0 0 1.5px ${isDark ? "#4fb8ac" : "#0f766e"})
-            drop-shadow(0 0 1.5px ${isDark ? "#4fb8ac" : "#0f766e"});
+        /* The selected or focused element's border: an ER table's outer path or a flowchart node's shape. */
+        .selectable:focus-visible > .outer-path path,
+        .selectable[aria-pressed="true"] > .outer-path path,
+        .selectable:focus-visible > .label-container,
+        .selectable[aria-pressed="true"] > .label-container {
+          stroke: ${isDark ? "#4fb8ac" : "#0f766e"};
+          stroke-width: 3px;
         }
         .clickable > * {
           scale: 1;
