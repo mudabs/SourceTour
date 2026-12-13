@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   reads: [] as string[],
   getGithubData: vi.fn(),
   consumeGenerationRateLimit: vi.fn(),
+  readTargetedFiles: vi.fn(),
 }));
 
 vi.mock("~/server/storage/r2", () => ({
@@ -34,6 +35,9 @@ vi.mock("~/server/generate/source-context", () => ({
   }: {
     selectedPaths: string[];
   }) => ({ text: selectedPaths.join("\n"), paths: selectedPaths }),
+}));
+vi.mock("~/server/generate/targeted-files", () => ({
+  readTargetedFiles: mocks.readTargetedFiles,
 }));
 vi.mock("~/server/generate/rate-limit", () => ({
   consumeGenerationInfrastructureRateLimit: async () => ({ allowed: true }),
@@ -312,6 +316,44 @@ describe("diagram kind requests", () => {
       },
     });
     expect(DIAGRAM_KINDS.get("folders")).toBe(folderMindMap);
+  });
+
+  it("makes the deployment diagram from the targeted reader, with the caller's token", async () => {
+    const github = {
+      ref: SHA,
+      isPrivate: false,
+      pathTypes: new Map([["Dockerfile", "blob"]]),
+    };
+    mocks.getGithubData.mockResolvedValue(github);
+    mocks.readTargetedFiles.mockResolvedValue({
+      kind: "deployment",
+      files: [{ path: "Dockerfile", text: "FROM nginx\n" }],
+      skipped: [],
+      treeTruncated: false,
+    });
+    const made = await call(
+      { kind: "deployment", action: "generate", github_pat: "token" },
+      DIAGRAM_KINDS,
+    );
+    expect(mocks.readTargetedFiles).toHaveBeenCalledWith(
+      expect.objectContaining({
+        username: "acme",
+        repo: "demo",
+        kind: "deployment",
+        githubData: github,
+        githubPat: "token",
+      }),
+    );
+    expect(made.data).toMatchObject({
+      status: "ready",
+      record: {
+        kind: "deployment",
+        summary: "1 part from 1 deployment file.",
+        evidence: {
+          n0: [{ url: `https://github.com/acme/demo/blob/${SHA}/Dockerfile` }],
+        },
+      },
+    });
   });
 
   it("rejects unknown kinds and requests without a map", async () => {

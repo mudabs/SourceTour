@@ -2,9 +2,14 @@ import "server-only";
 
 import type { GithubData } from "~/server/generate/github";
 import type { SourceContext } from "~/server/generate/source-context";
+import type {
+  TargetedFiles,
+  TargetedKind,
+} from "~/server/generate/targeted-files";
 import type { StorageLocation } from "~/server/storage/cache-key";
 import type { DiagramArtifact } from "~/server/storage/types";
 import { c4Container } from "./c4-container";
+import { deployment } from "./deployment";
 import { folderMindMap } from "./folder-mind-map";
 import { importGraph } from "./import-graph";
 
@@ -23,6 +28,8 @@ interface DiagramKindInput {
     paths: string[],
     referencePaths?: string[],
   ) => Promise<SourceContext>;
+  /** Reads the files of one kind the map's reader skips (`targeted-files.ts`), with the caller's token. */
+  readTargeted: (kind: TargetedKind) => Promise<TargetedFiles>;
   apiKey?: string;
   signal: AbortSignal;
 }
@@ -56,6 +63,7 @@ export const DIAGRAM_KINDS: ReadonlyMap<string, DiagramKindDefinition> =
     [folderMindMap.id, folderMindMap],
     [importGraph.id, importGraph],
     [c4Container.id, c4Container],
+    [deployment.id, deployment],
   ]);
 
 export const DIAGRAM_KIND_ID = /^[a-z][a-z0-9-]*$/;

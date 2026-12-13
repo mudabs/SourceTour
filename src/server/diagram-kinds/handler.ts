@@ -15,6 +15,7 @@ import {
   getGenerationRateLimitMessage,
 } from "~/server/generate/rate-limit";
 import { fetchSourceContext } from "~/server/generate/source-context";
+import { readTargetedFiles } from "~/server/generate/targeted-files";
 import {
   credentialSchema,
   githubRepoSchema,
@@ -167,6 +168,15 @@ export async function handleDiagramKindRequest(
           githubData: github,
           selectedPaths: paths,
           referencePaths,
+          githubPat: credentials.githubPat,
+          signal: request.signal,
+        }),
+      readTargeted: (kind) =>
+        readTargetedFiles({
+          username,
+          repo,
+          githubData: github,
+          kind,
           githubPat: credentials.githubPat,
           signal: request.signal,
         }),
