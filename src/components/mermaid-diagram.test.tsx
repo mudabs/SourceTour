@@ -304,6 +304,31 @@ describe("MermaidChart", () => {
     consoleError.mockRestore();
   });
 
+  it("zooms by key while a selectable element has focus", async () => {
+    renderMock.mockImplementationOnce(async (id: string) => ({
+      svg: `<svg viewBox='0 0 100 100'><g class="node default" id="${id}-entity-e0-0"><rect /></g></svg>`,
+    }));
+    render(
+      <MermaidChart
+        chart={'erDiagram\n  e0["User"]'}
+        zoomingEnabled
+        selectable={new Map([["e0", "Show details for User"]])}
+        onSelect={vi.fn()}
+      />,
+    );
+    const user = await screen.findByRole("button", {
+      name: "Show details for User",
+    });
+    await waitFor(() => {
+      expect(screen.getByText("100%")).toBeInTheDocument();
+    });
+
+    fireEvent.keyDown(user, { key: "+" });
+    await waitFor(() => {
+      expect(screen.queryByText("100%")).not.toBeInTheDocument();
+    });
+  });
+
   it("shows custom controls when interactive mode is enabled", async () => {
     const { container } = render(
       <MermaidChart chart="flowchart TD\nA-->B" zoomingEnabled />,
