@@ -141,8 +141,16 @@ function checkReading(
     const source = text.get(relationship.file);
     const from = draft.entities.get(entityKey(null, relationship.from));
     const to = draft.entities.get(entityKey(null, relationship.to));
-    // The file it cites must name the entity it points to, and the referencing fields must be fields of `from`.
-    if (!source || !from || !to || !names(source, relationship.to)) {
+    // The file it cites must define one of the two entities and name both, and the referencing fields must be
+    // fields of `from`.
+    if (
+      !source ||
+      !from ||
+      !to ||
+      (relationship.file !== from.file && relationship.file !== to.file) ||
+      !names(source, relationship.from) ||
+      !names(source, relationship.to)
+    ) {
       dropped++;
       continue;
     }

@@ -261,6 +261,98 @@ describe("SQL DDL", () => {
     expect(JSON.stringify(result)).not.toContain("secret");
   });
 
+  it("reads past escaped quotes in E strings and the rows of COPY … FROM stdin", () => {
+    expect(
+      sql({
+        "dump.sql": [
+          "CREATE TABLE t (s text DEFAULT E'it\\'s', id int NOT NULL);",
+          "COPY public.t (s, id) FROM stdin;",
+          "it's; not SQL\t1",
+          "\\.",
+          "ALTER TABLE ONLY public.t ADD CONSTRAINT t_pkey PRIMARY KEY (id);",
+          "CREATE TABLE u (id int);",
+        ].join("\n"),
+      }),
+    ).toEqual({
+      tables: ["t: s text null; id int PK", "u: id int null"],
+      relations: [],
+      notes: [],
+    });
+  });
+
+  it("keeps a table that CREATE TABLE IF NOT EXISTS finds already there", () => {
+    expect(
+      sql({
+        "m.sql": [
+          "CREATE TABLE a (id int PRIMARY KEY);",
+          "CREATE TABLE b (id int PRIMARY KEY, a_id int NOT NULL REFERENCES a (id));",
+          "CREATE TABLE IF NOT EXISTS b (other int);",
+          "CREATE TABLE IF NOT EXISTS c (id int);",
+        ].join("\n"),
+      }),
+    ).toEqual({
+      tables: ["a: id int PK", "b: id int PK; a_id int FK", "c: id int null"],
+      relations: ["a one--zero-or-many b: a_id"],
+      notes: [],
+    });
+  });
+
+  it("matches a schema-qualified reference only to that schema's table", () => {
+    expect(
+      sql({
+        "m.sql":
+          "CREATE TABLE audit.users (id int PRIMARY KEY);\nCREATE TABLE s (user_id int REFERENCES auth.users (id));",
+      }),
+    ).toMatchObject({
+      relations: [],
+      notes: [
+        "m.sql: a foreign key points to a table that is not in the files read",
+      ],
+    });
+    // Without schemas anywhere, a qualifier is MySQL's database name.
+    expect(
+      sql({
+        "m.sql":
+          "CREATE TABLE users (id int PRIMARY KEY);\nCREATE TABLE s (user_id int REFERENCES shop.users (id));",
+      }).relations,
+    ).toEqual(["users zero-or-one--zero-or-many s: user_id"]);
+  });
+
+  it("drops a unique index only in its own schema or on its own table", () => {
+    const tables = sql({
+      "m.sql": [
+        "CREATE TABLE a.t (x int); CREATE TABLE b.t (x int); CREATE TABLE p (x int); CREATE TABLE q (x int);",
+        "CREATE UNIQUE INDEX t_x ON a.t (x); CREATE UNIQUE INDEX t_x ON b.t (x);",
+        "CREATE UNIQUE INDEX ux ON p (x); CREATE UNIQUE INDEX ux ON q (x);",
+        "DROP INDEX a.t_x; DROP INDEX ux ON p;",
+      ].join("\n"),
+    }).tables;
+    expect(tables).toEqual([
+      "a.t: x int null",
+      "b.t: x int UK null",
+      "p: x int null",
+      "q: x int UK null",
+    ]);
+  });
+
+  it("drops the foreign keys pointing at a table only when it is dropped with CASCADE", () => {
+    const base =
+      "CREATE TABLE a (id int PRIMARY KEY);\nCREATE TABLE b (a_id int NOT NULL REFERENCES a (id));\n";
+    const rebuilt = "CREATE TABLE a (id int PRIMARY KEY);";
+    // SQLite rebuilds a table under the same name; other tables' keys still point at it.
+    expect(
+      sql({ "m.sql": `${base}DROP TABLE a;\n${rebuilt}` }).relations,
+    ).toEqual(["a one--zero-or-many b: a_id"]);
+    expect(
+      sql({ "m.sql": `${base}DROP TABLE a CASCADE;\n${rebuilt}` }).relations,
+    ).toEqual([]);
+    expect(
+      sql({
+        "m.sql": `${base}DROP TABLE a CASCADE;\n${rebuilt}\nALTER TABLE b ADD FOREIGN KEY (a_id) REFERENCES a (id);`,
+      }).relations,
+    ).toEqual(["a one--zero-or-many b: a_id"]);
+  });
+
   it("reports a quote that is never closed and keeps what came before it", () => {
     expect(
       sql({

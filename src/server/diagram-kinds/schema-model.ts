@@ -108,10 +108,17 @@ export class SchemaDraft {
     return entity.fields.find((field) => same(field.name, name));
   }
 
-  dropEntity(key: string) {
+  /** Drops a table and its foreign keys; with `incoming`, also the foreign keys that point to it. */
+  dropEntity(key: string, incoming = false) {
     this.entities.delete(key);
     for (let i = this.foreignKeys.length - 1; i >= 0; i--) {
-      if (this.foreignKeys[i]!.from === key) this.foreignKeys.splice(i, 1);
+      const foreignKey = this.foreignKeys[i]!;
+      if (
+        foreignKey.from === key ||
+        (incoming &&
+          entityKey(foreignKey.to.schema, foreignKey.to.name) === key)
+      )
+        this.foreignKeys.splice(i, 1);
     }
   }
 
@@ -184,9 +191,12 @@ export class SchemaDraft {
     }
   }
 
-  /** Drops a unique index by name, wherever it is (Postgres index names are per schema). */
-  dropIndex(name: string) {
-    for (const entity of this.entities.values()) {
+  /** Drops a unique index by name: on the table given, or else on the tables of its schema (index names are per schema). */
+  dropIndex(name: string, table: string | null, schema: string | null = null) {
+    const owner = entityKey(schema, "");
+    for (const [key, entity] of this.entities) {
+      if (table ? key !== table : entityKey(entity.schema, "") !== owner)
+        continue;
       entity.unique = entity.unique.filter(
         (set) => !set.name || !same(set.name, name),
       );
@@ -211,11 +221,18 @@ export function resolveSchema(draft: SchemaDraft): ResolvedSchema {
     const name = entity.name.toLowerCase();
     byName.set(name, [...(byName.get(name) ?? []), key]);
   }
+  // Whether any table read is in a schema of its own (not public, main or dbo).
+  const schemas = [...draft.entities.values()].some(
+    (entity) => entityKey(entity.schema, "") !== "",
+  );
   const find = (to: SchemaForeignKey["to"]) => {
     const exact = entityKey(to.schema, to.name);
     if (draft.entities.has(exact)) return exact;
-    // `REFERENCES users` from another schema's table, or a qualified name for an unqualified table: only when the
-    // name picks out one table.
+    // A reference to a schema of its own names that schema's table, never one elsewhere; only when no table read has
+    // a schema (MySQL's `db.table`) can the qualifier be ignored.
+    if (entityKey(to.schema, "") !== "" && schemas) return undefined;
+    // `REFERENCES users` from another schema's table, or `db.users` for an unqualified table: only when the name
+    // picks out one table.
     const candidates = byName.get(to.name.toLowerCase()) ?? [];
     return candidates.length === 1 ? candidates[0] : undefined;
   };

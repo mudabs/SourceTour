@@ -409,6 +409,58 @@ describe("ORM model files read by a model", () => {
     });
   });
 
+  it("drops a relationship its cited file does not declare", async () => {
+    const field = (name: string) => ({
+      name,
+      type: "CharField",
+      primaryKey: false,
+      unique: false,
+      nullable: false,
+    });
+    mocks.generateStructuredOutput.mockResolvedValue({
+      output: {
+        entities: [
+          { name: "Author", file: "app/authors.py", fields: [field("name")] },
+          { name: "Book", file: "app/books.py", fields: [field("title")] },
+        ],
+        relationships: [
+          // authors.py never names Book; admin.py names both but defines neither.
+          {
+            from: "Book",
+            to: "Author",
+            kind: "many-to-many",
+            fields: [],
+            label: "authors",
+            file: "app/authors.py",
+          },
+          {
+            from: "Book",
+            to: "Author",
+            kind: "many-to-many",
+            fields: [],
+            label: "authors",
+            file: "app/admin.py",
+          },
+        ],
+      },
+    });
+    const result = await ready(
+      buildErd({
+        read: read({
+          "app/authors.py":
+            "class Author(models.Model):\n    name = models.CharField()",
+          "app/books.py":
+            "class Book(models.Model):\n    title = models.CharField()",
+          "app/admin.py":
+            "admin.site.register(Book)\nadmin.site.register(Author)",
+        }),
+        readModelFiles: readOrmFiles({ signal: new AbortController().signal }),
+      }),
+    );
+    expect(result.mermaid).not.toContain("--");
+    expect(result.summary).toContain("2 parts it listed were dropped");
+  });
+
   it("calls no model when a schema was parsed", async () => {
     const result = await ready(
       buildErd({

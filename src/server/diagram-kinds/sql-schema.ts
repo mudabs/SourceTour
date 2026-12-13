@@ -23,12 +23,23 @@ function tokenize(sql: string): { tokens: Token[]; error: string | null } {
   const tokens: Token[] = [];
   let i = 0;
   const lineAt = (index: number) => sql.slice(0, index).split("\n").length;
-  const closing = (open: number, quote: string, kind: TokenKind) => {
+  const closing = (
+    open: number,
+    quote: string,
+    kind: TokenKind,
+    backslash = false,
+  ) => {
     let j = open + 1;
     let value = "";
     for (;;) {
       if (j >= sql.length) return null;
       const char = sql[j]!;
+      // In Postgres's E'…' strings a backslash escapes the next character, a quote included.
+      if (backslash && char === "\\") {
+        value += sql[j + 1] ?? "";
+        j += 2;
+        continue;
+      }
       if (char === quote) {
         // A doubled quote is the quote itself.
         if (sql[j + 1] === quote && quote !== "]") {
@@ -44,6 +55,8 @@ function tokenize(sql: string): { tokens: Token[]; error: string | null } {
     }
   };
 
+  // Where the statement being read starts, to find `COPY … FROM stdin;`, whose rows follow it as raw text.
+  let statementStart = 0;
   while (i < sql.length) {
     if (tokens.length > MAX_TOKENS)
       return { tokens, error: "it is too long to read in full" };
@@ -67,7 +80,7 @@ function tokenize(sql: string): { tokens: Token[]; error: string | null } {
       ((char === "E" || char === "e") && next === "'")
     ) {
       const start = char === "'" ? i : i + 1;
-      const end = closing(start, "'", "string");
+      const end = closing(start, "'", "string", char !== "'");
       if (end === null)
         return { tokens, error: `a string at line ${lineAt(i)} is not closed` };
       i = end;
@@ -105,6 +118,22 @@ function tokenize(sql: string): { tokens: Token[]; error: string | null } {
     } else {
       tokens.push({ kind: "punct", value: char });
       i++;
+      if (char !== ";") continue;
+      const statement = tokens.slice(statementStart, -1);
+      statementStart = tokens.length;
+      if (
+        /^copy$/i.test(statement[0]?.value ?? "") &&
+        statement.some((token) => /^stdin$/i.test(token.value))
+      ) {
+        // A dump's table data: rows up to a line that is only `\.`.
+        const end = /^\\\.\r?$/m.exec(sql.slice(i));
+        if (!end)
+          return {
+            tokens,
+            error: `the data after line ${lineAt(i)} does not end`,
+          };
+        i += end.index + end[0].length;
+      }
     }
   }
   return { tokens, error: null };
@@ -409,10 +438,12 @@ function tableConstraint(
 }
 
 function createTable(context: Context, cursor: Cursor) {
-  cursor.take("if", "not", "exists");
+  const ifNotExists = cursor.take("if", "not", "exists");
   const name = cursor.qualifiedName();
   if (!name) return;
   const key = entityKey(name.schema, name.name);
+  // IF NOT EXISTS leaves a table that is already there as it is.
+  if (ifNotExists && context.draft.entity(key)) return;
   context.draft.dropEntity(key);
   const entity = newEntity(name, context.file);
   context.draft.entities.set(key, entity);
@@ -561,9 +592,14 @@ function createIndex(context: Context, cursor: Cursor) {
 
 function dropTable(context: Context, cursor: Cursor) {
   cursor.take("if", "exists");
-  for (const part of splitTopLevel(cursor.tokens.slice(cursor.index))) {
+  const names = splitTopLevel(cursor.tokens.slice(cursor.index));
+  // CASCADE also drops the foreign keys of other tables that point here. Without it Postgres refuses while any
+  // do, and SQLite keeps them, so a table rebuilt under the same name is still their target.
+  const cascade = names.at(-1)?.some((token) => /^cascade$/i.test(token.value));
+  for (const part of names) {
     const name = new Cursor(part).qualifiedName();
-    if (name) context.draft.dropEntity(entityKey(name.schema, name.name));
+    if (name)
+      context.draft.dropEntity(entityKey(name.schema, name.name), cascade);
   }
 }
 
@@ -583,7 +619,15 @@ function statement(context: Context, tokens: Token[], depth: number) {
     cursor.take("concurrently");
     cursor.take("if", "exists");
     const name = cursor.qualifiedName();
-    if (name) context.draft.dropIndex(name.name);
+    if (!name) return;
+    // MySQL names the table (DROP INDEX i ON t); Postgres looks in the index's schema, public when unqualified.
+    if (cursor.take("on")) {
+      const table = cursor.qualifiedName();
+      if (table)
+        context.draft.dropIndex(name.name, entityKey(table.schema, table.name));
+    } else {
+      context.draft.dropIndex(name.name, null, name.schema);
+    }
     return;
   }
   if (cursor.take("rename", "table")) {
