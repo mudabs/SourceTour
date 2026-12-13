@@ -20,7 +20,7 @@ type SkipReason =
   /** Not readable: missing, redirected, binary, oversized in transit, or out of time. */
   | "unreadable";
 
-interface TargetedFiles {
+export interface TargetedFiles {
   kind: TargetedKind;
   /** In rank order. */
   files: { path: string; text: string }[];

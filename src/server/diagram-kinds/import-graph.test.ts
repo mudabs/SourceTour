@@ -173,6 +173,7 @@ describe("import graph", () => {
       map: {} as never,
       github,
       readSource,
+      readTargeted: vi.fn(),
       signal: new AbortController().signal,
     });
 

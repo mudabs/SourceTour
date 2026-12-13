@@ -28,6 +28,12 @@ export const DIAGRAM_KIND_OPTIONS: readonly DiagramKindOption[] = [
     description:
       "The architecture map in C4 container style: groups as dashed boundaries, each part with its kind. A connection with no file behind it is dashed and marked inferred.",
   },
+  {
+    id: "deployment",
+    label: "Deployment",
+    description:
+      "Where and how the code runs: containers, services, ports, volumes, Workers and their bindings, and where CI deploys. Read from the repository's deployment files, without AI; each part sits under the file it comes from.",
+  },
 ];
 
 interface DiagramKindEvidence {
