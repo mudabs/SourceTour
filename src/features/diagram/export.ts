@@ -94,6 +94,10 @@ function standaloneSvg(
   for (const property of ["width", "height", "max-width", "transform"]) {
     clone.style.removeProperty(property);
   }
+  // An element selected on the page is not selected in the picture.
+  for (const element of clone.querySelectorAll("[aria-pressed]")) {
+    element.removeAttribute("aria-pressed");
+  }
   if (!clone.getAttribute("viewBox")) {
     clone.setAttribute("viewBox", `0 0 ${width} ${height}`);
   }

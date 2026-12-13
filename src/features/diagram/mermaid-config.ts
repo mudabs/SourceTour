@@ -82,13 +82,13 @@ export function buildMermaidConfig({
           cursor: pointer;
           outline: none;
         }
-        /* The selected or focused element's border: an ER table's outer path or a flowchart node's shape. */
+        /* The selected or focused ER table's border. */
         .selectable:focus-visible > .outer-path path,
-        .selectable[aria-pressed="true"] > .outer-path path,
-        .selectable:focus-visible > .label-container,
-        .selectable[aria-pressed="true"] > .label-container {
+        .selectable[aria-pressed="true"] > .outer-path path {
           stroke: ${isDark ? "#4fb8ac" : "#0f766e"};
           stroke-width: 3px;
+          /* 3px on screen even when a large diagram is shrunk to fit. */
+          vector-effect: non-scaling-stroke;
         }
         .clickable > * {
           scale: 1;

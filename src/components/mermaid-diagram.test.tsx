@@ -169,6 +169,7 @@ describe("MermaidChart", () => {
       '.selectable[aria-pressed="true"] > .outer-path path',
     );
     expect(config.themeCSS).not.toContain("drop-shadow");
+    expect(config.themeCSS).toContain("vector-effect: non-scaling-stroke");
   });
 
   it("only gives clickable diagram nodes hover feedback", async () => {

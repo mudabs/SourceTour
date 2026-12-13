@@ -156,6 +156,18 @@ describe("exportMermaidSvgAsPng", () => {
     expect(page.svg.style.width).toBe("300px");
   });
 
+  it("leaves out the page's selection", async () => {
+    const page = setup();
+    const table = document.createElementNS("http://www.w3.org/2000/svg", "g");
+    table.setAttribute("aria-pressed", "true");
+    page.svg.append(table);
+
+    await exportMermaidSvgAsPng(page.svg, "white");
+
+    expect(page.sources[0]).not.toContain("aria-pressed");
+    expect(table.getAttribute("aria-pressed")).toBe("true");
+  });
+
   it("adds a link strip under the diagram, in the background's own colors", async () => {
     const page = setup();
     await exportMermaidSvgAsPng(page.svg, "rgb(31, 38, 49)", "acme/demo");
