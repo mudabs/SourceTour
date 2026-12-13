@@ -464,7 +464,9 @@ export function useMermaidViewport({
       if (
         !zoomingEnabled ||
         !isPanZoomReady ||
-        event.target !== event.currentTarget ||
+        // The viewer's own keys, also from a selectable element inside it.
+        (event.target !== event.currentTarget &&
+          !(event.target as Element).closest("[data-selectable-id]")) ||
         event.ctrlKey ||
         event.metaKey ||
         event.altKey

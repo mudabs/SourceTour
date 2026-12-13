@@ -55,6 +55,9 @@ export function buildMermaidConfig({
           lineColor: "#8f897c",
           secondaryColor: "#201f1b",
           tertiaryColor: "#2a2924",
+          // ER table rows, which the base theme leaves near white on a dark page.
+          rowOdd: "#24231f",
+          rowEven: "#2a2924",
           fontFamily: "var(--font-geist-sans), ui-sans-serif, sans-serif",
           ...DARK_SECTIONS,
         }
@@ -66,9 +69,27 @@ export function buildMermaidConfig({
           lineColor: "#6b665c",
           secondaryColor: "#f4f1e9",
           tertiaryColor: "#fbfaf6",
+          rowOdd: "#fbfaf6",
+          rowEven: "#f4f1e9",
           fontFamily: "var(--font-geist-sans), ui-sans-serif, sans-serif",
         },
     themeCSS: `
+        /* Mermaid fills the ER "zero" circle white whatever the theme. */
+        marker.er circle {
+          fill: ${backgroundColor ?? (isDark ? "#1b1a17" : "#fffdf8")};
+        }
+        .selectable {
+          cursor: pointer;
+          outline: none;
+        }
+        /* The selected or focused ER table's border. */
+        .selectable:focus-visible > .outer-path path,
+        .selectable[aria-pressed="true"] > .outer-path path {
+          stroke: ${isDark ? "#4fb8ac" : "#0f766e"};
+          stroke-width: 3px;
+          /* 3px on screen even when a large diagram is shrunk to fit. */
+          vector-effect: non-scaling-stroke;
+        }
         .clickable > * {
           scale: 1;
           transform-box: fill-box;

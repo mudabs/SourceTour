@@ -356,6 +356,28 @@ describe("diagram kind requests", () => {
     });
   });
 
+  it("stores a kind's parts, cut to size", async () => {
+    build = {
+      available: true,
+      mermaid: "flowchart TD\n  a[A] --> b[B]",
+      model: null,
+      evidence: {},
+      parts: {
+        a: {
+          title: "T".repeat(500),
+          lines: [...Array.from({ length: 100 }, (_, i) => `line ${i}`)],
+        },
+      },
+    };
+    const made = await call({ action: "generate" });
+    const part =
+      made.data.status === "ready" ? made.data.record.parts?.a : null;
+    expect(part?.title).toHaveLength(240);
+    expect(part?.title.endsWith("…")).toBe(true);
+    expect(part?.lines).toHaveLength(80);
+    expect(part?.lines[79]).toBe("line 79");
+  });
+
   it("rejects unknown kinds and requests without a map", async () => {
     expect((await call({ kind: "other", action: "read" })).status).toBe(404);
     mocks.objects.clear();

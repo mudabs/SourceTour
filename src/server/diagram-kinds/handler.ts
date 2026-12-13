@@ -3,6 +3,7 @@ import "server-only";
 import { z } from "zod";
 
 import type {
+  DiagramKindPart,
   DiagramKindRecord,
   DiagramKindResponse,
 } from "~/features/diagram/kinds";
@@ -56,6 +57,30 @@ function pathUrl(
   const encode = (value: string) =>
     value.split("/").map(encodeURIComponent).join("/");
   return `https://github.com/${encodeURIComponent(username)}/${encodeURIComponent(repo)}/${type}/${encode(ref)}/${encode(path)}`;
+}
+
+/** At most this many selectable parts, lines per part and characters per line are stored. */
+const MAX_PARTS = 200;
+const MAX_PART_LINES = 80;
+const MAX_PART_LINE = 240;
+
+/** A kind's selectable parts, cut to a stored size; the page shows them as plain text. */
+function boundedParts(
+  parts: Record<string, DiagramKindPart>,
+): Record<string, DiagramKindPart> {
+  const cut = (text: string) =>
+    text.length > MAX_PART_LINE ? `${text.slice(0, MAX_PART_LINE - 1)}…` : text;
+  return Object.fromEntries(
+    Object.entries(parts)
+      .slice(0, MAX_PARTS)
+      .map(([id, part]) => [
+        id,
+        {
+          title: cut(part.title),
+          lines: part.lines.slice(0, MAX_PART_LINES).map(cut),
+        },
+      ]),
+  );
 }
 
 function reply(body: DiagramKindResponse): Response {
@@ -221,6 +246,7 @@ export async function handleDiagramKindRequest(
       mermaid: build.mermaid,
       summary: build.summary?.trim().slice(0, 600) || null,
       evidence,
+      ...(build.parts ? { parts: boundedParts(build.parts) } : {}),
     };
     await putJsonObject(where.bucket, where.key, record);
     console.info(

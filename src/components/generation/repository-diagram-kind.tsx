@@ -1,7 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
+import { ExternalLink } from "lucide-react";
 import type {
   DiagramKindOption,
   DiagramKindRecord,
@@ -82,6 +83,24 @@ export function RepositoryDiagramKind({
   const shown = view.phase === "ready" ? view.record.mermaid : null;
   useEffect(() => onDiagram(shown), [shown, onDiagram]);
 
+  const parts = view.phase === "ready" ? view.record.parts : undefined;
+  const [selected, setSelected] = useState<string | null>(null);
+  const selectable = useMemo(
+    () =>
+      new Map(
+        Object.entries(parts ?? {}).map(([id, part]) => [
+          id,
+          `Show details for ${part.title}`,
+        ]),
+      ),
+    [parts],
+  );
+  useEffect(() => setSelected(null), [parts]);
+  const selectFromDiagram = useCallback((id: string) => {
+    setSelected(id);
+    document.getElementById(`part-${id}`)?.scrollIntoView({ block: "nearest" });
+  }, []);
+
   const generate = async () => {
     setView({ phase: "generating" });
     const next = await request("generate").catch(() => ({
@@ -158,9 +177,64 @@ export function RepositoryDiagramKind({
             chart={record.mermaid}
             zoomingEnabled={zooming}
             containerClassName={workspaceStyles.chart}
+            selectable={selectable}
+            selectedId={selected}
+            onSelect={selectFromDiagram}
           />
         </div>
       </div>
+      {parts && Object.keys(parts).length > 0 && (
+        <section
+          className={styles.card}
+          aria-label={kind.partsLabel ?? "Details"}
+        >
+          <div className={styles.cardHeader}>
+            <h2>{kind.partsLabel ?? "Details"}</h2>
+          </div>
+          <p className={styles.muted}>
+            Select one in the diagram or below to see what was read and the
+            files it comes from.
+          </p>
+          <ul className={styles.partList}>
+            {Object.entries(parts).map(([id, part]) => (
+              <li key={id} id={`part-${id}`}>
+                <button
+                  type="button"
+                  className={styles.partButton}
+                  aria-expanded={selected === id}
+                  aria-controls={`part-${id}-details`}
+                  onClick={() => setSelected(selected === id ? null : id)}
+                >
+                  {part.title}
+                </button>
+                {selected === id && (
+                  <div id={`part-${id}-details`} className={styles.part}>
+                    <ul className={styles.partLines}>
+                      {part.lines.map((line, index) => (
+                        <li key={index}>{line}</li>
+                      ))}
+                    </ul>
+                    <ul className={styles.evidence} aria-label="Files">
+                      {(record.evidence[id] ?? []).map((item) => (
+                        <li key={item.path}>
+                          <a
+                            href={item.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            {item.path}
+                            <ExternalLink aria-hidden size={12} />
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </>
   );
 }

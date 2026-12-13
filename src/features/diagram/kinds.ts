@@ -7,6 +7,8 @@ export interface DiagramKindOption {
   label: string;
   /** One line on what the diagram shows, above it on the page. */
   description: string;
+  /** The heading of the list of selectable parts, for kinds that store them. */
+  partsLabel?: string;
 }
 
 export const DIAGRAM_KIND_OPTIONS: readonly DiagramKindOption[] = [
@@ -34,11 +36,24 @@ export const DIAGRAM_KIND_OPTIONS: readonly DiagramKindOption[] = [
     description:
       "Where and how the code runs: containers, services, ports, volumes, Workers and their bindings, and where CI deploys. Read from the repository's deployment files, without AI; each part sits under the file it comes from.",
   },
+  {
+    id: "erd",
+    label: "Entity relationships",
+    partsLabel: "Tables",
+    description:
+      "The data model: tables, their keys and how they relate, with cardinality where the schema states it. Prisma schemas and SQL are parsed without AI; ORM model files are read by AI, and each part must cite its file. Select a table to see its fields and files.",
+  },
 ];
 
 interface DiagramKindEvidence {
   path: string;
   url: string;
+}
+
+/** What the page shows when one diagram element is selected: plain text, never markup. */
+export interface DiagramKindPart {
+  title: string;
+  lines: string[];
 }
 
 /** One stored diagram of one type for one repository. */
@@ -58,6 +73,8 @@ export interface DiagramKindRecord {
   summary: string | null;
   /** The files each diagram element comes from, keyed by element id. */
   evidence: Record<string, DiagramKindEvidence[]>;
+  /** Details for selectable elements, keyed by element id; absent for kinds without them. */
+  parts?: Record<string, DiagramKindPart>;
 }
 
 export type DiagramKindResponse =
