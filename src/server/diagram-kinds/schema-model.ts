@@ -5,7 +5,7 @@
  * and nullability the files state. Nothing is inferred from names.
  */
 
-export type SchemaSource = "prisma" | "sql" | "model";
+type SchemaSource = "prisma" | "sql" | "model";
 
 export interface SchemaField {
   name: string;
@@ -57,7 +57,7 @@ export interface SchemaManyToMany {
 /** One end of a relationship: how many rows of that table one row on the other side relates to. */
 export type Cardinality = "one" | "zero-or-one" | "zero-or-many";
 
-export interface SchemaRelation {
+interface SchemaRelation {
   /** The table the relationship points to (the referenced one); entity keys. */
   parent: string;
   child: string;

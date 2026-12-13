@@ -33,6 +33,23 @@ interface MermaidChartProps {
   diagramClassName?: string;
   backgroundColor?: string;
   fitToContainer?: boolean;
+  /**
+   * Diagram elements that can be selected, by the id the chart gives them (`e0` in `e0["User"]`), each with its
+   * accessible name. They become buttons, by click or Enter and Space.
+   */
+  selectable?: ReadonlyMap<string, string>;
+  selectedId?: string | null;
+  onSelect?: (id: string) => void;
+}
+
+/** The chart id inside a rendered node id: `<render id>-entity-e0-3` or `<render id>-flowchart-n1-4` give e0, n1. */
+function chartElementId(renderId: string, elementId: string): string | null {
+  if (!elementId.startsWith(`${renderId}-`)) return null;
+  return (
+    /^(?:entity-|flowchart-)?(.+)-\d+$/.exec(
+      elementId.slice(renderId.length + 1),
+    )?.[1] ?? null
+  );
 }
 
 const INTERACTIVE_FIT_PADDING = 24;
@@ -52,6 +69,9 @@ const MermaidChart = ({
   diagramClassName,
   backgroundColor,
   fitToContainer = false,
+  selectable,
+  selectedId = null,
+  onSelect,
 }: MermaidChartProps) => {
   const reportedRenderErrorRef = useRef<string | null>(null);
   const [renderMessage, setRenderMessage] = useState<string | null>(null);
@@ -92,6 +112,8 @@ const MermaidChart = ({
   const reportRenderError = useEffectEvent((message: string) => {
     onRenderError?.(message);
   });
+  const select = useEffectEvent((id: string) => onSelect?.(id));
+  const renderIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -131,6 +153,7 @@ const MermaidChart = ({
         );
         enforceSafeMermaidLinks(mermaidElement);
         bindFunctions?.(mermaidElement);
+        renderIdRef.current = renderId;
         setRenderVersion((currentVersion) => currentVersion + 1);
       } catch (error) {
         if (cancelled) return;
@@ -165,6 +188,49 @@ const MermaidChart = ({
     isDark,
     prepareForRender,
   ]);
+
+  // Selectable elements become buttons once each render is in the page.
+  useEffect(() => {
+    const root = diagramRef.current;
+    const renderId = renderIdRef.current;
+    if (!root || !renderId || !selectable?.size) return;
+    const cleanups: (() => void)[] = [];
+    for (const element of root.querySelectorAll<SVGGElement>("g.node[id]")) {
+      const id = chartElementId(renderId, element.id);
+      const name = id ? selectable.get(id) : undefined;
+      if (!id || !name) continue;
+      element.classList.add("selectable");
+      element.setAttribute("role", "button");
+      element.setAttribute("tabindex", "0");
+      element.setAttribute("aria-label", name);
+      element.dataset.selectableId = id;
+      const onClick = () => select(id);
+      const onKeyDown = (event: KeyboardEvent) => {
+        if (event.key !== "Enter" && event.key !== " ") return;
+        event.preventDefault();
+        event.stopPropagation();
+        select(id);
+      };
+      element.addEventListener("click", onClick);
+      element.addEventListener("keydown", onKeyDown);
+      cleanups.push(() => {
+        element.removeEventListener("click", onClick);
+        element.removeEventListener("keydown", onKeyDown);
+      });
+    }
+    return () => cleanups.forEach((cleanup) => cleanup());
+  }, [diagramRef, renderVersion, selectable]);
+
+  useEffect(() => {
+    for (const element of diagramRef.current?.querySelectorAll<SVGGElement>(
+      "[data-selectable-id]",
+    ) ?? []) {
+      element.setAttribute(
+        "aria-pressed",
+        String(element.dataset.selectableId === selectedId),
+      );
+    }
+  }, [diagramRef, renderVersion, selectedId, selectable]);
 
   return (
     <div

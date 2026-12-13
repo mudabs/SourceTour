@@ -81,7 +81,7 @@ const SAY: Record<Cardinality, string> = {
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
 /** Draws the resolved schema as a Mermaid ER diagram, with what the panel shows for each table. */
-export function drawSchema(schema: ResolvedSchema, model: string | null) {
+function drawSchema(schema: ResolvedSchema, model: string | null) {
   const keys = [...schema.entities.keys()].slice(0, MAX_ENTITIES);
   const ids = new Map(keys.map((key, index) => [key, `e${index}`]));
   const lines = ["erDiagram"];

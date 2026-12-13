@@ -113,6 +113,59 @@ describe("MermaidChart", () => {
     });
   });
 
+  it("makes listed elements buttons that select them by click or key", async () => {
+    renderMock.mockImplementationOnce(async (id: string) => ({
+      svg: `<svg viewBox='0 0 100 100'><g class="node default" id="${id}-entity-e0-0"><rect /></g><g class="node default" id="${id}-entity-e1-1"><rect /></g></svg>`,
+    }));
+    const onSelect = vi.fn();
+    const { container, rerender } = render(
+      <MermaidChart
+        chart={'erDiagram\n  e0["User"]\n  e1["Post"]'}
+        zoomingEnabled={false}
+        selectable={new Map([["e0", "Show details for User"]])}
+        onSelect={onSelect}
+      />,
+    );
+    const user = await screen.findByRole("button", {
+      name: "Show details for User",
+    });
+    expect(user).toHaveAttribute("tabindex", "0");
+    expect(user).toHaveAttribute("aria-pressed", "false");
+    // Only listed elements are buttons.
+    expect(container.querySelectorAll("[data-selectable-id]")).toHaveLength(1);
+
+    fireEvent.click(user);
+    fireEvent.keyDown(user, { key: "Enter" });
+    fireEvent.keyDown(user, { key: " " });
+    fireEvent.keyDown(user, { key: "a" });
+    expect(onSelect.mock.calls).toEqual([["e0"], ["e0"], ["e0"]]);
+
+    rerender(
+      <MermaidChart
+        chart={'erDiagram\n  e0["User"]\n  e1["Post"]'}
+        zoomingEnabled={false}
+        selectable={new Map([["e0", "Show details for User"]])}
+        selectedId="e0"
+        onSelect={onSelect}
+      />,
+    );
+    expect(user).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("draws ER table rows and markers in the theme's colours", async () => {
+    render(<MermaidChart chart="erDiagram" zoomingEnabled={false} />);
+    await waitFor(() => expect(initializeMock).toHaveBeenCalled());
+    const config = initializeMock.mock.calls.at(-1)?.[0] as {
+      themeCSS: string;
+      themeVariables: Record<string, string>;
+    };
+    expect(config.themeVariables).toMatchObject({
+      rowOdd: "#fbfaf6",
+      rowEven: "#f4f1e9",
+    });
+    expect(config.themeCSS).toContain("marker.er circle");
+  });
+
   it("only gives clickable diagram nodes hover feedback", async () => {
     render(<MermaidChart chart="flowchart TD\nA-->B" zoomingEnabled={false} />);
 

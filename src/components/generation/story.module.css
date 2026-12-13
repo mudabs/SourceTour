@@ -167,3 +167,33 @@
   font-weight: 500;
   color: hsl(var(--neo-link));
 }
+
+.partList {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.partButton {
+  border: 0;
+  background: transparent;
+  padding: 2px 0;
+  font-weight: 500;
+  text-align: left;
+  color: hsl(var(--neo-link));
+}
+
+.partButton[aria-expanded="true"] {
+  text-decoration: underline;
+}
+
+.partLines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}

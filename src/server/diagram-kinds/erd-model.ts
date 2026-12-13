@@ -100,7 +100,7 @@ export function readOrmFiles(params: {
 }
 
 /** Keeps what the files sent back up, and counts what they do not. */
-export function checkReading(
+function checkReading(
   output: z.infer<typeof outputSchema>,
   sent: { path: string; text: string }[],
 ): { draft: SchemaDraft; dropped: number } {

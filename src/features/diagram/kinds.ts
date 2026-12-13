@@ -7,6 +7,8 @@ export interface DiagramKindOption {
   label: string;
   /** One line on what the diagram shows, above it on the page. */
   description: string;
+  /** The heading of the list of selectable parts, for kinds that store them. */
+  partsLabel?: string;
 }
 
 export const DIAGRAM_KIND_OPTIONS: readonly DiagramKindOption[] = [
@@ -37,6 +39,7 @@ export const DIAGRAM_KIND_OPTIONS: readonly DiagramKindOption[] = [
   {
     id: "erd",
     label: "Entity relationships",
+    partsLabel: "Tables",
     description:
       "The data model: tables, their keys and how they relate, with cardinality where the schema states it. Prisma schemas and SQL are parsed without AI; ORM model files are read by AI, and each part must cite its file. Select a table to see its fields and files.",
   },
