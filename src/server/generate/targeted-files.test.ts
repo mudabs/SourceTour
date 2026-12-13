@@ -167,6 +167,41 @@ describe("targeted file selectors", () => {
     ]);
   });
 
+  it("ranks the newest migration first, however deep it sits", () => {
+    const flat = Array.from(
+      { length: TARGETED_BUDGETS.schema.files },
+      (_, i) => `db/migrations/20240101_${String(i).padStart(2, "0")}.sql`,
+    );
+    const newest = "db/migrations/20250101_next/migration.sql";
+    const result = selectTargetedFiles("schema", blobs([...flat, newest]));
+    expect(result.selected[0]).toBe(newest);
+    expect(result.skipped).toEqual([
+      { path: "db/migrations/20240101_00.sql", reason: "over-budget" },
+    ]);
+  });
+
+  it("gives the same list whatever order the tree lists files in", () => {
+    const paths = [
+      "a/migrations/x.model.ts",
+      "b/other/w.model.ts",
+      "c/migrations/y.model.ts",
+      "d/other/v.model.ts",
+    ];
+    const orders = [
+      paths,
+      [...paths].reverse(),
+      [paths[1]!, paths[3]!, paths[0]!, paths[2]!],
+      [paths[2]!, paths[0]!, paths[3]!, paths[1]!],
+    ].map((order) => selected("schema", order));
+    for (const order of orders) expect(order).toEqual(orders[0]);
+    expect(orders[0]).toEqual([
+      "c/migrations/y.model.ts",
+      "a/migrations/x.model.ts",
+      "b/other/w.model.ts",
+      "d/other/v.model.ts",
+    ]);
+  });
+
   it("never picks secrets, even when the name matches a selector", () => {
     expect(
       selected("deployment", [

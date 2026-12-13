@@ -135,17 +135,23 @@ export function selectTargetedFiles(
       (path) =>
         !isSensitivePath(path) && !SKIPPED.test(path) && !TEST_FILE.test(path),
     )
-    .map((path) => ({ path, score: score(path) }))
+    .map((path) => ({
+      path,
+      score: score(path),
+      migration: MIGRATION.test(path),
+      depth: path.split("/").length,
+    }))
     .filter(({ score }) => score > 0)
+    // Score, then migrations as one group: the newest first whatever their depth, since they describe the schema
+    // as it is now; other files shallowest first, then by name. Code-unit order, so the list does not depend on
+    // the runtime's locale or on the order the tree lists files in.
     .sort(
       (a, b) =>
         b.score - a.score ||
-        a.path.split("/").length - b.path.split("/").length ||
-        // Among migrations, the newest describe the schema as it is now.
-        // Code-unit order, so the list does not depend on the runtime's locale.
-        (MIGRATION.test(a.path) && MIGRATION.test(b.path)
+        Number(b.migration) - Number(a.migration) ||
+        (a.migration
           ? compare(b.path, a.path)
-          : compare(a.path, b.path)),
+          : a.depth - b.depth || compare(a.path, b.path)),
     );
 
   const budget = TARGETED_BUDGETS[kind];
