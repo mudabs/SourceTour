@@ -43,6 +43,8 @@ The same Next.js application also builds into a minimal, non-root standalone Doc
 6. The browser sanitizes the source, renders Mermaid with `securityLevel: "antiscript"` and `htmlLabels: false`, sanitizes the resulting SVG with DOMPurify, and enforces the GitHub-only link allowlist again. Mermaid's `strict` mode is not usable because it disables the `click` directives that make nodes link to GitHub, so the allowlist enforcement carries that weight.
 7. Successful artifacts and terminal audit state are persisted so later visits can reopen the diagram without another model call.
 
+Diagram types that need files the map's reader skips or ranks low (schemas and migrations, deployment config, type declarations, state code) use a separate reader, `src/server/generate/targeted-files.ts`. It picks files by path from the tree within a per-kind file and byte budget, before anything is fetched, never picks secrets, reads them with the same safeguards (no redirects, bounded size, blob hash check, no credentials sent to the CDN) and reports what it skipped. It does not change what the map reads.
+
 The full Mermaid parser remains in the test suite as a compiler contract test. It is deliberately not loaded into the production generation function, keeping the server bundle small without weakening diagram validation or browser safety.
 
 ## State

@@ -153,14 +153,17 @@ function matchesBlob(bytes: Buffer, sha: string): boolean {
   );
 }
 
-async function readBlob(params: {
+export async function readBlob(params: {
   username: string;
   repo: string;
   path: string;
   blob: SourceBlob;
   headers: HeadersInit;
   signal: AbortSignal;
+  /** Defaults to the generator's per-file limit. */
+  maxBytes?: number;
 }): Promise<SourceExcerpt | null> {
+  const maxBytes = params.maxBytes ?? MAX_SOURCE_FILE_BYTES;
   const response = await fetch(
     `https://api.github.com/repos/${encodeURIComponent(params.username)}/${encodeURIComponent(params.repo)}/git/blobs/${params.blob.sha}`,
     {
@@ -174,7 +177,7 @@ async function readBlob(params: {
     await response.body?.cancel();
     return null;
   }
-  const bytes = await readBoundedBytes(response, MAX_SOURCE_FILE_BYTES * 2);
+  const bytes = await readBoundedBytes(response, maxBytes * 2);
   if (!bytes) return null;
   const data = JSON.parse(bytes.toString("utf8")) as {
     encoding?: string;
@@ -184,12 +187,11 @@ async function readBlob(params: {
   if (
     data.encoding !== "base64" ||
     typeof data.content !== "string" ||
-    (data.size ?? 0) > MAX_SOURCE_FILE_BYTES
+    (data.size ?? 0) > maxBytes
   )
     return null;
   const sourceBytes = Buffer.from(data.content, "base64");
-  if (sourceBytes.length > MAX_SOURCE_FILE_BYTES || sourceBytes.includes(0))
-    return null;
+  if (sourceBytes.length > maxBytes || sourceBytes.includes(0)) return null;
   if (!matchesBlob(sourceBytes, params.blob.sha)) return null;
   const text = new TextDecoder("utf-8", { fatal: true }).decode(sourceBytes);
   return { path: params.path, text, truncated: false };
@@ -198,13 +200,15 @@ async function readBlob(params: {
 // Public content delivery avoids spending REST quota on each source file.
 // Verify the Git blob hash so a branch move cannot mix tree and file versions.
 // No credentials are sent to this host; private repositories stay on the API.
-async function readPublicSource(params: {
+export async function readPublicSource(params: {
   username: string;
   repo: string;
   branch: string;
   path: string;
   blob: SourceBlob;
   signal: AbortSignal;
+  /** Defaults to the generator's per-file limit. */
+  maxBytes?: number;
 }): Promise<SourceExcerpt | "changed" | null> {
   const url = `https://raw.githubusercontent.com/${encodeURIComponent(params.username)}/${encodeURIComponent(params.repo)}/${encodeURIComponent(params.branch)}/${params.path.split("/").map(encodeURIComponent).join("/")}`;
   const response = await fetch(url, {
@@ -212,7 +216,10 @@ async function readPublicSource(params: {
     cache: "no-store",
     redirect: "manual",
   });
-  const bytes = await readBoundedBytes(response, MAX_SOURCE_FILE_BYTES);
+  const bytes = await readBoundedBytes(
+    response,
+    params.maxBytes ?? MAX_SOURCE_FILE_BYTES,
+  );
   if (!bytes || bytes.includes(0)) return null;
   if (!matchesBlob(bytes, params.blob.sha)) return "changed";
   return {
