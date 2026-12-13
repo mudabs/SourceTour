@@ -1,0 +1,66 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+  schemas  = ["auth", "public"]
+}
+
+/// A person
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  posts     Post[]
+  profile   Profile?
+  manager   User?    @relation("Reports", fields: [managerId], references: [id])
+  managerId String?
+  reports   User[]   @relation("Reports")
+  groups    Group[]
+  friends   User[]   @relation("Friends")
+  friendOf  User[]   @relation("Friends")
+  role      Role     @default(USER)
+
+  @@map("users")
+  @@schema("auth")
+}
+
+model Profile {
+  userId String @id
+  user   User   @relation(fields: [userId], references: [id])
+  bio    String?
+
+  @@schema("public")
+}
+
+model Post {
+  id       Int     @id @default(autoincrement())
+  author   User?   @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  authorId String?
+  slug     String
+  tenant   String
+  likes    Like[]
+
+  @@unique([tenant, slug])
+  @@schema("public")
+}
+
+model Group {
+  id    Int    @id
+  users User[]
+
+  @@schema("public")
+}
+
+model Like {
+  postId Int
+  userId String
+  post   Post @relation(fields: [postId], references: [id])
+
+  @@id([postId, userId])
+  @@schema("public")
+}
+
+enum Role {
+  USER
+  ADMIN
+
+  @@schema("auth")
+}
