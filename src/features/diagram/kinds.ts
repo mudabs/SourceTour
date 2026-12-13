@@ -43,6 +43,12 @@ export const DIAGRAM_KIND_OPTIONS: readonly DiagramKindOption[] = [
     description:
       "The data model: tables, their keys and how they relate, with cardinality where the schema states it. Prisma schemas and SQL are parsed without AI; ORM model files are read by AI, and each part must cite its file. Select a table to see its fields and files.",
   },
+  {
+    id: "data-flow",
+    label: "Data flow",
+    description:
+      "What data moves along each of the map's connections. Rounded boxes are processes (parts with code), cylinders are data stores (the map's databases) and square boxes are external entities (parts outside the repository). AI names the data from the file each connection cites; a name that file does not back is dashed and marked unproven.",
+  },
 ];
 
 interface DiagramKindEvidence {
