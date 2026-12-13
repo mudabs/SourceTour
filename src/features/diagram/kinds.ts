@@ -47,7 +47,7 @@ export const DIAGRAM_KIND_OPTIONS: readonly DiagramKindOption[] = [
     id: "data-flow",
     label: "Data flow",
     description:
-      "What data moves along each of the map's connections. Rounded boxes are processes (parts with code), cylinders are data stores (the map's databases) and square boxes are external entities (parts outside the repository). AI names the data from the file each connection cites; a name that file does not back is dashed and marked unproven.",
+      "What data moves along each of the map's connections. Processes (parts with code) have round ends, data stores (the map's databases) are cylinders and external entities (parts outside the repository) are square boxes. AI names the data from the file each connection cites; a name that file does not back is dashed and marked unproven.",
   },
 ];
 

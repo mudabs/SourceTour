@@ -167,7 +167,7 @@ export async function buildDataFlow(params: {
 
   const role = (node: DiagramGraph["nodes"][number]) =>
     node.shape === "database" ? "store" : node.path ? "process" : "external";
-  const lines = ["flowchart LR"];
+  const lines = ["flowchart TD"];
   for (const node of graph.nodes) {
     const text = label(node.label);
     const kind = role(node);
@@ -175,7 +175,7 @@ export async function buildDataFlow(params: {
       kind === "store"
         ? `  n_${node.id}[("${text}")]`
         : kind === "process"
-          ? `  n_${node.id}("${text}")`
+          ? `  n_${node.id}(["${text}"])`
           : `  n_${node.id}["${text}"]`,
     );
   }

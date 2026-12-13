@@ -117,10 +117,10 @@ describe("data flow diagram", () => {
 
     expect(result.mermaid).toBe(
       [
-        "flowchart LR",
+        "flowchart TD",
         '  n_visitor["Visitor"]',
-        '  n_web("Web")',
-        '  n_api("Api")',
+        '  n_web(["Web"])',
+        '  n_api(["Api"])',
         '  n_db[("Db")]',
         '  n_stripe["Stripe"]',
         '  n_visitor -->|"page request"| n_web',
