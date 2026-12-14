@@ -213,6 +213,36 @@ describe("diagram types on the repository page", () => {
     expect(scrollIntoView).toHaveBeenCalledWith({ block: "nearest" });
   });
 
+  it("says parts are selected in the list only, for a type whose parts are not in the drawing", async () => {
+    testKinds[0] = {
+      ...testKinds[0]!,
+      partsLabel: "Messages",
+      partsInDiagram: false,
+    } as never;
+    replies = [
+      {
+        status: "ready",
+        stale: false,
+        record: {
+          ...record,
+          parts: { m1: { title: "1. A → B: call", lines: ["Cites a.ts."] } },
+        },
+      },
+    ];
+    try {
+      openKind();
+      expect(
+        await screen.findByText(/below to see what was read/),
+      ).toHaveTextContent(/^Select one below to see what was read/);
+    } finally {
+      testKinds[0] = {
+        id: "test",
+        label: "Test diagram",
+        description: "What the test diagram shows.",
+      };
+    }
+  });
+
   it("shows no parts list for a type without parts", async () => {
     replies = [{ status: "ready", stale: false, record }];
     openKind();

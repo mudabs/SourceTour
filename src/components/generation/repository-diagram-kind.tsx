@@ -226,8 +226,9 @@ export function RepositoryDiagramKind({
             <h2>{kind.partsLabel ?? "Details"}</h2>
           </div>
           <p className={styles.muted}>
-            Select one in the diagram or below to see what was read and the
-            files it comes from.
+            Select one
+            {kind.partsInDiagram === false ? "" : " in the diagram or"} below to
+            see what was read and the files it comes from.
           </p>
           <ul className={styles.partList}>
             {Object.entries(parts).map(([id, part]) => (
