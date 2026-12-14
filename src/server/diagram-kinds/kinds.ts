@@ -10,6 +10,7 @@ import type { StorageLocation } from "~/server/storage/cache-key";
 import type { DiagramKindPart } from "~/features/diagram/kinds";
 import type { DiagramArtifact } from "~/server/storage/types";
 import type { DiagramStory } from "~/server/story/story";
+import { activity } from "./activity";
 import { c4Container } from "./c4-container";
 import { dataFlow } from "./data-flow";
 import { deployment } from "./deployment";
@@ -78,6 +79,7 @@ export const DIAGRAM_KINDS: ReadonlyMap<string, DiagramKindDefinition> =
     [erd.id, erd],
     [dataFlow.id, dataFlow],
     [sequence.id, sequence],
+    [activity.id, activity],
   ]);
 
 export const DIAGRAM_KIND_ID = /^[a-z][a-z0-9-]*$/;
