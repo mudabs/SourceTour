@@ -17,7 +17,7 @@ function shortDescription(text: string | null): string | null {
   return `${cut.slice(0, cut.lastIndexOf(" ") > 0 ? cut.lastIndexOf(" ") : cut.length)}…`;
 }
 
-function pathUrl(
+export function pathUrl(
   repository: string,
   ref: string,
   path: string,
@@ -28,7 +28,7 @@ function pathUrl(
   return `https://github.com/${repository}/${type}/${encode(ref)}/${encode(path)}`;
 }
 
-function plural(count: number, word: string): string {
+export function plural(count: number, word: string): string {
   return `${count} ${word}${count === 1 ? "" : "s"}`;
 }
 
