@@ -221,6 +221,30 @@ describe("data flow diagram", () => {
     );
   });
 
+  it("marks a name unproven when the reader listed its file but the length cap cut its excerpt off", async () => {
+    const readSource = vi.fn(
+      async (paths: string[]): Promise<SourceContext> => ({
+        // The last block lost its END FILE and the one after it entirely.
+        text: 'FILE "src/web.ts"\nexport {}\nEND FILE\n\nFILE "src/api.ts" (partial excerpt)\nexport',
+        paths,
+        unavailableCount: 0,
+      }),
+    );
+    const result = await ready(
+      build(
+        [
+          { connection: 1, data: "generation request", file: "src/web.ts" },
+          { connection: 2, data: "diagram record", file: "src/api.ts" },
+        ],
+        { readSource },
+      ),
+    );
+    expect(result.mermaid).toContain('n_web -->|"generation request"| n_api');
+    expect(result.mermaid).toContain(
+      'n_api -.->|"diagram record (unproven)"| n_db',
+    );
+  });
+
   it("marks a name unproven when its file did not fit in what the model was shown", async () => {
     const many: DiagramGraph = {
       groups: [],
