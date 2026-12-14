@@ -120,7 +120,7 @@ async function ready(promise: ReturnType<typeof buildSequence>) {
 beforeEach(() => mocks.generateStructuredOutput.mockReset());
 
 describe("sequence diagram", () => {
-  it("draws the traced flow between map parts, and marks messages unproven unless they cite a shown file of their own parts", async () => {
+  it("draws the traced flow between map parts, and marks messages source-cited only when they cite a shown file of their own parts", async () => {
     const result = await ready(
       build({
         flow: "Publishing a post",
@@ -175,11 +175,11 @@ describe("sequence diagram", () => {
         "  participant n_actions as Server actions",
         "  participant n_db as Postgres",
         "  participant n_lib as Utilities",
-        "  n_user-->>n_form: fills in the post (unproven)",
+        "  n_user-->>n_form: fills in the post (not source-cited)",
         "  n_form->>n_actions: submit post form",
         "  n_actions->>n_db: save post",
-        "  n_actions-->>n_actions: check profanity (unproven)",
-        "  n_actions-->>n_lib: check words (unproven)",
+        "  n_actions-->>n_actions: check profanity (not source-cited)",
+        "  n_actions-->>n_lib: check words (not source-cited)",
       ].join("\n"),
     );
     expect(result.evidence).toEqual({
@@ -189,14 +189,14 @@ describe("sequence diagram", () => {
     expect(result.parts?.m4).toEqual({
       title: "4. Server actions → Server actions: check profanity",
       lines: [
-        "Unproven: it cites components/post.tsx, which belongs to neither part and is no connection's file between them.",
+        "Not source-cited: it cites components/post.tsx, which belongs to neither part and is no connection's file between them.",
       ],
     });
     expect(result.parts?.m5?.lines).toEqual([
-      "Unproven: it cites lib/utils.ts, which was not shown to the model.",
+      "Not source-cited: it cites lib/utils.ts, which was not shown to the model.",
     ]);
     expect(result.summary).toBe(
-      "Shows \"Publishing a post\", picked by the model from the story's guided tour: 5 messages between 5 parts of the map. 2 cite a file that was shown to the model and belongs to one of their two parts or to a connection between them; 3 are dashed and marked unproven. Citations are not checked against the files' contents. 2 messages naming parts that are not in the map were left out. The messages are written by test-model.",
+      "Shows \"Publishing a post\", picked by the model from the story's guided tour: 5 messages between 5 parts of the map. 2 are source-cited, citing a file that was shown to the model and belongs to one of the two parts or to a connection between them; 3 are dashed and marked not source-cited. A citation does not show that a message happens or that the order is right, and the files' contents are not checked. 2 messages naming parts that are not in the map were left out. The messages are written by test-model.",
     );
     await expect(validateMermaidSyntax(result.mermaid)).resolves.toMatchObject({
       valid: true,
@@ -229,7 +229,7 @@ describe("sequence diagram", () => {
     expect(prompt).toContain('FILE "README.md"\n# Blog');
   });
 
-  it("marks a message unproven when the length cap cut its file's excerpt off", async () => {
+  it("does not count a message as source-cited when the length cap cut its file's excerpt off", async () => {
     const readSource = vi.fn(
       async (paths: string[]): Promise<SourceContext> => ({
         text: 'FILE "components/post.tsx"\nexport {}\nEND FILE\n\nFILE "app/actions.ts" (partial excerpt)\nexport',
@@ -253,7 +253,9 @@ describe("sequence diagram", () => {
         { readSource },
       ),
     );
-    expect(result.mermaid).toContain("n_actions-->>n_db: save post (unproven)");
+    expect(result.mermaid).toContain(
+      "n_actions-->>n_db: save post (not source-cited)",
+    );
   });
 
   it("keeps hostile text inside its label in the sequence grammar", async () => {
@@ -312,14 +314,13 @@ describe("sequence diagram", () => {
     ).toHaveLength(16);
   });
 
-  it("is not available, without a model call or file read, when the map has no story", async () => {
+  it("is not available, without a model call or file read, without a story or a map", async () => {
     const readSource = reader();
     expect(
       await build({ flow: "", messages: [] }, { story: null, readSource }),
     ).toEqual({
       available: false,
-      reason:
-        "The flow is drawn from the story's guided tour, and this map has no story yet. Open the story, then make this diagram.",
+      reason: "This diagram starts from the map's story, and there is none.",
     });
     expect(
       await build({ flow: "", messages: [] }, { graph: null, readSource }),

@@ -18,9 +18,10 @@ import { showFiles } from "./shown-files";
 /**
  * One main flow of the repository as a sequence of messages between the stored map's parts. One model call picks
  * the flow from the story's guided tour and orders its messages, shown the files the tour and the connections
- * between its parts cite. A message whose ends are not parts of the map is dropped. A message counts as proven only
- * when it cites a file that was shown and that belongs to one of its two parts or is the file a connection between
- * them cites; any other is drawn dashed and marked unproven.
+ * between its parts cite. A message whose ends are not parts of the map is dropped. A message is source-cited when
+ * it cites a file that was shown and that belongs to one of its two parts or is the file a connection between them
+ * cites; any other is drawn dashed and marked not source-cited. A citation is not a check: it does not show that the
+ * message happens or that the order is right.
  */
 
 const MAX_MESSAGES = 16;
@@ -107,8 +108,7 @@ export async function buildSequence(params: {
   if (!story) {
     return {
       available: false,
-      reason:
-        "The flow is drawn from the story's guided tour, and this map has no story yet. Open the story, then make this diagram.",
+      reason: "This diagram starts from the map's story, and there is none.",
     };
   }
 
@@ -174,7 +174,7 @@ export async function buildSequence(params: {
     to: string;
     text: string;
     file: string;
-    proven: boolean;
+    cited: boolean;
   }[] = [];
   for (const message of traced.messages) {
     const from = nodes.get(message.from.trim());
@@ -186,14 +186,14 @@ export async function buildSequence(params: {
     const said = words(message.text, MAX_MESSAGE);
     if (!said || messages.length === MAX_MESSAGES) continue;
     const file = message.file.trim();
-    const proven =
+    const cited =
       shown.has(file) &&
       (within(file, from.path) ||
         within(file, to.path) ||
         between(from.id, to.id).some(
           (edge) => edge.evidencePath?.trim() === file,
         ));
-    messages.push({ from: from.id, to: to.id, text: said, file, proven });
+    messages.push({ from: from.id, to: to.id, text: said, file, cited });
   }
   if (!messages.length) {
     return {
@@ -216,7 +216,7 @@ export async function buildSequence(params: {
     ),
     ...messages.map(
       (message) =>
-        `  n_${message.from}${message.proven ? "->>" : "-->>"}n_${message.to}: ${message.text}${message.proven ? "" : " (unproven)"}`,
+        `  n_${message.from}${message.cited ? "->>" : "-->>"}n_${message.to}: ${message.text}${message.cited ? "" : " (not source-cited)"}`,
     ),
   ];
 
@@ -228,22 +228,23 @@ export async function buildSequence(params: {
     parts[id] = {
       title: `${index + 1}. ${name(message.from)} → ${name(message.to)}: ${message.text}`,
       lines: [
-        message.proven
-          ? `Cites ${message.file}, which was shown to the model.`
+        message.cited
+          ? `Source-cited: ${message.file}, which was shown to the model and belongs to one of its parts or to a connection between them.`
           : !message.file
-            ? "Unproven: it cites no file."
+            ? "Not source-cited: it cites no file."
             : !shown.has(message.file)
-              ? `Unproven: it cites ${message.file}, which was not shown to the model.`
-              : `Unproven: it cites ${message.file}, which belongs to neither part and is no connection's file between them.`,
+              ? `Not source-cited: it cites ${message.file}, which was not shown to the model.`
+              : `Not source-cited: it cites ${message.file}, which belongs to neither part and is no connection's file between them.`,
       ],
     };
-    if (message.proven) evidence[id] = [message.file];
+    if (message.cited) evidence[id] = [message.file];
   });
 
-  const proven = messages.filter((message) => message.proven).length;
+  const cited = messages.filter((message) => message.cited).length;
+  const uncited = messages.length - cited;
   const summary = [
     `Shows "${flow}", picked by the model from the story's guided tour: ${plural(messages.length, "message")} between ${plural(participants.length, "part")} of the map.`,
-    `${proven} ${proven === 1 ? "cites" : "cite"} a file that was shown to the model and belongs to one of their two parts or to a connection between them; ${messages.length - proven} ${messages.length - proven === 1 ? "is" : "are"} dashed and marked unproven. Citations are not checked against the files' contents.`,
+    `${cited} ${cited === 1 ? "is" : "are"} source-cited, citing a file that was shown to the model and belongs to one of the two parts or to a connection between them; ${uncited} ${uncited === 1 ? "is" : "are"} dashed and marked not source-cited. A citation does not show that a message happens or that the order is right, and the files' contents are not checked.`,
     outside
       ? `${plural(outside, "message")} naming parts that are not in the map ${outside === 1 ? "was" : "were"} left out.`
       : "",
@@ -266,10 +267,11 @@ export const sequence: DiagramKindDefinition = {
   id: "sequence",
   version: 1,
   usesModel: true,
-  build: async ({ map, github, readSource, readStory, apiKey, signal }) =>
+  readsStory: true,
+  build: async ({ map, github, readSource, story, apiKey, signal }) =>
     buildSequence({
       graph: map.graph ?? null,
-      story: map.graph ? await readStory() : null,
+      story,
       pathTypes: github.pathTypes,
       readme: github.readme,
       readSource: (paths) => readSource(paths),

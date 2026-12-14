@@ -236,6 +236,73 @@ describe("diagram types on the repository page", () => {
     expect(screen.getByRole("button", { name: "Export" })).toBeDisabled();
   });
 
+  it("offers to make a missing story, then makes the type from it", async () => {
+    replies = [
+      {
+        status: "unavailable",
+        story: "missing",
+        reason:
+          "This diagram starts from the map's story, and the map has no story yet.",
+      },
+      { status: "ready", stale: false, record },
+    ];
+    const story = vi.fn<() => Response>(() =>
+      Response.json({ status: "ready", story: {} }),
+    );
+    fetchMock.mockImplementation(async (url: string) =>
+      url === "/api/story" ? story() : Response.json(replies.shift()),
+    );
+    openKind();
+    expect(
+      await screen.findByText(/the map has no story yet/),
+    ).not.toHaveTextContent("Not available");
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Make the story, then the Test diagram",
+      }),
+    );
+    expect(
+      await screen.findByTestId("chart-flowchart TD; a --> b"),
+    ).toBeInTheDocument();
+    const calls = fetchMock.mock.calls.map(([url, init]) => [
+      url,
+      JSON.parse(String(init?.body)).action,
+    ]);
+    // The map's own story panel reads the story before the type is opened.
+    expect(
+      calls.slice(calls.findIndex(([url]) => url === "/api/diagram-kind")),
+    ).toEqual([
+      ["/api/diagram-kind", "read"],
+      ["/api/story", "generate"],
+      ["/api/diagram-kind", "generate"],
+    ]);
+  });
+
+  it("offers to remake a stale story, and says why when the story cannot be made", async () => {
+    replies = [
+      {
+        status: "unavailable",
+        story: "stale",
+        reason: "The story was made for an earlier version of the map.",
+      },
+    ];
+    fetchMock.mockImplementation(async (url: string) =>
+      url === "/api/story"
+        ? Response.json({ error: "Too many requests." }, { status: 429 })
+        : Response.json(replies.shift()),
+    );
+    openKind();
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: "Remake the story, then the Test diagram",
+      }),
+    );
+    expect(await screen.findByText("Too many requests.")).toBeInTheDocument();
+    expect(
+      fetchMock.mock.calls.filter(([url]) => url === "/api/diagram-kind"),
+    ).toHaveLength(1);
+  });
+
   it("shows the map again while it is regenerated", async () => {
     replies = [{ status: "ready", stale: false, record }];
     const { rerender } = render(

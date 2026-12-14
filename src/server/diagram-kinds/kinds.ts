@@ -35,8 +35,8 @@ interface DiagramKindInput {
   ) => Promise<SourceContext>;
   /** Reads the files of one kind the map's reader skips (`targeted-files.ts`), with the caller's token. */
   readTargeted: (kind: TargetedKind) => Promise<TargetedFiles>;
-  /** The map's stored story, or null when there is none or it explains an older map. */
-  readStory: () => Promise<DiagramStory | null>;
+  /** The map's current story, for types that read it; null for the others. */
+  story: DiagramStory | null;
   apiKey?: string;
   signal: AbortSignal;
 }
@@ -63,6 +63,8 @@ export interface DiagramKindDefinition {
   version: number;
   /** Model-written types count against the generation rate limit. */
   usesModel: boolean;
+  /** Types drawn from the map's story; without a current story they are not available and the page offers to make it. */
+  readsStory?: boolean;
   build: (input: DiagramKindInput) => Promise<DiagramKindBuild>;
 }
 
