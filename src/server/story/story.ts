@@ -172,6 +172,17 @@ export function validateStory(params: {
   return { summary, steps, parts };
 }
 
+/** Whether a stored story explains the diagram as it is now. */
+export function isCurrentStory(
+  story: DiagramStory | null | undefined,
+  diagramGeneratedAt: string,
+): story is DiagramStory {
+  return (
+    story?.version === STORY_VERSION &&
+    story.diagramGeneratedAt === diagramGeneratedAt
+  );
+}
+
 /** The commit a stored diagram's file links point at, if they are pinned. */
 export function pinnedCommit(diagram: string): string | null {
   return /\/(?:blob|tree)\/([a-f0-9]{40})\//.exec(diagram)?.[1] ?? null;

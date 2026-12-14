@@ -49,6 +49,13 @@ export const DIAGRAM_KIND_OPTIONS: readonly DiagramKindOption[] = [
     description:
       "What data moves along each of the map's connections. Processes (parts with code) have round ends, data stores (the map's databases) are cylinders and external entities (parts outside the repository) are square boxes. AI names the data from the file each connection cites. A name is dashed and marked unproven unless it cites that file and the file was shown to the AI; the names are not checked against the files' contents.",
   },
+  {
+    id: "sequence",
+    label: "Sequence",
+    partsLabel: "Messages",
+    description:
+      "One main flow, such as handling a request, as ordered messages between the map's parts. AI picks the flow from the story's guided tour, so the story must be made first. A message is dashed and marked unproven unless it cites a file that was shown to the AI and belongs to one of its two parts or to a connection between them; the messages are not checked against the files' contents. Select a message to see the file it cites.",
+  },
 ];
 
 interface DiagramKindEvidence {

@@ -4,6 +4,7 @@ vi.mock("server-only", () => ({}));
 
 import type { DiagramGraph } from "~/features/diagram/graph";
 import {
+  isCurrentStory,
   pinnedCommit,
   storyLocation,
   validateStory,
@@ -174,6 +175,22 @@ describe("validateStory", () => {
 });
 
 describe("story helpers", () => {
+  it("counts a story as current only for the map it explains, at this version", () => {
+    const story = {
+      version: 1,
+      diagramGeneratedAt: "2026-12-13T00:00:00.000Z",
+    } as never;
+    expect(isCurrentStory(story, "2026-12-13T00:00:00.000Z")).toBe(true);
+    expect(isCurrentStory(story, "2026-12-14T00:00:00.000Z")).toBe(false);
+    expect(
+      isCurrentStory(
+        { ...(story as object), version: 0 } as never,
+        "2026-12-13T00:00:00.000Z",
+      ),
+    ).toBe(false);
+    expect(isCurrentStory(null, "2026-12-13T00:00:00.000Z")).toBe(false);
+  });
+
   it("reads the commit a pinned diagram links to, and nothing from a branch link", () => {
     const sha = "1234567890abcdef1234567890abcdef12345678";
     expect(

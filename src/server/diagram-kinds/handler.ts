@@ -32,6 +32,11 @@ import {
 import { getStoredDiagramArtifact } from "~/server/storage/artifact-store";
 import { getJsonObject, putJsonObject } from "~/server/storage/r2";
 import {
+  isCurrentStory,
+  storyLocation,
+  type DiagramStory,
+} from "~/server/story/story";
+import {
   DIAGRAM_KIND_ID,
   kindLocation,
   type DiagramKindDefinition,
@@ -205,6 +210,18 @@ export async function handleDiagramKindRequest(
           githubPat: credentials.githubPat,
           signal: request.signal,
         }),
+      readStory: async () => {
+        const where = storyLocation(location);
+        try {
+          const story = await getJsonObject<DiagramStory>(
+            where.bucket,
+            where.key,
+          );
+          return isCurrentStory(story, artifact.generatedAt) ? story : null;
+        } catch {
+          return null;
+        }
+      },
       apiKey: credentials.apiKey,
       signal: request.signal,
     });

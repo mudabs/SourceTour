@@ -32,6 +32,7 @@ import {
   pinnedCommit,
   STORY_SYSTEM_PROMPT,
   STORY_VERSION,
+  isCurrentStory,
   storyLocation,
   storyOutputSchema,
   validateStory,
@@ -106,10 +107,7 @@ export async function POST(request: Request): Promise<Response> {
 
   try {
     const existing = await getJsonObject<DiagramStory>(where.bucket, where.key);
-    if (
-      existing?.version === STORY_VERSION &&
-      existing.diagramGeneratedAt === artifact.generatedAt
-    ) {
+    if (isCurrentStory(existing, artifact.generatedAt)) {
       return Response.json(
         { status: "ready", story: existing },
         { headers: NO_STORE_RESPONSE_HEADERS },

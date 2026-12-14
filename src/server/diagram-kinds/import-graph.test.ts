@@ -174,6 +174,7 @@ describe("import graph", () => {
       github,
       readSource,
       readTargeted: vi.fn(),
+      readStory: vi.fn(),
       signal: new AbortController().signal,
     });
 

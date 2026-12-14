@@ -9,12 +9,14 @@ import type {
 import type { StorageLocation } from "~/server/storage/cache-key";
 import type { DiagramKindPart } from "~/features/diagram/kinds";
 import type { DiagramArtifact } from "~/server/storage/types";
+import type { DiagramStory } from "~/server/story/story";
 import { c4Container } from "./c4-container";
 import { dataFlow } from "./data-flow";
 import { deployment } from "./deployment";
 import { erd } from "./erd";
 import { folderMindMap } from "./folder-mind-map";
 import { importGraph } from "./import-graph";
+import { sequence } from "./sequence";
 
 interface DiagramKindInput {
   /** owner/repo */
@@ -33,6 +35,8 @@ interface DiagramKindInput {
   ) => Promise<SourceContext>;
   /** Reads the files of one kind the map's reader skips (`targeted-files.ts`), with the caller's token. */
   readTargeted: (kind: TargetedKind) => Promise<TargetedFiles>;
+  /** The map's stored story, or null when there is none or it explains an older map. */
+  readStory: () => Promise<DiagramStory | null>;
   apiKey?: string;
   signal: AbortSignal;
 }
@@ -71,6 +75,7 @@ export const DIAGRAM_KINDS: ReadonlyMap<string, DiagramKindDefinition> =
     [deployment.id, deployment],
     [erd.id, erd],
     [dataFlow.id, dataFlow],
+    [sequence.id, sequence],
   ]);
 
 export const DIAGRAM_KIND_ID = /^[a-z][a-z0-9-]*$/;
