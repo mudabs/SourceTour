@@ -21,6 +21,8 @@ export interface SourceContext {
   text: string;
   /** Files excerpted for the model. */
   paths: string[];
+  /** The excerpted files whose whole block is in `text` after its final length cap. */
+  completePaths?: string[];
   /** Every file read in full: the excerpted ones and the reference-only ones. */
   readPaths?: string[];
   /** For each file read, the repository files it imports or names. */
@@ -273,6 +275,7 @@ export async function fetchSourceContext(params: {
     return {
       text: "No source excerpts available. Use documented relationships only.",
       paths: [],
+      completePaths: [],
       readPaths: [],
       references: {},
       unavailableCount: excerptTarget.length,
@@ -515,12 +518,21 @@ export async function fetchSourceContext(params: {
   const body = excerpts.length
     ? excerpts.join("\n\n")
     : "No source excerpts available. Use documented relationships only.";
+  // The final cap can cut the last blocks off; report which survive whole.
+  let end = index ? index.length + 2 : 0;
+  const completePaths = available
+    .filter((_, position) => {
+      end += excerpts[position]!.length + (position ? 2 : 0);
+      return end <= MAX_SOURCE_CHARACTERS;
+    })
+    .map((entry) => entry.path);
   return {
     text: (index ? `${index}\n\n${body}` : body).slice(
       0,
       MAX_SOURCE_CHARACTERS,
     ),
     paths: available.map((entry) => entry.path),
+    completePaths,
     readPaths: readOrder,
     references: Object.fromEntries(
       readOrder.map((path) => [path, references[path] ?? []]),

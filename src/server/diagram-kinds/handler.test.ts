@@ -378,6 +378,28 @@ describe("diagram kind requests", () => {
     expect(part?.lines[79]).toBe("line 79");
   });
 
+  it("does not offer the story for a map made before stories, which the story route refuses", async () => {
+    const storyKind: DiagramKindDefinition = {
+      id: "test",
+      version: 1,
+      usesModel: true,
+      readsStory: true,
+      build: vi.fn(),
+    };
+    // The test map has no graph.
+    expect(
+      await call({ action: "read" }, new Map([[storyKind.id, storyKind]])),
+    ).toEqual({
+      status: 200,
+      data: {
+        status: "unavailable",
+        reason:
+          "This diagram starts from the map's story, and this map was made before stories; regenerate the map first.",
+      },
+    });
+    expect(storyKind.build).not.toHaveBeenCalled();
+  });
+
   it("asks for the story before a type drawn from it, without spending the limit, GitHub or the model", async () => {
     const storyKind: DiagramKindDefinition = {
       id: "test",
@@ -391,6 +413,10 @@ describe("diagram kind requests", () => {
     };
     const using = new Map([[storyKind.id, storyKind]]);
     const STORY = "public-bucket/story/v1/public/acme/demo.json";
+    mocks.objects.set(PUBLIC_MAP, {
+      ...(mocks.objects.get(PUBLIC_MAP) as object),
+      graph: { groups: [], nodes: [], edges: [] },
+    });
     const missing = {
       status: 200,
       data: {

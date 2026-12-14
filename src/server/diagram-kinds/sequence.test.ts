@@ -88,6 +88,7 @@ function reader() {
       .map((path) => `FILE "${path}"\nexport {}\nEND FILE`)
       .join("\n\n"),
     paths,
+    completePaths: paths,
     unavailableCount: 0,
   }));
 }
@@ -182,9 +183,12 @@ describe("sequence diagram", () => {
         "  n_actions-->>n_lib: check words (not source-cited)",
       ].join("\n"),
     );
+    // Dashed messages still link the file they cite; a message citing none links nothing.
     expect(result.evidence).toEqual({
       m2: ["components/post.tsx"],
       m3: ["lib/prisma.ts"],
+      m4: ["components/post.tsx"],
+      m5: ["lib/utils.ts"],
     });
     expect(result.parts?.m4).toEqual({
       title: "4. Server actions → Server actions: check profanity",
@@ -232,8 +236,10 @@ describe("sequence diagram", () => {
   it("does not count a message as source-cited when the length cap cut its file's excerpt off", async () => {
     const readSource = vi.fn(
       async (paths: string[]): Promise<SourceContext> => ({
-        text: 'FILE "components/post.tsx"\nexport {}\nEND FILE\n\nFILE "app/actions.ts" (partial excerpt)\nexport',
+        text: 'FILE "components/post.tsx"\nexport {}\nEND FILE\n\nFILE "app/actions.ts" (partial excerpt)\nexport {}\nEND FILE\nconst',
         paths,
+        // The reader says the second block was cut, though its body has an END FILE line.
+        completePaths: ["components/post.tsx"],
         unavailableCount: 0,
       }),
     );

@@ -237,7 +237,8 @@ export async function buildSequence(params: {
               : `Not source-cited: it cites ${message.file}, which belongs to neither part and is no connection's file between them.`,
       ],
     };
-    if (message.cited) evidence[id] = [message.file];
+    // A dashed message still links the file it cites, so it can be looked at; the handler keeps only real files.
+    if (message.file) evidence[id] = [message.file];
   });
 
   const cited = messages.filter((message) => message.cited).length;

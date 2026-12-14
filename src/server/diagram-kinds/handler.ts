@@ -151,6 +151,14 @@ export async function handleDiagramKindRequest(
   // A type drawn from the story needs one made for this map; without it nothing else is spent.
   let story: DiagramStory | null = null;
   if (definition.readsStory) {
+    // The story route refuses a map without parts and connections, so offering the story would only fail.
+    if (!artifact.graph) {
+      return reply({
+        status: "unavailable",
+        reason:
+          "This diagram starts from the map's story, and this map was made before stories; regenerate the map first.",
+      });
+    }
     const where = storyLocation(location);
     const stored = await getJsonObject<DiagramStory>(
       where.bucket,
