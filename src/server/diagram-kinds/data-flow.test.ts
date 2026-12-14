@@ -67,6 +67,7 @@ function reader(limit = 12) {
       .map((path) => `FILE "${path}"\nexport {}\nEND FILE`)
       .join("\n\n"),
     paths: paths.slice(0, limit),
+    completePaths: paths.slice(0, limit),
     unavailableCount: 0,
   }));
 }
@@ -205,6 +206,23 @@ describe("data flow diagram", () => {
     );
   });
 
+  it("does not show the README when GitHub may return the one in .github or docs", async () => {
+    for (const other of [".github/README.md", "docs/readme.md"]) {
+      mocks.generateStructuredOutput.mockClear();
+      const result = await ready(
+        build([{ connection: 0, data: "page request", file: "README.md" }], {
+          pathTypes: new Map([...pathTypes, [other, "blob" as const]]),
+        }),
+      );
+      expect(
+        mocks.generateStructuredOutput.mock.calls[0]![0].userPrompt,
+      ).not.toContain("# Shop");
+      expect(result.mermaid).toContain(
+        'n_visitor -.->|"page request (unproven)"| n_web',
+      );
+    }
+  });
+
   it("quotes connection labels safely in the prompt", async () => {
     await ready(
       build([], {
@@ -224,8 +242,9 @@ describe("data flow diagram", () => {
   it("marks a name unproven when the reader listed its file but the length cap cut its excerpt off", async () => {
     const readSource = vi.fn(
       async (paths: string[]): Promise<SourceContext> => ({
-        // The last block lost its END FILE and the one after it entirely.
-        text: 'FILE "src/web.ts"\nexport {}\nEND FILE\n\nFILE "src/api.ts" (partial excerpt)\nexport',
+        text: 'FILE "src/web.ts"\nexport {}\nEND FILE\n\nFILE "src/api.ts" (partial excerpt)\nexport {}\nEND FILE\nconst',
+        // The reader says the second block was cut, though its body has an END FILE line.
+        completePaths: ["src/web.ts"],
         paths,
         unavailableCount: 0,
       }),

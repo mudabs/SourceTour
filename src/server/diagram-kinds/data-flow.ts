@@ -11,14 +11,12 @@ import {
   getModel,
 } from "~/server/generate/model-config";
 import { generateStructuredOutput } from "~/server/generate/openai";
-import {
-  isArchitectureSource,
-  MAX_SOURCE_FILES,
-} from "~/server/generate/repository-context";
+import { MAX_SOURCE_FILES } from "~/server/generate/repository-context";
 import type { SourceContext } from "~/server/generate/source-context";
 import { pathUrl, plural } from "./c4-container";
 import type { DiagramKindBuild, DiagramKindDefinition } from "./kinds";
 import { plainLabel as label } from "./mermaid-text";
+import { showFiles } from "./shown-files";
 
 /**
  * The stored map's connections as a data flow diagram. The flows are the map's connections and the shapes come from
@@ -28,10 +26,7 @@ import { plainLabel as label } from "./mermaid-text";
  * drawn dashed and marked unproven.
  */
 
-/** Characters of the README shown when a connection cites it. */
-const MAX_README_CHARS = 8_000;
 const MAX_DATA_LABEL = 48;
-const README = /^readme(?:\.[\w-]+)?$/i;
 
 const outputSchema = z.object({
   flows: z.array(
@@ -77,16 +72,6 @@ export function nameFlowsWithModel(params: {
   };
 }
 
-function wholeExcerpt(text: string, path: string) {
-  const header = `FILE ${JSON.stringify(path)}`;
-  for (const suffix of ["\n", " (partial excerpt)\n"]) {
-    const start = text.indexOf(`${header}${suffix}`);
-    if (start === 0 || (start > 0 && text[start - 1] === "\n"))
-      return text.indexOf("\nEND FILE", start) !== -1;
-  }
-  return false;
-}
-
 export async function buildDataFlow(params: {
   /** owner/repo */
   repository: string;
@@ -121,27 +106,12 @@ export async function buildDataFlow(params: {
   const ranked = [...cited.keys()].sort(
     (a, b) => cited.get(b)! - cited.get(a)!,
   );
-  const sources = ranked.filter(isArchitectureSource);
-  const source = sources.length ? await params.readSource(sources) : null;
-  // The reader's final length cap can cut a listed file's excerpt off, so a
-  // file counts as shown only when its whole block reached the model.
-  const shown = new Set(
-    (source?.paths ?? []).filter((path) => wholeExcerpt(source!.text, path)),
-  );
-  const files = shown.size ? [source!.text] : [];
-  // GitHub gives the README's text but not its path, so it is shown only when
-  // the repository has one README at its root.
-  const readmes = [...params.pathTypes.keys()].filter((path) =>
-    README.test(path),
-  );
-  const readme =
-    readmes.length === 1 && cited.has(readmes[0]!) ? readmes[0] : null;
-  if (readme && params.readme.trim()) {
-    shown.add(readme);
-    files.push(
-      `FILE ${JSON.stringify(readme)}\n${params.readme.slice(0, MAX_README_CHARS)}\nEND FILE`,
-    );
-  }
+  const { shown, text: files } = await showFiles({
+    paths: ranked,
+    pathTypes: params.pathTypes,
+    readme: params.readme,
+    readSource: params.readSource,
+  });
   if (!shown.size) {
     return {
       available: false,
@@ -166,7 +136,7 @@ export async function buildDataFlow(params: {
       ...connections,
       "",
       "Files:",
-      ...files,
+      files,
     ].join("\n"),
   );
 

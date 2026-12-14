@@ -32,6 +32,11 @@ import {
 import { getStoredDiagramArtifact } from "~/server/storage/artifact-store";
 import { getJsonObject, putJsonObject } from "~/server/storage/r2";
 import {
+  isCurrentStory,
+  storyLocation,
+  type DiagramStory,
+} from "~/server/story/story";
+import {
   DIAGRAM_KIND_ID,
   kindLocation,
   type DiagramKindDefinition,
@@ -142,6 +147,34 @@ export async function handleDiagramKindRequest(
       return reply({ status: "ready", stale, record: existing });
     }
   }
+
+  // A type drawn from the story needs one made for this map; without it nothing else is spent.
+  let story: DiagramStory | null = null;
+  if (definition.readsStory) {
+    // The story route refuses a map without parts and connections, so offering the story would only fail.
+    if (!artifact.graph) {
+      return reply({
+        status: "unavailable",
+        reason:
+          "This diagram starts from the map's story, and this map was made before stories; regenerate the map first.",
+      });
+    }
+    const where = storyLocation(location);
+    const stored = await getJsonObject<DiagramStory>(
+      where.bucket,
+      where.key,
+    ).catch(() => null);
+    if (!isCurrentStory(stored, artifact.generatedAt)) {
+      return reply({
+        status: "unavailable",
+        story: stored ? "stale" : "missing",
+        reason: stored
+          ? "This diagram starts from the map's story, and the story was made for an earlier version of the map."
+          : "This diagram starts from the map's story, and the map has no story yet.",
+      });
+    }
+    story = stored;
+  }
   if (action === "read") {
     return reply({ status: "missing" });
   }
@@ -205,6 +238,7 @@ export async function handleDiagramKindRequest(
           githubPat: credentials.githubPat,
           signal: request.signal,
         }),
+      story,
       apiKey: credentials.apiKey,
       signal: request.signal,
     });

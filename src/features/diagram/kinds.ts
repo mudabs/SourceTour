@@ -9,6 +9,8 @@ export interface DiagramKindOption {
   description: string;
   /** The heading of the list of selectable parts, for kinds that store them. */
   partsLabel?: string;
+  /** False when the parts cannot be selected in the drawn diagram, only in the list (a sequence's messages). */
+  partsInDiagram?: boolean;
 }
 
 export const DIAGRAM_KIND_OPTIONS: readonly DiagramKindOption[] = [
@@ -49,6 +51,14 @@ export const DIAGRAM_KIND_OPTIONS: readonly DiagramKindOption[] = [
     description:
       "What data moves along each of the map's connections. Processes (parts with code) have round ends, data stores (the map's databases) are cylinders and external entities (parts outside the repository) are square boxes. AI names the data from the file each connection cites. A name is dashed and marked unproven unless it cites that file and the file was shown to the AI; the names are not checked against the files' contents.",
   },
+  {
+    id: "sequence",
+    label: "Sequence",
+    partsLabel: "Messages",
+    partsInDiagram: false,
+    description:
+      "One main flow, such as handling a request, as ordered messages between the map's parts. AI picks the flow from the map's story, which is made first if there is none. A message is source-cited, drawn solid, when it cites a file that was shown to the AI and belongs to one of its two parts or to a connection between them; any other is dashed and marked not source-cited. A citation does not show that a message happens or that the order is right. Select a message to see the file it cites.",
+  },
 ];
 
 interface DiagramKindEvidence {
@@ -86,4 +96,9 @@ export interface DiagramKindRecord {
 export type DiagramKindResponse =
   | { status: "ready"; stale: boolean; record: DiagramKindRecord }
   | { status: "missing" }
-  | { status: "unavailable"; reason: string };
+  | {
+      status: "unavailable";
+      reason: string;
+      /** Set when the type needs the map's story and it is missing or explains an older map. */
+      story?: "missing" | "stale";
+    };

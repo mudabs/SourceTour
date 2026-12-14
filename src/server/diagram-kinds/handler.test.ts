@@ -378,6 +378,94 @@ describe("diagram kind requests", () => {
     expect(part?.lines[79]).toBe("line 79");
   });
 
+  it("does not offer the story for a map made before stories, which the story route refuses", async () => {
+    const storyKind: DiagramKindDefinition = {
+      id: "test",
+      version: 1,
+      usesModel: true,
+      readsStory: true,
+      build: vi.fn(),
+    };
+    // The test map has no graph.
+    expect(
+      await call({ action: "read" }, new Map([[storyKind.id, storyKind]])),
+    ).toEqual({
+      status: 200,
+      data: {
+        status: "unavailable",
+        reason:
+          "This diagram starts from the map's story, and this map was made before stories; regenerate the map first.",
+      },
+    });
+    expect(storyKind.build).not.toHaveBeenCalled();
+  });
+
+  it("asks for the story before a type drawn from it, without spending the limit, GitHub or the model", async () => {
+    const storyKind: DiagramKindDefinition = {
+      id: "test",
+      version: 1,
+      usesModel: true,
+      readsStory: true,
+      build: vi.fn(async ({ story }) => ({
+        ...build,
+        summary: story?.summary,
+      })),
+    };
+    const using = new Map([[storyKind.id, storyKind]]);
+    const STORY = "public-bucket/story/v1/public/acme/demo.json";
+    mocks.objects.set(PUBLIC_MAP, {
+      ...(mocks.objects.get(PUBLIC_MAP) as object),
+      graph: { groups: [], nodes: [], edges: [] },
+    });
+    const missing = {
+      status: 200,
+      data: {
+        status: "unavailable",
+        story: "missing",
+        reason:
+          "This diagram starts from the map's story, and the map has no story yet.",
+      },
+    };
+    expect(await call({ action: "read" }, using)).toEqual(missing);
+    expect(await call({ action: "generate" }, using)).toEqual(missing);
+
+    mocks.objects.set(STORY, {
+      version: 1,
+      diagramGeneratedAt: "2026-11-01T00:00:00.000Z",
+      summary: "Old story.",
+    });
+    expect(await call({ action: "generate" }, using)).toMatchObject({
+      data: { status: "unavailable", story: "stale" },
+    });
+    expect(storyKind.build).not.toHaveBeenCalled();
+    expect(mocks.getGithubData).not.toHaveBeenCalled();
+    expect(mocks.consumeGenerationRateLimit).not.toHaveBeenCalled();
+
+    mocks.consumeGenerationRateLimit.mockResolvedValue({ allowed: true });
+    mocks.objects.set(STORY, {
+      version: 1,
+      diagramGeneratedAt: "2026-12-01T00:00:00.000Z",
+      summary: "Current story.",
+    });
+    expect(await call({ action: "read" }, using)).toEqual({
+      status: 200,
+      data: { status: "missing" },
+    });
+    const made = await call({ action: "generate" }, using);
+    expect(made.data).toMatchObject({
+      status: "ready",
+      record: { summary: "Current story." },
+    });
+
+    // A stored copy is served without reading the story or calling the model again.
+    mocks.objects.delete(STORY);
+    mocks.reads.length = 0;
+    expect(await call({ action: "read" }, using)).toEqual(made);
+    expect(await call({ action: "generate" }, using)).toEqual(made);
+    expect(mocks.reads).not.toContain(STORY);
+    expect(storyKind.build).toHaveBeenCalledTimes(1);
+  });
+
   it("rejects unknown kinds and requests without a map", async () => {
     expect((await call({ kind: "other", action: "read" })).status).toBe(404);
     mocks.objects.clear();

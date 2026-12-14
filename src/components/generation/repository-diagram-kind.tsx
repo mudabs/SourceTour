@@ -15,9 +15,9 @@ import workspaceStyles from "./workspace.module.css";
 const MermaidChart = dynamic(loadDiagramRenderer, { loading: () => null });
 
 type View =
-  | { phase: "loading" | "missing" | "generating" }
+  | { phase: "loading" | "missing" | "generating" | "story" }
   | { phase: "error"; message: string }
-  | { phase: "unavailable"; reason: string }
+  | { phase: "unavailable"; reason: string; story?: "missing" | "stale" }
   | { phase: "ready"; stale: boolean; record: DiagramKindRecord };
 
 /** One diagram type other than the map: read on open, made on request, kept with the map it was built from. */
@@ -63,7 +63,7 @@ export function RepositoryDiagramKind({
       return data.status === "ready"
         ? { phase: "ready", stale: data.stale, record: data.record }
         : data.status === "unavailable"
-          ? { phase: "unavailable", reason: data.reason }
+          ? { phase: "unavailable", reason: data.reason, story: data.story }
           : { phase: "missing" };
     },
     [owner, repo, kind.id],
@@ -111,14 +111,40 @@ export function RepositoryDiagramKind({
     if (mounted.current) setView(next);
   };
 
-  const makeButton = (label: string) => (
+  // A type drawn from the story: make (or remake) the story, then the type.
+  const storyThenGenerate = async () => {
+    setView({ phase: "story" });
+    const response = await fetch("/api/story", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ username: owner, repo, action: "generate" }),
+    }).catch(() => null);
+    if (!mounted.current) return;
+    if (!response?.ok) {
+      const data = (await response?.json().catch(() => ({}))) as
+        { error?: string } | undefined;
+      setView({
+        phase: "error",
+        message: data?.error ?? "The story is unavailable right now.",
+      });
+      return;
+    }
+    await generate();
+  };
+
+  const busy = view.phase === "generating" || view.phase === "story";
+  const makeButton = (label: string, withStory = false) => (
     <button
       type="button"
       className={styles.primary}
-      onClick={generate}
-      disabled={view.phase === "generating"}
+      onClick={withStory ? storyThenGenerate : generate}
+      disabled={busy}
     >
-      {view.phase === "generating" ? "Reading the code…" : label}
+      {view.phase === "story"
+        ? "Writing the story…"
+        : view.phase === "generating"
+          ? "Reading the code…"
+          : label}
     </button>
   );
 
@@ -132,7 +158,15 @@ export function RepositoryDiagramKind({
           <h2>{kind.label}</h2>
         </div>
         <p className={styles.muted}>{kind.description}</p>
-        {view.phase === "unavailable" ? (
+        {view.phase === "unavailable" && view.story ? (
+          <>
+            <p className={styles.muted}>{view.reason}</p>
+            {makeButton(
+              `${view.story === "stale" ? "Remake" : "Make"} the story, then the ${kind.label}`,
+              true,
+            )}
+          </>
+        ) : view.phase === "unavailable" ? (
           <p className={styles.muted}>
             Not available for this repository. {view.reason}
           </p>
@@ -192,8 +226,9 @@ export function RepositoryDiagramKind({
             <h2>{kind.partsLabel ?? "Details"}</h2>
           </div>
           <p className={styles.muted}>
-            Select one in the diagram or below to see what was read and the
-            files it comes from.
+            Select one
+            {kind.partsInDiagram === false ? "" : " in the diagram or"} below to
+            see what was read and the files it comes from.
           </p>
           <ul className={styles.partList}>
             {Object.entries(parts).map(([id, part]) => (

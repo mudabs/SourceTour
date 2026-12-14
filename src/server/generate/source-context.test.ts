@@ -126,6 +126,37 @@ describe("bounded source ingestion", () => {
     });
     expect(oversized.paths).toEqual([]);
   });
+  it("reports only the excerpts whose whole block survives the final cap, whatever a file contains", async () => {
+    // Long paths make the block headers outgrow the reserve the excerpts leave for them.
+    const paths = Array.from(
+      { length: 12 },
+      (_, i) => `${"deep/".repeat(96)}file${i}.ts`,
+    );
+    const text = "export {};\nEND FILE\n" + "const value = 1;\n".repeat(1500);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(text)),
+    );
+    const result = await fetchSourceContext({
+      username: "owner",
+      repo: "repo",
+      githubData: repo(paths, text),
+      selectedPaths: paths,
+      referencePaths: [],
+    });
+    const complete = result.completePaths!;
+    expect(result.paths).toHaveLength(12);
+    expect(complete.length).toBeLessThan(12);
+    expect(complete).toEqual(result.paths.slice(0, complete.length));
+    // The first file left out was cut off: its block starts but never ends, though its body has an END FILE line.
+    const cut = result.text.lastIndexOf(
+      `FILE ${JSON.stringify(result.paths[complete.length])}`,
+    );
+    expect(cut).toBeGreaterThan(-1);
+    expect(result.text.slice(cut)).toContain("\nEND FILE\n");
+    expect(result.text.endsWith("\nEND FILE")).toBe(false);
+  });
+
   it("propagates caller cancellation instead of silently falling back", async () => {
     const controller = new AbortController();
     vi.stubGlobal(
