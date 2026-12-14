@@ -115,7 +115,13 @@ export async function buildDataFlow(params: {
   const source = sources.length ? await params.readSource(sources) : null;
   const shown = new Set(source?.paths ?? []);
   const files = source?.paths.length ? [source.text] : [];
-  const readme = ranked.find((path) => README.test(path));
+  // GitHub gives the README's text but not its path, so it is shown only when
+  // the repository has one README at its root.
+  const readmes = [...params.pathTypes.keys()].filter((path) =>
+    README.test(path),
+  );
+  const readme =
+    readmes.length === 1 && cited.has(readmes[0]!) ? readmes[0] : null;
   if (readme && params.readme.trim()) {
     shown.add(readme);
     files.push(
@@ -136,7 +142,7 @@ export async function buildDataFlow(params: {
       const node = nodes.get(id);
       return node ? `${node.label} (${node.type})` : id;
     };
-    const says = edge.label ? `: "${edge.label}"` : "";
+    const says = edge.label ? `: ${JSON.stringify(edge.label)}` : "";
     const file = edge.evidencePath?.trim() || "none";
     return `${index}: ${end(edge.from)} -> ${end(edge.to)}${says}; file: ${file}`;
   });

@@ -53,6 +53,7 @@ const graph: DiagramGraph = {
 };
 
 const pathTypes = new Map([
+  ["README.md", "blob" as const],
   ["src/web.ts", "blob" as const],
   ["src/api.ts", "blob" as const],
   ["src/db.ts", "blob" as const],
@@ -188,6 +189,36 @@ describe("data flow diagram", () => {
     expect(
       mocks.generateStructuredOutput.mock.calls[0]![0].userPrompt,
     ).not.toContain("# Shop");
+  });
+
+  it("does not show the README when the repository has more than one, since GitHub's text has no path", async () => {
+    const result = await ready(
+      build([{ connection: 0, data: "page request", file: "README.md" }], {
+        pathTypes: new Map([...pathTypes, ["readme.rst", "blob" as const]]),
+      }),
+    );
+    expect(
+      mocks.generateStructuredOutput.mock.calls[0]![0].userPrompt,
+    ).not.toContain("# Shop");
+    expect(result.mermaid).toContain(
+      'n_visitor -.->|"page request (unproven)"| n_web',
+    );
+  });
+
+  it("quotes connection labels safely in the prompt", async () => {
+    await ready(
+      build([], {
+        graph: {
+          ...graph,
+          edges: [edge("web", "api", 'calls "generate"\nnow', "src/web.ts")],
+        },
+      }),
+    );
+    expect(
+      mocks.generateStructuredOutput.mock.calls[0]![0].userPrompt,
+    ).toContain(
+      '0: Web (component) -> Api (component): "calls \\"generate\\"\\nnow"; file: src/web.ts',
+    );
   });
 
   it("marks a name unproven when its file did not fit in what the model was shown", async () => {
