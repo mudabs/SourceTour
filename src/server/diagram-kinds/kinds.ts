@@ -12,6 +12,7 @@ import type { DiagramArtifact } from "~/server/storage/types";
 import type { DiagramStory } from "~/server/story/story";
 import { activity } from "./activity";
 import { c4Container } from "./c4-container";
+import { c4Context } from "./c4-context";
 import { dataFlow } from "./data-flow";
 import { deployment } from "./deployment";
 import { erd } from "./erd";
@@ -74,6 +75,7 @@ export const DIAGRAM_KINDS: ReadonlyMap<string, DiagramKindDefinition> =
   new Map([
     [folderMindMap.id, folderMindMap],
     [importGraph.id, importGraph],
+    [c4Context.id, c4Context],
     [c4Container.id, c4Container],
     [deployment.id, deployment],
     [erd.id, erd],
