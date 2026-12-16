@@ -324,6 +324,20 @@ describe("data flow diagram", () => {
     });
   });
 
+  it("keeps a %%{ in a data name from starting a Mermaid directive", async () => {
+    const result = await ready(
+      build([
+        { connection: 1, data: "usage %% stats %%{init}", file: "src/web.ts" },
+      ]),
+    );
+    expect(result.mermaid).toContain(
+      'n_web -->|"usage % stats %{init}"| n_api',
+    );
+    await expect(validateMermaidSyntax(result.mermaid)).resolves.toMatchObject({
+      valid: true,
+    });
+  });
+
   it("is not available, without a model call, when the map gives nothing to name data from", async () => {
     const readSource = reader();
     const noEvidence = {

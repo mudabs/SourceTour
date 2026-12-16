@@ -13,7 +13,7 @@ import type { SourceContext } from "~/server/generate/source-context";
 import type { DiagramStory } from "~/server/story/story";
 import { plural } from "./c4-container";
 import type { DiagramKindBuild, DiagramKindDefinition } from "./kinds";
-import { showFiles } from "./shown-files";
+import { showFiles, within } from "./shown-files";
 
 /**
  * One main flow of the repository as a sequence of messages between the stored map's parts. One model call picks
@@ -82,12 +82,6 @@ function words(text: string, max: number): string {
     .trim()
     .slice(0, max)
     .trim();
-}
-
-function within(path: string, nodePath: string | null): boolean {
-  if (!nodePath) return false;
-  const base = nodePath.replace(/\/+$/, "");
-  return path === base || path.startsWith(`${base}/`);
 }
 
 export async function buildSequence(params: {

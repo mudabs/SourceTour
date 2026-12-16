@@ -47,3 +47,10 @@ export async function showFiles(params: {
   }
   return { shown, text: files.join("\n\n") };
 }
+
+/** Whether a file is a map part's own file or lies in its folder. */
+export function within(path: string, partPath: string | null): boolean {
+  if (!partPath) return false;
+  const base = partPath.replace(/\/+$/, "");
+  return path === base || path.startsWith(`${base}/`);
+}

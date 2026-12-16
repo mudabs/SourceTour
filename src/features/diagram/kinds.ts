@@ -59,6 +59,13 @@ export const DIAGRAM_KIND_OPTIONS: readonly DiagramKindOption[] = [
     description:
       "One main flow, such as handling a request, as ordered messages between the map's parts. AI picks the flow from the map's story, which is made first if there is none. A message is source-cited, drawn solid, when it cites a file that was shown to the AI and belongs to one of its two parts or to a connection between them; any other is dashed and marked not source-cited. A citation does not show that a message happens or that the order is right. Select a message to see the file it cites.",
   },
+  {
+    id: "activity",
+    label: "Activity",
+    partsLabel: "Steps",
+    description:
+      "One main process, such as handling a request, step by step with its decisions and parallel branches, in one lane per part of the map. AI picks the process from the map and the files it cites. A step is source-cited, drawn solid, when it cites a file that was shown to the AI and belongs to its own part; any other is dashed and marked not source-cited. A citation does not show that a step happens or that the order is right. Select a step to see the file it cites.",
+  },
 ];
 
 interface DiagramKindEvidence {

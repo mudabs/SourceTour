@@ -30,7 +30,14 @@ export function buildMermaidConfig({
     startOnLoad: false,
     suppressErrorRendering: true,
     securityLevel: "antiscript" as const,
-    secure: ["securityLevel", "startOnLoad", "maxTextSize"],
+    // What a directive inside a diagram's text cannot change; Mermaid adds its own list to this one.
+    secure: [
+      "securityLevel",
+      "startOnLoad",
+      "maxTextSize",
+      "htmlLabels",
+      "themeCSS",
+    ],
     theme: "base" as const,
     // Pure SVG labels survive strict sanitization without relying on
     // foreignObject HTML, which is both harder to secure and less portable.

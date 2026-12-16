@@ -1,3 +1,4 @@
+import mermaid from "mermaid";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -59,4 +60,39 @@ describe("buildMermaidConfig", () => {
     });
     expect(light).not.toHaveProperty("cScale0");
   });
+});
+
+describe("buildMermaidConfig", () => {
+  const config = JSON.stringify({
+    securityLevel: "loose",
+    secure: [],
+    startOnLoad: true,
+    maxTextSize: 1,
+    htmlLabels: true,
+    themeCSS: "* { display: none }",
+    flowchart: { htmlLabels: true },
+  });
+
+  it.each([
+    ["a label", `flowchart TD\n  a["x %%{init: ${config}}%% y"]`],
+    ["front matter", `---\nconfig: ${config}\n---\nflowchart TD\n  a["x"]`],
+  ])(
+    "keeps its security settings when %s tries to change them",
+    async (_, source) => {
+      const site = buildMermaidConfig({ isDark: false });
+      mermaid.initialize(site);
+      await mermaid.parse(source);
+
+      const used = mermaid.mermaidAPI.getConfig();
+      expect(used).toMatchObject({
+        securityLevel: "antiscript",
+        startOnLoad: false,
+        maxTextSize: 50_000,
+        htmlLabels: false,
+        themeCSS: site.themeCSS,
+      });
+      expect(used.secure).toEqual(expect.arrayContaining(site.secure));
+      expect(used.flowchart?.htmlLabels).not.toBe(true);
+    },
+  );
 });
