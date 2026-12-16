@@ -30,6 +30,9 @@ const MAX_SYSTEMS = 16;
 /** As long as a map part's name, so both C4 diagrams show the same one. */
 const MAX_NAME = 72;
 const MAX_TEXT = 60;
+const MAX_NAME_LINE = 22;
+/** More people or systems than this stack in a column; in a row they shrink until they cannot be read. */
+const MAX_ROW = 4;
 /** Files tried for the map's outside connections and manifests before the rest, since the reader shows only a few. */
 const MAX_OUTSIDE_FILES = 7;
 const MAX_MANIFESTS = 3;
@@ -86,6 +89,18 @@ export function nameContextWithModel(params: {
 
 function text(value: string, max: number): string {
   return plainLabel(value).trim().slice(0, max).trim();
+}
+
+/** The system's label with a long name broken after its separators; Mermaid would break it inside a word. */
+function wrappedSystemLabel(repository: string): string {
+  const [name, kind] = systemLabel(repository).split("<br/>");
+  const lines = [""];
+  for (const piece of name!.split(/(?<=[/_.-])/)) {
+    if (lines.at(-1) && lines.at(-1)!.length + piece.length > MAX_NAME_LINE)
+      lines.push("");
+    lines[lines.length - 1] += piece;
+  }
+  return [...lines, kind].join("<br/>");
 }
 
 const nameKey = (value: string) =>
@@ -194,6 +209,7 @@ export async function buildC4Context(params: {
 
   let uncited = 0;
   let within = 0;
+  let over = 0;
   const seen = new Set<string>();
   const insideNames = new Set(
     [
@@ -215,7 +231,10 @@ export async function buildC4Context(params: {
         within += 1;
       } else if (!shown.has(file)) {
         uncited += 1;
-      } else if (kept.length < max) {
+      } else if (kept.length === max) {
+        seen.add(key);
+        over += 1;
+      } else {
         seen.add(key);
         kept.push({ name, use: text(element.use, MAX_TEXT), file });
       }
@@ -235,11 +254,11 @@ export async function buildC4Context(params: {
   const arrow = (from: string, to: string, use: string) =>
     `  ${from} -->${use ? `|"${use}"|` : ""} ${to}`;
   const lines = [
-    "flowchart TD",
+    `flowchart ${Math.max(people.length, systems.length) > MAX_ROW ? "LR" : "TD"}`,
     ...people.map(
       (person, index) => `  u${index}(["${person.name}<br/>[Person]"])`,
     ),
-    `  system["${systemLabel(params.repository)}"]`,
+    `  system["${wrappedSystemLabel(params.repository)}"]`,
     ...systems.map(
       (system, index) => `  x${index}["${system.name}<br/>[External system]"]`,
     ),
@@ -273,6 +292,9 @@ export async function buildC4Context(params: {
       : "",
     within
       ? `${within} more ${within === 1 ? "was" : "were"} left out because the map has ${within === 1 ? "it" : "them"} inside the system.`
+      : "",
+    over
+      ? `${over} more ${over === 1 ? "was" : "were"} left out to keep the diagram readable.`
       : "",
   ]
     .filter(Boolean)

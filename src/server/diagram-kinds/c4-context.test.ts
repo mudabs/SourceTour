@@ -254,13 +254,28 @@ describe("C4 context diagram", () => {
     });
   });
 
-  it("caps the people and systems", async () => {
+  it("breaks a long repository name after its separators", async () => {
+    const result = await ready(
+      build([element("Customer", "README.md")], [], {
+        repository: "prisma/nextjs-prisma-postgres-demo",
+      }),
+    );
+    expect(result.mermaid).toContain(
+      'system["prisma/nextjs-prisma-<br/>postgres-demo<br/>[Software system]"]',
+    );
+  });
+
+  it("caps the people and systems, says so, and stacks many of them in columns", async () => {
     const many = (name: string) =>
       Array.from({ length: 30 }, (_, i) =>
         element(`${name} ${i}`, "README.md"),
       );
     const result = await ready(build(many("Person"), many("System")));
     expect(Object.keys(result.evidence)).toHaveLength(8 + 16);
+    expect(result.mermaid).toMatch(/^flowchart LR\n/);
+    expect(result.summary).toContain(
+      "36 more were left out to keep the diagram readable.",
+    );
   });
 
   it("works for a map made before parts were stored", async () => {
