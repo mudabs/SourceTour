@@ -30,7 +30,7 @@ export const DIAGRAM_KIND_OPTIONS: readonly DiagramKindOption[] = [
     id: "c4-container",
     label: "C4 containers",
     description:
-      "The architecture map in C4 container style: groups as dashed boundaries, each part with its kind. A connection with no file behind it is dashed and marked inferred.",
+      "The architecture map in C4 container style: the repository as one system holding every part with a file, its groups as dashed boundaries, and people and outside services around it. A connection with no file behind it is dashed and marked inferred.",
   },
   {
     id: "deployment",
