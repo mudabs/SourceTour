@@ -41,6 +41,7 @@ import {
   kindLocation,
   type DiagramKindDefinition,
 } from "./kinds";
+import { hasUnsafePercent } from "./mermaid-text";
 
 const MAX_KIND_REQUEST_BYTES = 4 * 1024;
 const requestSchema = z.strictObject({
@@ -141,7 +142,11 @@ export async function handleDiagramKindRequest(
   } catch {
     // An unreadable copy is made again below.
   }
-  if (existing?.version === definition.version) {
+  // A copy Mermaid would misread counts as not made, so only that diagram is made again.
+  if (
+    existing?.version === definition.version &&
+    !hasUnsafePercent(existing.mermaid)
+  ) {
     const stale = existing.diagramGeneratedAt !== artifact.generatedAt;
     if (action === "read" || !stale) {
       return reply({ status: "ready", stale, record: existing });

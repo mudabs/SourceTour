@@ -10,3 +10,14 @@ export function plainLabel(text: string): string {
     .replace(/["`#;&<>\\|]/g, "_")
     .replace(/%+/g, "%");
 }
+
+/**
+ * Whether a saved diagram has a label from before `plainLabel` reduced "%" runs, which Mermaid reads as a directive
+ * or, in an ER diagram, a comment. No diagram type writes either on purpose.
+ */
+export function hasUnsafePercent(mermaid: string): boolean {
+  return (
+    mermaid.includes("%%{") ||
+    (mermaid.startsWith("erDiagram") && mermaid.includes("%%"))
+  );
+}

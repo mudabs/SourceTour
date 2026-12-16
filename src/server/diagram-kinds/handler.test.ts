@@ -212,6 +212,49 @@ describe("diagram kind requests", () => {
     });
   });
 
+  it.each([
+    'flowchart TD\n  a -->|"x %%{init b"| c',
+    'erDiagram\n  a["100%% x"] {\n    int id\n  }',
+  ])(
+    "offers only the affected diagram again when a saved label would be read as Mermaid syntax: %j",
+    async (mermaid) => {
+      await call({ action: "generate" });
+      const key = "public-bucket/kind/v1/test/public/acme/demo.json";
+      const other = "public-bucket/kind/v1/other/public/acme/demo.json";
+      const saved = { ...(mocks.objects.get(key) as object), mermaid };
+      mocks.objects.set(key, saved);
+      mocks.objects.set(other, saved);
+
+      expect((await call({ action: "read" })).data).toEqual({
+        status: "missing",
+      });
+      expect(mocks.objects.get(key)).toEqual(saved);
+      expect(testKind.build).toHaveBeenCalledTimes(1);
+
+      // The same map and version, so without this check the bad copy would come back.
+      expect((await call({ action: "generate" })).data).toMatchObject({
+        status: "ready",
+        record: { mermaid: build.available && build.mermaid },
+      });
+      expect(mocks.objects.get(other)).toEqual(saved);
+      expect((await call({ action: "read" })).data.status).toBe("ready");
+    },
+  );
+
+  it("keeps serving a saved diagram whose labels have a harmless percent sign", async () => {
+    build = {
+      available: true,
+      mermaid: 'flowchart TD\n  a -->|"50% of %% x"| b',
+      model: null,
+      evidence: {},
+    };
+    await call({ action: "generate" });
+
+    expect((await call({ action: "read" })).data.status).toBe("ready");
+    expect((await call({ action: "generate" })).data.status).toBe("ready");
+    expect(testKind.build).toHaveBeenCalledTimes(1);
+  });
+
   it("reports a kind whose inputs are missing as not available and stores nothing", async () => {
     build = { available: false, reason: "No schema files were found." };
 
