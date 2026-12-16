@@ -324,7 +324,7 @@ describe("data flow diagram", () => {
     });
   });
 
-  it("keeps a %% in a data name from starting a Mermaid comment", async () => {
+  it("keeps a %%{ in a data name from starting a Mermaid directive", async () => {
     const result = await ready(
       build([
         { connection: 1, data: "usage %% stats %%{init}", file: "src/web.ts" },
