@@ -27,10 +27,17 @@ export const DIAGRAM_KIND_OPTIONS: readonly DiagramKindOption[] = [
       "Which code files use which: an arrow from A to B means A imports B. Drawn from the import lines in the files SourceTour read, without AI.",
   },
   {
+    id: "c4-context",
+    label: "C4 context",
+    partsLabel: "People and systems",
+    description:
+      "The repository as one system, with the people who use it and the outside systems it talks to. AI names them from the README, package manifests, source files and the names in deployment files. Each must cite a file that was shown to the AI, or it is left out; whether the file supports it is not checked. Select one to see the file it cites.",
+  },
+  {
     id: "c4-container",
     label: "C4 containers",
     description:
-      "The architecture map in C4 container style: groups as dashed boundaries, each part with its kind. A connection with no file behind it is dashed and marked inferred.",
+      "The architecture map in C4 container style: the repository as one system holding every part with a file, its groups as dashed boundaries, and people and outside services around it. A connection with no file behind it is dashed and marked inferred.",
   },
   {
     id: "deployment",

@@ -32,10 +32,21 @@ export function plural(count: number, word: string): string {
   return `${count} ${word}${count === 1 ? "" : "s"}`;
 }
 
+/** The system both C4 diagrams draw: the repository, under its own name. */
+export function systemLabel(repository: string): string {
+  return `${label(repository)}<br/>[Software system]`;
+}
+
+/** A map part with a file belongs to the system; one without, such as a visitor or an outside service, does not. */
+export function insideSystem(node: DiagramGraph["nodes"][number]): boolean {
+  return Boolean(node.path?.trim());
+}
+
 /**
  * The stored architecture map in C4 container style, drawn as a flowchart: Mermaid's own C4 diagrams draw no links
- * and ignore the site's dark theme. Groups become boundaries; a part with a file is a container labelled with its
- * kind, one without is labelled with its kind alone. A connection with no file cited is dashed and marked
+ * and ignore the site's dark theme. One boundary is the system, holding every part with a file, and the map's groups
+ * are boundaries within it. A part with a file is a container labelled with its kind; one without is drawn outside
+ * the system, labelled with its kind alone. A connection with no file cited is dashed and marked
  * inferred, as the map's connection list says; maps made before connections were checked mark none.
  */
 export function buildC4Container(params: {
@@ -73,19 +84,26 @@ export function buildC4Container(params: {
       : `n_${node.id}["${text}"]`;
   };
 
+  const inside = graph.nodes.filter(insideSystem);
+  const outside = graph.nodes.filter((node) => !insideSystem(node));
   const lines = ["flowchart TD"];
-  for (const group of graph.groups) {
-    const members = graph.nodes.filter((node) => node.groupId === group.id);
-    if (!members.length) continue;
-    lines.push(`  subgraph b_${group.id}["${label(group.label)}"]`);
-    for (const node of members) lines.push(`    ${box(node)}`);
+  if (inside.length) {
+    lines.push(`  subgraph system["${systemLabel(params.repository)}"]`);
+    for (const group of graph.groups) {
+      const members = inside.filter((node) => node.groupId === group.id);
+      if (!members.length) continue;
+      lines.push(`    subgraph b_${group.id}["${label(group.label)}"]`);
+      for (const node of members) lines.push(`      ${box(node)}`);
+      lines.push("    end");
+      lines.push(`    style b_${group.id} stroke-dasharray:6 4`);
+    }
+    for (const node of inside) {
+      if (!node.groupId || !groupIds.has(node.groupId))
+        lines.push(`    ${box(node)}`);
+    }
     lines.push("  end");
-    lines.push(`  style b_${group.id} stroke-dasharray:6 4`);
   }
-  for (const node of graph.nodes) {
-    if (!node.groupId || !groupIds.has(node.groupId))
-      lines.push(`  ${box(node)}`);
-  }
+  for (const node of outside) lines.push(`  ${box(node)}`);
 
   let inferred = 0;
   for (const edge of edges) {
@@ -116,11 +134,8 @@ export function buildC4Container(params: {
     if (path) evidence[`e${index}`] = [path];
   });
 
-  const boundaries = graph.groups.filter((group) =>
-    graph.nodes.some((node) => node.groupId === group.id),
-  ).length;
   const summary = [
-    `${plural(graph.nodes.length, "part")} in ${boundaries} ${boundaries === 1 ? "boundary" : "boundaries"}, ${plural(edges.length, "connection")}.`,
+    `${plural(inside.length, "part")} inside ${params.repository}, ${outside.length} outside it, ${plural(edges.length, "connection")}.`,
     checked
       ? inferred
         ? `${inferred} ${inferred === 1 ? "has" : "have"} no file cited and ${inferred === 1 ? "is" : "are"} marked inferred.`
@@ -139,8 +154,8 @@ export function buildC4Container(params: {
 
 export const c4Container: DiagramKindDefinition = {
   id: "c4-container",
-  // 1 was made only during development, showing generic kinds like "component".
-  version: 2,
+  // 1 was made only during development, showing generic kinds like "component"; 2 had no system boundary.
+  version: 3,
   usesModel: false,
   build: async ({ repository, map, github }) =>
     buildC4Container({
