@@ -12,6 +12,15 @@ export function plainLabel(text: string): string {
 }
 
 /**
+ * Mermaid reads `_id_` as italics and `__init__` as bold, and drops the underscores. Inside a word it does not, so
+ * an invisible word joiner makes each run of them part of one. Apply it last, to text that is already safe and cut.
+ */
+export const keepUnderscores = (text: string) =>
+  text
+    .replace(/(?<![\p{L}\p{N}_])_/gu, "\u2060_")
+    .replace(/_(?![\p{L}\p{N}_])/gu, "_\u2060");
+
+/**
  * Whether a saved diagram has a label from before `plainLabel` reduced "%" runs, which Mermaid reads as a directive
  * or, in an ER diagram, a comment. No diagram type writes either on purpose.
  */
