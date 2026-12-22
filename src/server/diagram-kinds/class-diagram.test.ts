@@ -150,6 +150,45 @@ describe("class diagram", () => {
       ]),
     );
     expect(result.summary).toContain("1 plain type");
+    expect(result.summary).toContain(
+      "The types drawn come from src/types/entity.ts, src/models/user.ts.",
+    );
+  });
+
+  it("shows the comment on each field, and fields that accept any key", async () => {
+    const { mermaid, arrows, part } = await draw({
+      "types/a.ts": `
+        export interface B { x: 1 }
+        export interface A {
+          /**
+           * The browser: shared by
+           * all tabs.
+           */
+          b: string;
+          n: number; // how many
+          plain: string;
+          // About nothing in particular.
+
+          apart: string;
+          // One.
+          // Two.
+          two: string;
+          /** ${"long ".repeat(60)} */
+          long: string;
+          [detail: string]: B;
+        }`,
+    });
+    expect(part("A").lines.slice(-7, -2)).toEqual([
+      "b: string — The browser: shared by all tabs.",
+      "n: number — how many",
+      "plain: string",
+      "apart: string",
+      "two: string — One. Two.",
+    ]);
+    expect(part("A").lines.at(-2)).toMatch(/^long: string — long .{100,140}…$/);
+    expect(part("A").lines.at(-1)).toBe("[detail]: B — any string key");
+    expect(arrows).toEqual(["A --> B [detail]"]);
+    expect(mermaid).not.toContain("browser");
   });
 
   it("follows imports and re-exports to the declaration meant, not to one of the same name", async () => {

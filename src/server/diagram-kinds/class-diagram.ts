@@ -23,7 +23,7 @@ import {
 } from "./type-parser";
 
 /**
- * The main types and how they relate, from the type files the targeted reader found. TypeScript and JavaScript are
+ * Types and how they relate, from the type files the targeted reader found. TypeScript and JavaScript are
  * parsed without a model. Files in other languages go to a model in one call, and a type, field or relation is kept
  * only when the file it cites was sent and names it.
  */
@@ -269,6 +269,7 @@ function checkListed(
         ...field,
         optional: false,
         visibility: "+",
+        note: "",
         refs: [],
       })),
       methods: [],
@@ -347,7 +348,9 @@ const ARROWS: Record<RelationKind, string> = {
 };
 
 function relationLabel({ fields }: Relation): string {
-  const names = fields.map((name) => name.replace(/[^\p{L}\p{N}_.-]/gu, "_"));
+  const names = fields.map((name) =>
+    name.replace(/[^\p{L}\p{N}_.[\]-]/gu, "_"),
+  );
   return cut(names.slice(0, 2).join(", "), MAX_NAME).concat(
     names.length > 2 ? ` and ${names.length - 2} more` : "",
   );
@@ -451,7 +454,7 @@ function draw(
           : "",
         ...type.fields.map(
           (field) =>
-            `${field.name}${field.optional ? "?" : ""}${field.type ? `: ${field.type}` : ""}`,
+            `${field.name}${field.optional ? "?" : ""}${field.type ? `: ${field.type}` : ""}${field.note ? ` — ${field.note}` : ""}`,
         ),
         type.methods.length
           ? `Methods (${type.methods.length}): ${type.methods.join(", ")}`
@@ -475,6 +478,7 @@ function draw(
     evidence,
     parts,
     types: shown.length,
+    files: [...new Set(shown.map(({ file }) => file))],
     relations: Math.min(between.length, MAX_RELATIONS),
   };
 }
@@ -583,6 +587,7 @@ export async function buildClassDiagram(params: {
         : "Parsed from the code without AI.";
   const summary = [
     `${plural(drawn.types, "type")} and ${plural(drawn.relations, "relation")} from ${plural(read.files.length, "type file")}. ${how}`,
+    `The types drawn come from ${drawn.files.slice(0, 3).join(", ")}${drawn.files.length > 3 ? ` and ${plural(drawn.files.length - 3, "more file")}` : ""}.`,
     types.length > drawn.types
       ? `The types most referred to are drawn, with at most ${MAX_LEAVES} that relate only to the same type and ${MAX_LEAVES} without relations; ${plural(types.length - drawn.types, "more type")} and the relations with them are left out.`
       : "",

@@ -14,6 +14,8 @@ export interface TypeField {
   type: string;
   optional: boolean;
   visibility: "+" | "-" | "#";
+  /** What the source's comment on it says, on one line; empty when it has none. */
+  note: string;
   /** Names of the types it uses. */
   refs: string[];
 }
@@ -55,6 +57,7 @@ interface Node {
 }
 
 const MAX_TYPE_TEXT = 200;
+const MAX_NOTE = 140;
 
 export const isTypeScriptOrJavaScript = (path: string) =>
   /\.[cm]?[jt]sx?$/i.test(path);
@@ -144,6 +147,7 @@ export function readTypes(file: string, text: string): TypeFile {
             : member.accessibility === "protected"
               ? "#"
               : "+",
+        note: noteOn(member, text),
         refs: refs(value),
       };
     };
@@ -158,6 +162,25 @@ export function readTypes(file: string, text: string): TypeFile {
         ) {
           const read = field(key, member.typeAnnotation, member);
           if (read) type.fields.push(read);
+        } else if (member.type === "TSIndexSignature") {
+          // `[key: string]: unknown` accepts any other field.
+          const parameter = (member.parameters as Node[])[0];
+          const value = (
+            member.typeAnnotation as { typeAnnotation: Node } | null
+          )?.typeAnnotation;
+          const keyType = (
+            parameter?.typeAnnotation as { typeAnnotation: Node } | null
+          )?.typeAnnotation;
+          type.fields.push({
+            name: `[${nameOf(parameter) ?? "key"}]`,
+            type: value ? written(value) : "",
+            optional: false,
+            visibility: "+",
+            note:
+              noteOn(member, text) ||
+              `any ${keyType ? written(keyType) : "other"} key`,
+            refs: refs(value),
+          });
         } else if (member.kind === "constructor") {
           // `constructor(private users: Users)` declares a field.
           for (const parameter of (member.params as Node[] | undefined) ?? []) {
@@ -205,6 +228,7 @@ export function readTypes(file: string, text: string): TypeFile {
               type: "",
               optional: false,
               visibility: "+" as const,
+              note: noteOn(member, text),
               refs: [],
             }
           : [];
@@ -289,6 +313,39 @@ export function readTypes(file: string, text: string): TypeFile {
   };
   visit(program.body, true);
   return found;
+}
+
+/**
+ * The comment on a member: the lines right above it, or the one after it on its own line. A comment after the member
+ * before, or set apart by a blank line, is about something else.
+ */
+function noteOn(member: Node, text: string): string {
+  const above: string[] = [];
+  let next = member.start;
+  for (const comment of [
+    ...((member.leadingComments as Node[] | undefined) ?? []),
+  ].reverse()) {
+    const line = text.slice(
+      text.lastIndexOf("\n", comment.start - 1) + 1,
+      comment.start,
+    );
+    if (line.trim() || text.slice(comment.end, next).split("\n").length > 2)
+      break;
+    above.unshift(comment.value as string);
+    next = comment.start;
+  }
+  const after = ((member.trailingComments as Node[] | undefined) ?? []).find(
+    ({ start }) =>
+      start >= member.end && !text.slice(member.end, start).includes("\n"),
+  );
+  const note = (above.length ? above : [(after?.value as string) ?? ""])
+    .join("\n")
+    .replace(/^\s*\*+/gm, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  return note.length > MAX_NOTE
+    ? `${note.slice(0, MAX_NOTE - 1).trim()}…`
+    : note;
 }
 
 /** An identifier, a string or number key, a `#private` name or a dotted name, as text. */

@@ -92,7 +92,7 @@ export const DIAGRAM_KIND_OPTIONS: readonly DiagramKindOption[] = [
     label: "Class diagram",
     partsLabel: "Types",
     description:
-      "The main types and how they relate, from the repository's type and model files. TypeScript and JavaScript are parsed without AI; other languages are read by AI, and each type and relation must cite a file that names it, or it is left out. A hollow arrowhead points to the type that is extended or, dashed, implemented; an open one to a type that a field holds or, dashed, that the type is built from. Select a type to see all its fields and its file.",
+      "Types and how they relate, from the files that look like type or model files; types declared elsewhere are not shown. TypeScript and JavaScript are parsed without AI; other languages are read by AI, and each type and relation must cite a file that names it, or it is left out. A hollow arrowhead points to the type that is extended or, dashed, implemented; an open one to a type that a field holds or, dashed, that the type is built from. A type too complex for its box is drawn as …. Select a type to see its fields in full, with the comments on them.",
   },
 ];
 
