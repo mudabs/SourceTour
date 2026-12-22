@@ -13,6 +13,7 @@ import type { DiagramStory } from "~/server/story/story";
 import { activity } from "./activity";
 import { c4Container } from "./c4-container";
 import { c4Context } from "./c4-context";
+import { classDiagram } from "./class-diagram";
 import { dataFlow } from "./data-flow";
 import { deployment } from "./deployment";
 import { erd } from "./erd";
@@ -86,6 +87,7 @@ export const DIAGRAM_KINDS: ReadonlyMap<string, DiagramKindDefinition> =
     [activity.id, activity],
     [useCase.id, useCase],
     [stateMachine.id, stateMachine],
+    [classDiagram.id, classDiagram],
   ]);
 
 export const DIAGRAM_KIND_ID = /^[a-z][a-z0-9-]*$/;

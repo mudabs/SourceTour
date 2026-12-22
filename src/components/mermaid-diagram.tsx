@@ -42,11 +42,11 @@ interface MermaidChartProps {
   onSelect?: (id: string) => void;
 }
 
-/** The chart id inside a rendered node id: `<render id>-entity-e0-3`, `-flowchart-n1-4` and `-state-s2-5` give e0, n1, s2. */
+/** The chart id inside a rendered node id: `<render id>-entity-e0-3`, `-flowchart-n1-4`, `-state-s2-5` and `-classId-c3-6` give e0, n1, s2, c3. */
 function chartElementId(renderId: string, elementId: string): string | null {
   if (!elementId.startsWith(`${renderId}-`)) return null;
   return (
-    /^(?:entity-|flowchart-|state-)?(.+)-\d+$/.exec(
+    /^(?:entity-|flowchart-|state-|classId-)?(.+)-\d+$/.exec(
       elementId.slice(renderId.length + 1),
     )?.[1] ?? null
   );
