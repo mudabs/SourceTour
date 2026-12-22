@@ -73,6 +73,13 @@ export const DIAGRAM_KIND_OPTIONS: readonly DiagramKindOption[] = [
     description:
       "One main process, such as handling a request, step by step with its decisions and parallel branches, in one lane per part of the map. AI picks the process from the map and the files it cites. A step is source-cited, drawn solid, when it cites a file that was shown to the AI and belongs to its own part; any other is dashed and marked not source-cited. A citation does not show that a step happens or that the order is right. Select a step to see the file it cites.",
   },
+  {
+    id: "use-case",
+    label: "Use cases",
+    partsLabel: "Actors and use cases",
+    description:
+      "Who uses the system and what for. AI names the use cases from the README, routes, pages and commands. The note below says when they come mostly from the README. A use case is source-cited, drawn solid, when it cites a file that was shown to the AI; any other is dashed and marked not source-cited. Whether the file supports it is not checked. Select one to see the file it cites.",
+  },
 ];
 
 interface DiagramKindEvidence {

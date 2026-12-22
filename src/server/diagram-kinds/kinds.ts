@@ -19,6 +19,7 @@ import { erd } from "./erd";
 import { folderMindMap } from "./folder-mind-map";
 import { importGraph } from "./import-graph";
 import { sequence } from "./sequence";
+import { useCase } from "./use-case";
 
 interface DiagramKindInput {
   /** owner/repo */
@@ -82,6 +83,7 @@ export const DIAGRAM_KINDS: ReadonlyMap<string, DiagramKindDefinition> =
     [dataFlow.id, dataFlow],
     [sequence.id, sequence],
     [activity.id, activity],
+    [useCase.id, useCase],
   ]);
 
 export const DIAGRAM_KIND_ID = /^[a-z][a-z0-9-]*$/;
