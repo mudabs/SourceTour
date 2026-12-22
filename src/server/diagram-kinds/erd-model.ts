@@ -58,7 +58,7 @@ Rules:
 
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 /** The name appears in the text as a whole word. */
-const names = (text: string, name: string) =>
+export const namesWord = (text: string, name: string) =>
   name.length > 0 &&
   new RegExp(`(?<![\\w$])${escape(name)}(?![\\w$])`).test(text);
 
@@ -111,11 +111,13 @@ function checkReading(
   for (const entity of output.entities) {
     const source = text.get(entity.file);
     const key = entityKey(null, entity.name);
-    if (!source || !names(source, entity.name) || draft.entities.has(key)) {
+    if (!source || !namesWord(source, entity.name) || draft.entities.has(key)) {
       dropped++;
       continue;
     }
-    const fields = entity.fields.filter((field) => names(source, field.name));
+    const fields = entity.fields.filter((field) =>
+      namesWord(source, field.name),
+    );
     draft.entities.set(key, {
       name: entity.name,
       schema: null,
@@ -148,8 +150,8 @@ function checkReading(
       !from ||
       !to ||
       (relationship.file !== from.file && relationship.file !== to.file) ||
-      !names(source, relationship.from) ||
-      !names(source, relationship.to)
+      !namesWord(source, relationship.from) ||
+      !namesWord(source, relationship.to)
     ) {
       dropped++;
       continue;
