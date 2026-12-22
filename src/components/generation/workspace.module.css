@@ -657,3 +657,10 @@
   gap: 8px;
   padding: 10px 0 4px;
 }
+/* The diagram being shown, in the main button's color so it stands out in the list. */
+.kinds .actionButton[aria-pressed="true"],
+.kinds .actionButton[aria-pressed="true"]:hover {
+  border-color: hsl(var(--neo-button));
+  background: hsl(var(--neo-button));
+  color: hsl(var(--neo-button-text));
+}
