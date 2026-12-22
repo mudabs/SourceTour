@@ -254,8 +254,11 @@ export async function buildUseCase(params: {
   ).length;
   const summary = [
     `${plural(drawn.length, "use case")} for ${plural(actors.size, "actor")}, named by ${listed.model}.`,
-    `${citedCount} ${citedCount === 1 ? "is" : "are"} source-cited, citing a file that was shown to the model, ${fromReadme} of them the README; ${uncited.length} ${uncited.length === 1 ? "is" : "are"} dashed and marked not source-cited.`,
-    "A README says what a project means to do, and whether a cited file supports its use case is not checked.",
+    `${citedCount} ${citedCount === 1 ? "is" : "are"} source-cited, citing a file that was shown to the model; ${uncited.length} ${uncited.length === 1 ? "is" : "are"} dashed and marked not source-cited.`,
+    fromReadme
+      ? `${fromReadme * 2 > drawn.length ? "They come mostly from the README" : `${fromReadme} ${fromReadme === 1 ? "comes" : "come"} from the README`}, which says what a project means to do, not what it does.`
+      : "",
+    "Whether a cited file supports its use case is not checked.",
     over
       ? `${over} more ${over === 1 ? "was" : "were"} left out to keep the diagram readable.`
       : "",

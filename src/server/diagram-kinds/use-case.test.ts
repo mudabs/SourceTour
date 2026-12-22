@@ -124,19 +124,23 @@ describe("use case diagram", () => {
     });
   });
 
-  it("notes on the page that use cases come mostly from the README, and counts them", async () => {
+  it("notes when the use cases come mostly from the README, and how many do otherwise", async () => {
+    const summary = async (...files: string[]) =>
+      (
+        await ready(
+          build(files.map((file, i) => item(`Goal ${i}`, ["Visitor"], file))),
+        )
+      ).summary;
+    expect(await summary("README.md", "README.md", "bin/import.ts")).toBe(
+      "3 use cases for 1 actor, named by test-model. 3 are source-cited, citing a file that was shown to the model; 0 are dashed and marked not source-cited. They come mostly from the README, which says what a project means to do, not what it does. Whether a cited file supports its use case is not checked.",
+    );
+    expect(await summary("README.md", "bin/import.ts")).toContain(
+      "1 comes from the README",
+    );
+    expect(await summary("bin/import.ts")).not.toContain("README");
     expect(
       DIAGRAM_KIND_OPTIONS.find((kind) => kind.id === "use-case")?.description,
     ).toContain("mostly from the README");
-    const result = await ready(
-      build([
-        item("Read posts", ["Visitor"], "app/posts/page.tsx"),
-        item("Publish a post", ["Writer"], "README.md"),
-      ]),
-    );
-    expect(result.summary).toBe(
-      "2 use cases for 2 actors, named by test-model. 2 are source-cited, citing a file that was shown to the model, 1 of them the README; 0 are dashed and marked not source-cited. A README says what a project means to do, and whether a cited file supports its use case is not checked.",
-    );
   });
 
   it("shows routes and commands before other files, and lists the entry points that do not fit", async () => {

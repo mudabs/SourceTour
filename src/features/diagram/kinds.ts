@@ -78,7 +78,7 @@ export const DIAGRAM_KIND_OPTIONS: readonly DiagramKindOption[] = [
     label: "Use cases",
     partsLabel: "Actors and use cases",
     description:
-      "Who uses the system and what for. AI names the use cases, mostly from the README, and from the routes, pages and commands it was shown. A use case is source-cited, drawn solid, when it cites a file that was shown to the AI; any other is dashed and marked not source-cited. Whether the file supports it is not checked. Select one to see the file it cites.",
+      "Who uses the system and what for. AI names the use cases from the README, routes, pages and commands. The note below says when they come mostly from the README. A use case is source-cited, drawn solid, when it cites a file that was shown to the AI; any other is dashed and marked not source-cited. Whether the file supports it is not checked. Select one to see the file it cites.",
   },
 ];
 
