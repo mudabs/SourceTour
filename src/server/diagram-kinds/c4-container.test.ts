@@ -93,11 +93,13 @@ describe("C4 container diagram", () => {
       model: null,
       mermaid: [
         "flowchart TD",
-        '  subgraph b_api["API layer"]',
-        '    n_server["API server<br/>[Container: Next.js route]<br/>Handles requests"]',
+        '  subgraph system["acme/shop<br/>[Software system]"]',
+        '    subgraph b_api["API layer"]',
+        '      n_server["API server<br/>[Container: Next.js route]<br/>Handles requests"]',
+        "    end",
+        "    style b_api stroke-dasharray:6 4",
+        '    n_db[("Database<br/>[Container: Postgres]")]',
         "  end",
-        "  style b_api stroke-dasharray:6 4",
-        '  n_db[("Database<br/>[Container: Postgres]")]',
         '  n_stripe["Stripe<br/>[Payments API]"]',
         '  n_server -->|"reads and writes"| n_db',
         '  n_server -.->|"charges (inferred)"| n_stripe',
@@ -106,7 +108,7 @@ describe("C4 container diagram", () => {
         `  click n_db "${blob}"`,
       ].join("\n"),
       summary:
-        "3 parts in 1 boundary, 3 connections. 1 has no file cited and is marked inferred.",
+        "2 parts inside acme/shop, 1 outside it, 3 connections. 1 has no file cited and is marked inferred.",
       evidence: {
         n_server: ["src/api"],
         n_db: ["prisma/schema.prisma"],
@@ -144,6 +146,36 @@ describe("C4 container diagram", () => {
     );
   });
 
+  it("keeps a part with no file outside the system, even when its group has parts inside", async () => {
+    const mermaid = mermaidOf(
+      build({
+        groups: [
+          { id: "pay", label: "Payments", description: null },
+          { id: "ext", label: "Outside", description: null },
+        ],
+        nodes: [
+          node("checkout", { groupId: "pay", path: "src/api" }),
+          node("stripe", { groupId: "pay" }),
+          node("mail", { groupId: "ext" }),
+        ],
+        edges: [edge("checkout", "stripe")],
+      }),
+    );
+    expect(mermaid.split("\n").slice(0, 10)).toEqual([
+      "flowchart TD",
+      '  subgraph system["acme/shop<br/>[Software system]"]',
+      '    subgraph b_pay["Payments"]',
+      '      n_checkout["checkout<br/>[Container: Worker]"]',
+      "    end",
+      "    style b_pay stroke-dasharray:6 4",
+      "  end",
+      '  n_stripe["stripe<br/>[Worker]"]',
+      '  n_mail["mail<br/>[Worker]"]',
+      "  n_checkout --> n_stripe",
+    ]);
+    expect(await validateMermaidSyntax(mermaid)).toMatchObject({ valid: true });
+  });
+
   it("marks nothing inferred on a map made before connections were checked", () => {
     const result = build({
       groups: [],
@@ -154,7 +186,7 @@ describe("C4 container diagram", () => {
     expect(mermaidOf(result)).not.toContain("inferred");
     expect(result).toMatchObject({
       summary:
-        "2 parts in 0 boundaries, 1 connection. The map was made before SourceTour checked connections against the code, so none are marked.",
+        "0 parts inside acme/shop, 2 outside it, 1 connection. The map was made before SourceTour checked connections against the code, so none are marked.",
     });
   });
 
@@ -170,6 +202,7 @@ describe("C4 container diagram", () => {
             type: hostile,
             description: hostile,
             groupId: "g",
+            path: "src/api",
           }),
           node("b"),
         ],
@@ -195,7 +228,8 @@ describe("C4 container diagram", () => {
     });
     const mermaid = mermaidOf(result);
     expect(mermaid).not.toContain("click");
-    // A part whose group is not in the map is drawn outside any boundary.
+    // Its file is gone, but the map still places it inside; only its link is left out.
+    expect(mermaid).toContain('    n_a["a<br/>[Container: Worker]"]');
     expect(mermaid).toContain('  n_b["b<br/>[Worker]"]');
     expect(result).toMatchObject({ evidence: {} });
   });
@@ -211,7 +245,7 @@ describe("C4 container diagram", () => {
         edges: [],
       }),
     );
-    expect(mermaid).toContain('  n_a["a<br/>[Container]"]');
+    expect(mermaid).toContain('    n_a["a<br/>[Container]"]');
     expect(mermaid).toContain('  n_b["b"]');
   });
 
