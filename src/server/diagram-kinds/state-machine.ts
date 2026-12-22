@@ -28,6 +28,8 @@ import {
 /** More states than this stop being readable; the summary says how many were left out. */
 export const MAX_STATES = 40;
 export const MAX_TRANSITIONS = 80;
+/** Machines are drawn side by side, so more than a few shrink to nothing. */
+const MAX_MACHINES = 3;
 const MAX_NAME = 48;
 const MAX_LABEL = 60;
 /** Characters of state files sent in one call; files past it are left out and counted. */
@@ -62,8 +64,8 @@ Rules:
 - Pick the one thing whose states the files define most clearly: a status or phase field with a fixed set of named values, and code that moves it from one value to another. Name it in at most four words in "name".
 - Return empty lists when no file defines such a set of states. A store that only holds data, and separate true/false flags, are not states; never combine flags into states.
 - "states": every value the files define, named exactly as written in the file. "kind" is "initial" only when the code sets it as the starting value, "final" only when the code never leaves it, otherwise "normal".
-- "transitions": only moves the code makes, "from" and "to" being names from your list. "event" is the action, event or function that causes it, exactly as written in the file, or "" when it has no name. Leave out a move whose starting state the code does not say.
-- "file" is the path, exactly as given, of the file that shows it. A transition's file must name both of its states and its event.
+- "transitions": only moves the code makes, "from" and "to" being names from your list. When the code sets the new value without checking the old one, as most reducers do, "from" is "". "event" is the action, event or function that causes it, exactly as written in the file, or "" when it has no name.
+- "file" is the path, exactly as given, of the file that shows it. A transition's file must name its states and its event.
 - Copy no keys, tokens, addresses or other values from the files.`;
 
 export function readLifecycleWithModel(params: {
@@ -126,22 +128,21 @@ function checkLifecycle(
   const transitions: Machine["transitions"] = [];
   for (const { from, to, event, file } of read.transitions) {
     const text = sent.get(file);
-    const start = states.get(from);
+    // A move from any state leaves the box around them all.
+    const start = from ? states.get(from) : root;
     const end = states.get(to);
     if (
       !text ||
       !start ||
       !end ||
-      ![from, to, ...(event ? [event] : [])].every((name) =>
-        namesWord(text, name),
-      )
+      ![from, to, event].every((name) => !name || namesWord(text, name))
     ) {
       dropped += 1;
       continue;
     }
     transitions.push({ from: start, to: end, label: event, file });
   }
-  return { machine: { root, transitions, unread: 0 }, dropped };
+  return { machine: { root, transitions, unread: 0, wrapped: false }, dropped };
 }
 
 /** The state and everything in it, parents first. */
@@ -162,12 +163,17 @@ function transitionLabel(value: string): string {
 }
 
 function draw(machines: Machine[], model: string | null) {
-  // Whole machines in order while they fit; one too large on its own is cut, parents before what is in them.
+  // The largest machines first, whole, while they fit; one too large on its own is cut, parents before what is in them.
   const states: MachineState[] = [];
   const drawnMachines: Machine[] = [];
-  for (const machine of machines) {
+  const size = ({ root }: Machine) => all(root).length;
+  for (const machine of [...machines].sort((a, b) => size(b) - size(a))) {
     const own = all(machine.root);
-    if (states.length && states.length + own.length > MAX_STATES) continue;
+    if (
+      drawnMachines.length === MAX_MACHINES ||
+      (states.length && states.length + own.length > MAX_STATES)
+    )
+      continue;
     states.push(...own.slice(0, MAX_STATES));
     drawnMachines.push(machine);
   }
@@ -350,6 +356,12 @@ export async function buildStateMachine(params: {
     };
   }
 
+  // Two machines can share a name, such as "api"; the file tells them apart.
+  const names = machines.map(({ root }) => root.name);
+  for (const { root } of machines)
+    if (names.filter((name) => name === root.name).length > 1)
+      root.name += ` (${root.file.slice(root.file.lastIndexOf("/") + 1)})`;
+
   const drawn = draw(machines, model);
   const total = machines.reduce(
     (sum, { root }) => sum + all(root).length - 1,
@@ -359,10 +371,11 @@ export async function buildStateMachine(params: {
     (sum, machine) => sum + machine.unread,
     0,
   );
+  const wrapped = drawn.machines.filter((machine) => machine.wrapped).length;
   const summary = [
     `${plural(drawn.states, "state")} and ${plural(drawn.transitions, "transition")}`,
     model
-      ? ` of ${machines[0]!.root.name}, read by ${model} from the state files found. Each cites a file that names it; whether the code moves between them this way is not checked.`
+      ? ` of ${machines[0]!.root.name}, read by ${model} from the state files found. Each cites a file that names it; whether the code moves between them this way is not checked.${machines[0]!.transitions.some(({ from }) => from === machines[0]!.root) ? " An arrow from the outer box starts from any state: the code does not check which." : ""}`
       : ` in ${plural(drawn.machines.length, "machine")}, parsed from the code without AI.`,
     total > drawn.states
       ? ` ${plural(total - drawn.states, "more state")}${machines.length > drawn.machines.length ? `, with ${plural(machines.length - drawn.machines.length, "whole machine")},` : ""} left out to keep the diagram readable.`
@@ -372,6 +385,9 @@ export async function buildStateMachine(params: {
       : "",
     unread
       ? ` ${plural(unread, "part")} of the definitions ${unread === 1 ? "is" : "are"} set by other code or files, so not drawn.`
+      : "",
+    wrapped
+      ? ` ${plural(wrapped, "machine")} ${wrapped === 1 ? "is" : "are"} drawn as written, but passed through a helper function that may change ${wrapped === 1 ? "it" : "them"}.`
       : "",
     ...notes.map((note) => ` ${note}`),
   ].join("");

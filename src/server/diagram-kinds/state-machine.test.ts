@@ -252,19 +252,27 @@ describe("state machine diagram", () => {
     expect(result.mermaid).toMatch(/s2 --> s3\n/);
   });
 
-  it("leaves out whole machines, then states and transitions, past the limits", async () => {
+  it("draws the three largest machines, then leaves out states and transitions, past the limits", async () => {
     const machine = (name: string, states: number) =>
       `createMachine({ id: "${name}", states: { ${Array.from({ length: states }, (_, i) => `n${i}: { on: { GO: "n${(i + 1) % states}", BACK: "n0", UP: "n1" } }`).join(", ")} } });`;
     const several = await ready(
       build({
-        "a.machine.ts": machine("a", 30) + machine("b", 20) + machine("c", 3),
+        "a.machine.ts":
+          machine("a", 3) +
+          machine("b", 20) +
+          machine("c", 30) +
+          machine("d", 2) +
+          machine("e", 1),
       }),
     );
-    expect(several.mermaid).not.toContain('"b"');
-    expect(several.mermaid).toContain('"c"');
-    expect(several.parts!.s32!.title).toBe("c: n0");
+    expect(several.mermaid.match(/^ {2}state "\w+"/gm)).toEqual([
+      '  state "c"',
+      '  state "a"',
+      '  state "d"',
+    ]);
+    expect(several.parts!.s32!.title).toBe("a: n0");
     expect(several.summary).toContain(
-      "20 more states, with 1 whole machine, left out",
+      "21 more states, with 2 whole machines, left out",
     );
     const one = await ready(build({ "a.machine.ts": machine("a", 60) }));
     expect(one.mermaid.match(/ as s\d+/g)).toHaveLength(MAX_STATES);
@@ -293,6 +301,8 @@ function pay(o) { if (o.status === "draft") o.status = "paid"; }`;
         { from: "paid", to: "sent", event: "ship", file },
         { from: "paid", to: "refunded", event: "", file },
         { from: "draft", to: "paid", event: "pay", file: "" },
+        { from: "", to: "draft", event: "status", file },
+        { from: "", to: "sent", event: "reopen", file },
       ],
     });
     const result = await ready(build({ [file]: STORE }));
@@ -306,18 +316,36 @@ function pay(o) { if (o.status === "draft") o.status = "paid"; }`;
     s3 --> [*]
   }
   s1 --> s2 : pay
-  s2 --> s3`,
+  s2 --> s3
+  s0 --> s1 : status`,
     );
     expect(result.model).toBe("test-model");
-    expect(result.summary).toContain("5 of the states and transitions");
+    expect(result.summary).toContain("6 of the states and transitions");
+    expect(result.summary).toContain("starts from any state");
     expect(result.evidence).toEqual({
       s1: [file],
       s2: [file],
       s3: [file],
       t0: [file],
       t1: [file],
+      t2: [file],
     });
     expect(result.parts!.s1!.lines).toContain(`pay → paid (${file})`);
+  });
+
+  it("reads a machine passed through a helper, says so, and tells same names apart", async () => {
+    const machine = `const config = { id: "api", states: { a: { on: { GO: "b" } }, b: {} } };`;
+    const result = await ready(
+      build({
+        "src/a.machine.ts": `${machine} createMachine(withLogs(config, true));`,
+        "src/b.machine.ts": `${machine} createMachine(config); createMachine(load());`,
+      }),
+    );
+    expect(result.mermaid).toContain('state "api (a.machine.ts)" as s0');
+    expect(result.mermaid).toContain('state "api (b.machine.ts)" as s3');
+    expect(result.summary).toBe(
+      "4 states and 2 transitions in 2 machines, parsed from the code without AI. 1 machine is drawn as written, but passed through a helper function that may change it.",
+    );
   });
 
   it("falls back to the model when a machine is not written out", async () => {

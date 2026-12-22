@@ -33,6 +33,8 @@ export interface Machine {
   transitions: MachineTransition[];
   /** Parts of the definition that are not written out in the file. */
   unread: number;
+  /** The definition is passed through a helper function, which is not run and may change it. */
+  wrapped: boolean;
 }
 
 /** Babel's expression type, without the extras the top-level result carries. */
@@ -163,7 +165,11 @@ class MachineReader {
   ) {}
 
   read(argument: Value | undefined, variable?: string): Machine | null {
-    const config = argument && this.resolve(argument);
+    let config = argument && this.resolve(argument);
+    // `createMachine(withLogging(config))`: what is written out is the helper's argument.
+    const wrapped = config?.type === "CallExpression";
+    if (config?.type === "CallExpression")
+      config = config.arguments[0] && this.resolve(config.arguments[0]);
     if (config?.type !== "ObjectExpression") return null;
     const written = this.entries(config).get("states");
     // `createMachine` is also the name of other libraries' functions; every XState machine worth drawing has states.
@@ -177,7 +183,7 @@ class MachineReader {
     const transitions = [...this.configs].flatMap(([state, entries]) =>
       this.transitions(state, entries),
     );
-    return { root, transitions, unread: this.unread };
+    return { root, transitions, unread: this.unread, wrapped };
   }
 
   /** Follows constants and enum or object members of this file to what they are set to. */
