@@ -89,7 +89,7 @@ export const DIAGRAM_KIND_OPTIONS: readonly DiagramKindOption[] = [
   },
   {
     id: "class",
-    label: "Classes",
+    label: "Class diagram",
     partsLabel: "Types",
     description:
       "The main types and how they relate, from the repository's type and model files. TypeScript and JavaScript are parsed without AI; other languages are read by AI, and each type and relation must cite a file that names it, or it is left out. A hollow arrowhead points to the type that is extended or, dashed, implemented; an open one to a type that a field holds or, dashed, that the type is built from. Select a type to see all its fields and its file.",

@@ -577,12 +577,12 @@ export async function buildClassDiagram(params: {
   const drawn = draw(types, relations.all, model, byModel);
   const how =
     byModel.size === types.length
-      ? `read by ${model}; each cites a file that names it, but whether the file supports it is not checked.`
+      ? `Read by ${model}; each cites a file that names it, but whether the file supports it is not checked.`
       : byModel.size
-        ? `parsed from TypeScript and JavaScript without AI, except ${plural(byModel.size, "type")} in other languages, read by ${model} and to be checked against the files.`
-        : "parsed from the code without AI.";
+        ? `Parsed from TypeScript and JavaScript without AI, except ${plural(byModel.size, "type")} in other languages, read by ${model} and to be checked against the files.`
+        : "Parsed from the code without AI.";
   const summary = [
-    `${plural(drawn.types, "type")} and ${plural(drawn.relations, "relation")} from the ${plural(read.files.length, "type file")} read, ${how}`,
+    `${plural(drawn.types, "type")} and ${plural(drawn.relations, "relation")} from ${plural(read.files.length, "type file")}. ${how}`,
     types.length > drawn.types
       ? `The types most referred to are drawn, with at most ${MAX_LEAVES} that relate only to the same type and ${MAX_LEAVES} without relations; ${plural(types.length - drawn.types, "more type")} and the relations with them are left out.`
       : "",
