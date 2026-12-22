@@ -29,6 +29,8 @@ const MAX_ACTORS = 8;
 const MAX_USE_CASES = 20;
 const MAX_ACTOR = 40;
 const MAX_GOAL = 60;
+/** A longer column of use cases hands its last ones to the other, with their actor drawn again on that side. */
+const MAX_COLUMN = 8;
 /** Entry points tried before the map's usual files, which get the reader's remaining places. */
 const MAX_ENTRY_FILES = 9;
 /** Entry points that are not shown are listed by path, up to this many. */
@@ -90,6 +92,39 @@ function text(value: string, max: number): string {
 
 const nameKey = (value: string) =>
   value.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+
+/**
+ * Puts the actors on two sides of the system and the use cases in two columns, so many of them stay on one screen:
+ * each actor on the side with fewer use cases so far, busiest first, and each use case in its actors' column, or the
+ * shorter one when they are on both sides.
+ */
+function layOut<T extends { actors: ReadonlySet<string> }>(
+  actors: readonly string[],
+  useCases: readonly T[],
+): { right: Set<string>; columns: [T[], T[]] } {
+  const busy = (actor: string) =>
+    useCases.filter((useCase) => useCase.actors.has(actor)).length;
+  const right = new Set<string>();
+  const load = [0, 0];
+  for (const actor of [...actors].sort((a, b) => busy(b) - busy(a))) {
+    const side = load[1]! < load[0]! ? 1 : 0;
+    load[side]! += busy(actor);
+    if (side) right.add(actor);
+  }
+  const columns: [T[], T[]] = [[], []];
+  for (const useCase of useCases) {
+    const sides = new Set([...useCase.actors].map((actor) => right.has(actor)));
+    const column =
+      sides.size === 1
+        ? Number(sides.has(true))
+        : Number(columns[1].length < columns[0].length);
+    columns[column]!.push(useCase);
+  }
+  const [short, long] = [...columns].sort((a, b) => a.length - b.length);
+  const spare = Math.floor((long!.length - short!.length) / 2);
+  if (long!.length > MAX_COLUMN && spare) short!.push(...long!.splice(-spare));
+  return { right, columns };
+}
 
 export async function buildUseCase(params: {
   /** owner/repo */
@@ -192,23 +227,45 @@ export async function buildUseCase(params: {
     ...useCase,
     id: `u${index}`,
   }));
+  const { right, columns } = layOut([...actors.keys()], drawn);
+  const secondColumn = new Set(columns[1]);
+  const repeated = new Set<string>();
+  const links = drawn.flatMap((useCase) => {
+    const onRight = secondColumn.has(useCase);
+    const names = [...useCase.actors];
+    // Handed over from the other column: its actors are drawn again on this side, so no line runs through a column.
+    const again = names.every((actor) => right.has(actor) !== onRight);
+    return names.map((actor) => {
+      if (again) repeated.add(actor);
+      const id = `${actors.get(actor)!.id}${again ? "again" : ""}`;
+      return (again ? onRight : right.has(actor))
+        ? `  ${useCase.id} --- ${id}`
+        : `  ${id} --- ${useCase.id}`;
+    });
+  });
   const uncited = drawn.filter((useCase) => !useCase.cited);
   const lines = [
     "flowchart LR",
     ...[...actors.values()].map(
       (actor) => `  ${actor.id}["${actor.name}<br/>[Actor]"]`,
     ),
+    ...[...repeated].map((key) => {
+      const actor = actors.get(key)!;
+      return `  ${actor.id}again["${actor.name}<br/>[Same actor]"]`;
+    }),
     `  subgraph system["${systemLabel(params.repository)}"]`,
-    "    direction LR",
-    ...drawn.map(
-      (useCase) =>
-        `    ${useCase.id}(["${useCase.goal}${useCase.cited ? "" : " (not source-cited)"}"])`,
-    ),
-    "  end",
-    ...drawn.flatMap((useCase) =>
-      [...useCase.actors].map(
-        (actor) => `  ${actors.get(actor)!.id} --- ${useCase.id}`,
+    ...columns
+      .flat()
+      .map(
+        (useCase) =>
+          `    ${useCase.id}(["${useCase.goal}${useCase.cited ? "" : " (not source-cited)"}"])`,
       ),
+    "  end",
+    ...links,
+    // Links that are not drawn keep the second column beside the first.
+    ...(columns[0].length ? columns[1] : []).map(
+      (useCase, index) =>
+        `  ${columns[0][index % columns[0].length]!.id} ~~~ ${useCase.id}`,
     ),
   ];
   if (uncited.length) {

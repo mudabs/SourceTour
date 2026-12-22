@@ -84,17 +84,17 @@ describe("use case diagram", () => {
         '  a0["Visitor<br/>[Actor]"]',
         '  a1["Writer<br/>[Actor]"]',
         '  subgraph system["acme/blog<br/>[Software system]"]',
-        "    direction LR",
         '    u0(["Read posts"])',
         '    u1(["Publish a post"])',
         '    u2(["Export posts (not source-cited)"])',
         '    u3(["Comment on a post (not source-cited)"])',
         "  end",
-        "  a0 --- u0",
+        "  u0 --- a0",
         "  a1 --- u0",
         "  a1 --- u1",
         "  a1 --- u2",
-        "  a0 --- u3",
+        "  u3 --- a0",
+        "  u0 ~~~ u3",
         "  classDef uncited stroke-dasharray: 5 5",
         "  class u2,u3 uncited",
       ].join("\n"),
@@ -184,7 +184,7 @@ describe("use case diagram", () => {
       ]),
     );
     expect(result.mermaid.match(/\(\[/g)).toHaveLength(1);
-    expect(result.mermaid).toContain("a0 --- u0\n  a1 --- u0");
+    expect(result.mermaid).toContain("a0 --- u0\n  u0 --- a1");
   });
 
   it("caps the actors and use cases and says how many were left out", async () => {
@@ -203,6 +203,32 @@ describe("use case diagram", () => {
     expect(result.summary).toContain(
       "5 more were left out to keep the diagram readable.",
     );
+  });
+
+  it("splits many use cases into two columns, even when one actor does them all", async () => {
+    const goals = (count: number, actor: string) =>
+      Array.from({ length: count }, (_, i) =>
+        item(`${actor} goal ${i}`, [actor], "README.md"),
+      );
+    const alone = await ready(build(goals(20, "Owner")));
+    expect(alone.mermaid.match(/ ~~~ /g)).toHaveLength(10);
+    expect(alone.mermaid.match(/a0 --- u/g)).toHaveLength(10);
+    expect(alone.mermaid.match(/u\d+ --- a0again/g)).toHaveLength(10);
+    expect(alone.mermaid).toContain('a0again["Owner<br/>[Same actor]"]');
+    expect(Object.keys(alone.parts!)).toHaveLength(21);
+    expect(alone.mermaid.match(/^    u\d+/gm)).toEqual(
+      Array.from({ length: 20 }, (_, i) => `    u${i}`),
+    );
+
+    const uneven = await ready(
+      build([...goals(14, "Owner"), ...goals(4, "Guest")]),
+    );
+    expect(uneven.mermaid.match(/ ~~~ /g)).toHaveLength(9);
+    expect(uneven.mermaid.match(/u\d+ --- a1/g)).toHaveLength(4);
+    expect(uneven.mermaid.match(/u\d+ --- a0again/g)).toHaveLength(5);
+
+    const few = await ready(build(goals(5, "Owner")));
+    expect(few.mermaid).not.toMatch(/~~~|again/);
   });
 
   it("keeps hostile text inside its labels", async () => {
