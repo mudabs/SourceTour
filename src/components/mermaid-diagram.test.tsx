@@ -167,6 +167,25 @@ describe("MermaidChart", () => {
     expect(onSelect).toHaveBeenCalledTimes(3);
   });
 
+  it("makes a state diagram's listed states selectable", async () => {
+    renderMock.mockImplementationOnce(async (id: string) => ({
+      svg: `<svg viewBox='0 0 100 100'><g class="node statediagram-state" id="${id}-state-s1-3"><rect /></g></svg>`,
+    }));
+    const onSelect = vi.fn();
+    render(
+      <MermaidChart
+        chart={'stateDiagram-v2\n  state "idle" as s1'}
+        zoomingEnabled={false}
+        selectable={new Map([["s1", "Show details for idle"]])}
+        onSelect={onSelect}
+      />,
+    );
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Show details for idle" }),
+    );
+    expect(onSelect).toHaveBeenCalledWith("s1");
+  });
+
   it("draws ER table rows and markers in the theme's colours", async () => {
     render(<MermaidChart chart="erDiagram" zoomingEnabled={false} />);
     await waitFor(() => expect(initializeMock).toHaveBeenCalled());

@@ -89,9 +89,11 @@ export function buildMermaidConfig({
           cursor: pointer;
           outline: none;
         }
-        /* The selected or focused ER table's border. */
+        /* The selected or focused element's border: an ER table's path, a state's box. */
         .selectable:focus-visible > .outer-path path,
-        .selectable[aria-pressed="true"] > .outer-path path {
+        .selectable[aria-pressed="true"] > .outer-path path,
+        .statediagram-state.selectable:focus-visible > rect,
+        .statediagram-state.selectable[aria-pressed="true"] > rect {
           stroke: ${isDark ? "#4fb8ac" : "#0f766e"};
           stroke-width: 3px;
           /* 3px on screen even when a large diagram is shrunk to fit. */

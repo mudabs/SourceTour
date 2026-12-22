@@ -80,6 +80,13 @@ export const DIAGRAM_KIND_OPTIONS: readonly DiagramKindOption[] = [
     description:
       "Who uses the system and what for. AI names the use cases from the README, routes, pages and commands. The note below says when they come mostly from the README. A use case is source-cited, drawn solid, when it cites a file that was shown to the AI; any other is dashed and marked not source-cited. Whether the file supports it is not checked. Select one to see the file it cites.",
   },
+  {
+    id: "state-machine",
+    label: "State machine",
+    partsLabel: "States",
+    description:
+      "The states of a stateful part of the system and what moves it between them. XState machines are parsed without AI. If there are none, AI reads one set of states from enums, reducers and stores; each state and transition must cite a file that names it, or it is left out. Select a state to see its transitions and file.",
+  },
 ];
 
 interface DiagramKindEvidence {
