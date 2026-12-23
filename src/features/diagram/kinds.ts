@@ -87,6 +87,13 @@ export const DIAGRAM_KIND_OPTIONS: readonly DiagramKindOption[] = [
     description:
       "The states of a stateful part of the system and what moves it between them. XState machines are parsed without AI. If there are none, AI reads one set of states from enums, reducers and stores; each state and transition must cite a file that names it, or it is left out. Select a state to see its transitions and file.",
   },
+  {
+    id: "class",
+    label: "Class diagram",
+    partsLabel: "Types",
+    description:
+      "Types and how they relate, from the files that look like type or model files; types declared elsewhere are not shown. TypeScript and JavaScript are parsed without AI; other languages are read by AI, and each type and relation must cite a file that names it, or it is left out. A hollow arrowhead points to the type that is extended or, dashed, implemented; an open one to a type that a field holds or, dashed, that the type is built from. A type too complex for its box is drawn as …. Select a type to see its fields in full, with the comments on them.",
+  },
 ];
 
 interface DiagramKindEvidence {
