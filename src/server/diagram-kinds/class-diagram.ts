@@ -24,9 +24,9 @@ import {
 } from "./type-parser";
 
 /**
- * Types and how they relate, from the type files the targeted reader found. TypeScript and JavaScript are
- * parsed without a model. Files in other languages go to a model in one call, and a type, field or relation is kept
- * only when the file it cites was sent and names it.
+ * Types and how they relate, from the type files the targeted reader found and the source files the map cites.
+ * TypeScript and JavaScript are parsed without a model. Files in other languages that declare a type go to a model in
+ * one call, and a type, field or relation is kept only when the file it cites was sent and names it.
  */
 
 /** More types than this stop being readable; the summary says how many were left out. */
@@ -42,13 +42,29 @@ export const MAX_DRAWN_FIELDS = 6;
 const MAX_DRAWN_METHODS = 3;
 const MAX_NAME = 48;
 const MAX_MEMBER = 36;
-/** Characters of type files sent in one call; files past it are left out and counted. */
+/** Characters of files sent in one call; files that do not fit are left out and counted. */
 const MAX_PROMPT_CHARS = 150_000;
 /** The page keeps this many lines per type and characters of summary (`handler.ts`). */
 const MAX_PANEL_LINES = 80;
 const MAX_SUMMARY = 600;
 /** Listed in the panel each way, so that they leave room for the type's fields. */
 const MAX_PANEL_RELATIONS = 15;
+/**
+ * A line that declares a type in a language that is not parsed here, such as `class User(Base):`, `pub struct User {`
+ * or `type User struct`. What follows the name keeps out most prose, such as "class that holds". It only decides which
+ * files are worth sending, and in what order.
+ */
+const DECLARES_TYPE = new RegExp(
+  [
+    String.raw`^[ \t]*\(?(?:@\S+[ \t]+|\[[^\]\n]*\][ \t]*|template[ \t]*<[^>\n]*>[ \t]*)*`,
+    String.raw`(?:(?:export|public|private|protected|internal|fileprivate|abstract|final|sealed|non-sealed|static|partial|readonly|open|data|value|inner|case|annotation|indirect|unsafe|ref|enum|record|pub(?:\([^)\n]*\))?)[ \t]+)*`,
+    String.raw`(?:(?:class|struct|interface|@interface|enum|union|trait|protocol|record|object|actor|type|message|input|defmodule|defrecord|deftype|defprotocol)[ \t]+[\p{L}_][\p{L}\p{N}_.$]*[ \t]*`,
+    String.raw`(?:[<({\[:;=@,]|\r?$|(?:extends|implements|with|permits|where|final|struct|interface|derives|do)\b)`,
+    String.raw`|typedef[ \t]+(?:struct|enum|union)\b|type[ \t]*\()`,
+  ].join(""),
+  "gmu",
+);
+const declarations = (text: string) => text.match(DECLARES_TYPE)?.length ?? 0;
 const DECLARATION_FILES = ["", "/index"].flatMap((name) =>
   [".d.ts", ".d.mts", ".d.cts"].map((ending) => `${name}${ending}`),
 );
@@ -418,27 +434,83 @@ function relationLabel({ fields }: Relation): string {
   );
 }
 
-/** The first types up to the cap, without long rows of types that hang off a single drawn one. */
-function choose(ranked: ReadType[], relations: Relation[]): ReadType[] {
-  const near = new Map(ranked.map((type) => [type, new Set<ReadType>()]));
+/**
+ * The types drawn, up to the cap: the most used first, by how many other types refer to them. One that relates to none
+ * drawn so far brings the best connected type it relates to, so that a type that ties a group together is drawn with
+ * it however rarely it is referred to. Types without a relation only fill places left over. The order the files come
+ * in does not matter.
+ */
+function choose(types: ReadType[], relations: Relation[]): ReadType[] {
+  const near = new Map(types.map((type) => [type, new Set<ReadType>()]));
+  const usedBy = new Map(types.map((type) => [type, new Set<ReadType>()]));
   for (const { from, to } of relations) {
     near.get(from)?.add(to);
     near.get(to)?.add(from);
+    usedBy.get(to)?.add(from);
   }
-  let left = ranked;
+  const degree = (type: ReadType) => near.get(type)!.size;
+  const isEmpty = ({ fields, methods }: ReadType) =>
+    !fields.length && !methods.length;
+  // Only a name, such as an error class, and a parent that ties together nothing else: these come last.
+  const bare = new Set(
+    types.filter(
+      (type) =>
+        isEmpty(type) &&
+        [...near.get(type)!].filter(
+          (other) => !isEmpty(other) || degree(other) > 1,
+        ).length < 2,
+    ),
+  );
+  const bareLast = (a: ReadType, b: ReadType) =>
+    Number(bare.has(a)) - Number(bare.has(b));
+  let left = [...types].sort(
+    (a, b) =>
+      bareLast(a, b) ||
+      usedBy.get(b)!.size - usedBy.get(a)!.size ||
+      degree(b) - degree(a) ||
+      (a.file < b.file ? -1 : a.file > b.file ? 1 : 0),
+  );
   for (;;) {
-    const shown = new Set(left.slice(0, MAX_TYPES));
-    const leaves = new Map<ReadType | null, number>();
+    const shown = new Set<ReadType>();
+    const relatedTo = (type: ReadType, among: Iterable<ReadType>) =>
+      [...among].filter((other) => near.get(type)!.has(other));
+    while (shown.size < MAX_TYPES) {
+      const next = left.find(
+        (type) =>
+          !shown.has(type) &&
+          (relatedTo(type, shown).length ||
+            (shown.size < MAX_TYPES - 1 && relatedTo(type, left).length)),
+      );
+      if (!next) break;
+      const alone = !relatedTo(next, shown).length;
+      shown.add(next);
+      if (alone)
+        shown.add(
+          relatedTo(next, left).sort(
+            (a, b) => bareLast(a, b) || degree(b) - degree(a),
+          )[0]!,
+        );
+    }
+    // No long rows of types that hang off a single drawn one.
+    const leaves = new Map<ReadType, number>();
     const extra = new Set<ReadType>();
-    for (const type of shown) {
-      const drawn = [...near.get(type)!].filter((other) => shown.has(other));
-      if (drawn.length > 1) continue;
-      const hub = drawn[0] ?? null;
+    for (const type of left) {
+      if (!shown.has(type)) continue;
+      const [hub, ...others] = relatedTo(type, shown);
+      if (!hub || others.length) continue;
       const count = (leaves.get(hub) ?? 0) + 1;
       leaves.set(hub, count);
       if (count > MAX_LEAVES) extra.add(type);
     }
-    if (!extra.size) return [...shown];
+    if (!extra.size) {
+      const lone = left.filter(
+        (type) => !shown.has(type) && !relatedTo(type, shown).length,
+      );
+      return [
+        ...shown,
+        ...lone.slice(0, Math.min(MAX_LEAVES, MAX_TYPES - shown.size)),
+      ];
+    }
     // Those next in line take their places, and may be leaves too.
     left = left.filter((type) => !extra.has(type));
   }
@@ -486,19 +558,7 @@ function draw(
   model: string | null,
   byModel: ReadonlySet<ReadType>,
 ) {
-  // Most used first: by how many other types refer to it, then by how many it refers to, then in reading order.
-  const usedBy = new Map<ReadType, Set<ReadType>>();
-  const uses = new Map<ReadType, Set<ReadType>>();
-  for (const { from, to } of relations) {
-    usedBy.set(to, (usedBy.get(to) ?? new Set()).add(from));
-    uses.set(from, (uses.get(from) ?? new Set()).add(to));
-  }
-  const size = (map: typeof uses, type: ReadType) => map.get(type)?.size ?? 0;
-  const ranked = [...types].sort(
-    (a, b) =>
-      size(usedBy, b) - size(usedBy, a) || size(uses, b) - size(uses, a),
-  );
-  const shown = choose(ranked, relations);
+  const shown = choose(types, relations);
   const ids = new Map(shown.map((type, index) => [type, `c${index}`]));
   const names = types.map(({ name }) => name);
   const title = (type: ReadType) => {
@@ -622,8 +682,8 @@ export async function buildClassDiagram(params: {
     return {
       available: false,
       reason: read.skipped.length
-        ? `${plural(read.skipped.length, "type file")} found, but none could be read.`
-        : "No type, model or interface files were found.",
+        ? `${plural(read.skipped.length, "file")} that may declare types found, but none could be read.`
+        : "No files that may declare types were found.",
     };
   }
 
@@ -631,9 +691,12 @@ export async function buildClassDiagram(params: {
   const notes: Sentence[] = [];
   const parsed = new Map<string, TypeFile>();
   const failed: string[] = [];
-  const others = read.files.filter(
-    ({ path }) => !isTypeScriptOrJavaScript(path),
-  );
+  // Those that declare the most first, since not all may fit in the call.
+  const others = read.files
+    .filter(({ path }) => !isTypeScriptOrJavaScript(path))
+    .map((file) => ({ ...file, declares: declarations(file.text) }))
+    .filter(({ declares }) => declares > 0)
+    .sort((a, b) => b.declares - a.declares);
   for (const { path, text } of read.files) {
     if (!isTypeScriptOrJavaScript(path)) continue;
     try {
@@ -666,7 +729,7 @@ export async function buildClassDiagram(params: {
     const sent = new Map<string, string>();
     let chars = 0;
     for (const { path, text } of others) {
-      if (chars + text.length > MAX_PROMPT_CHARS) break;
+      if (chars + text.length > MAX_PROMPT_CHARS) continue;
       sent.set(path, text);
       chars += text.length;
     }
@@ -691,13 +754,13 @@ export async function buildClassDiagram(params: {
     }
     if (sent.size < others.length)
       notes.push([
-        `${plural(others.length - sent.size, "type file")} not sent, to keep the call small.`,
+        `${plural(others.length - sent.size, "file")} not sent, to keep the call small.`,
         `${plural(others.length - sent.size, "file")} not sent.`,
       ]);
   }
   if (read.skipped.length)
     notes.push([
-      `${plural(read.skipped.length, "more type file")} not read.`,
+      `${plural(read.skipped.length, "more file")} not read.`,
       `${plural(read.skipped.length, "more file")} not read.`,
     ]);
   if (read.treeTruncated)
@@ -710,7 +773,7 @@ export async function buildClassDiagram(params: {
     return {
       available: false,
       reason: [
-        `${plural(read.files.length, "possible type file")} read, but no class, interface or other type with fields was found.`,
+        `${plural(read.files.length, "file")} read, but no class, interface or other type with fields was found.`,
         ...notes.map(([full]) => full),
       ].join(" "),
     };
@@ -729,7 +792,7 @@ export async function buildClassDiagram(params: {
             `Parsed without AI, except ${plural(byModel.size, "type")} read by ${model}, not checked.`,
           ]
         : ["Parsed from the code without AI.", "Parsed without AI."];
-  const opening = `${plural(drawn.types, "type")} and ${plural(drawn.relations, "relation")} from ${plural(read.files.length, "type file")}.`;
+  const opening = `${plural(drawn.types, "type")} and ${plural(drawn.relations, "relation")} from ${plural(read.files.length, "file")} read.`;
   const typesLeft = types.length - drawn.types;
   const summary = fitSummary([
     [opening, opening],
@@ -741,7 +804,7 @@ export async function buildClassDiagram(params: {
     ...(typesLeft
       ? [
           [
-            `The types most referred to are drawn, with at most ${MAX_LEAVES} that relate only to the same type and ${MAX_LEAVES} without relations; ${plural(typesLeft, "more type")} and the relations with them are left out.`,
+            `The types most referred to are drawn with those that connect them, at most ${MAX_LEAVES} that relate only to the same type and ${MAX_LEAVES} without relations; ${plural(typesLeft, "more type")} and the relations with them are left out.`,
             `${plural(typesLeft, "less used type")} left out.`,
           ] satisfies Sentence,
         ]
@@ -768,12 +831,16 @@ export async function buildClassDiagram(params: {
 
 export const classDiagram: DiagramKindDefinition = {
   id: "class",
-  version: 1,
+  // 1 read only files named or placed like type files.
+  version: 2,
   // Only files in other languages reach a model, but the rate limit is checked before the files are read.
   usesModel: true,
-  build: async ({ readTargeted, github, apiKey, signal }) =>
+  build: async ({ map, readTargeted, github, apiKey, signal }) =>
     buildClassDiagram({
-      read: await readTargeted("types"),
+      read: await readTargeted(
+        "types",
+        map.graph?.nodes.flatMap(({ path }) => path ?? []),
+      ),
       pathTypes: github.pathTypes,
       readOtherTypes: readTypesWithModel({ apiKey, signal }),
     }),

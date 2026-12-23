@@ -16,6 +16,7 @@ import { validateMermaidSyntax } from "~/server/generate/mermaid";
 import type { TargetedFiles } from "~/server/generate/targeted-files";
 import {
   buildClassDiagram,
+  classDiagram,
   MAX_DRAWN_FIELDS,
   MAX_RELATIONS,
   MAX_TYPES,
@@ -508,7 +509,7 @@ describe("class diagram", () => {
         export interface Page { hidden: Hidden }`,
       [`${long}types/broken.ts`]: "export interface {{{",
       "models/order.py": "class Order: pass",
-      "models/huge.py": "#".repeat(150_001),
+      "models/huge.py": `class Huge: pass\n${"#".repeat(150_001)}`,
     };
     const { summary } = await ready(
       build(
@@ -652,6 +653,89 @@ describe("class diagram", () => {
     expect(alone.length).toBeLessThanOrEqual(MAX_LEAVES);
   });
 
+  /** Types in a circle, each used by the next, so that every one is referred to. */
+  const circle = (prefix: string, length: number) =>
+    Array.from(
+      { length },
+      (_, index) =>
+        `export interface ${prefix}${index} { next: ${prefix}${(index + 1) % length} }`,
+    ).join("\n");
+
+  it("draws a type that nothing refers to with the group it ties together", async () => {
+    const { names, arrows } = await draw({
+      "types/a.ts": circle("Used", 17),
+      "types/b.ts": `
+        export interface Budget { id: string }
+        export interface Credit { id: string }
+        export interface Visitor { id: string }
+        export interface State { budget: Budget; credit: Credit; visitor: Visitor }`,
+    });
+    expect(names).toHaveLength(MAX_TYPES);
+    expect(names).toContain("State");
+    for (const name of names)
+      expect(
+        arrows.some((arrow) => arrow.split(" ").includes(name)),
+        name,
+      ).toBe(true);
+  });
+
+  it("draws types without relations only when places are left", async () => {
+    const lone = "export interface Lone { a: string }";
+    const full = await draw({ "types/all.ts": `${lone}\n${circle("T", 25)}` });
+    expect(full.names).toHaveLength(MAX_TYPES);
+    expect(full.names).not.toContain("Lone");
+    const room = await draw({ "types/all.ts": `${lone}\n${circle("T", 5)}` });
+    expect(room.names.at(-1)).toBe("Lone");
+  });
+
+  it("draws types that have only a name last, unless they tie others together", async () => {
+    const errors = ["Denied", "Expired", "Missing", "Refused"];
+    const files = {
+      "types/errors.ts": [
+        "export class BaseError {}",
+        ...errors.map((name) => `export class ${name} extends BaseError {}`),
+      ].join("\n"),
+      "types/source.ts": `
+        export interface Local { path: string }
+        export interface Remote { url: string }
+        export type Source = Local | Remote;`,
+    };
+    const full = await draw({ ...files, "types/all.ts": circle("T", 17) });
+    expect(full.names).toHaveLength(MAX_TYPES);
+    expect(full.names).toEqual(
+      expect.arrayContaining(["Source", "Local", "Remote"]),
+    );
+    expect(full.names).not.toContain("BaseError");
+    const room = await draw({ ...files, "types/all.ts": circle("T", 3) });
+    expect(room.names.slice(-5).sort()).toEqual(["BaseError", ...errors]);
+  });
+
+  it("draws types that have no relations at all", async () => {
+    const { names, arrows } = await draw({
+      "types/all.ts":
+        "export class Empty {}\nexport interface A { a: string }\nexport interface B { b: string }",
+    });
+    expect(names).toEqual(["A", "B", "Empty"]);
+    expect(arrows).toEqual([]);
+  });
+
+  it("draws the same types whatever order the files come in", async () => {
+    const files = Array.from(
+      { length: 9 },
+      (_, index) =>
+        [
+          `types/f${index}.ts`,
+          `export interface Hub${index} { a: A${index}; b: B${index} }
+           export interface A${index} { id: string }
+           export interface B${index} { id: string }`,
+        ] as const,
+    );
+    const one = await draw(Object.fromEntries(files));
+    const other = await draw(Object.fromEntries([...files].reverse()));
+    expect(one.names).toHaveLength(MAX_TYPES);
+    expect(other.names).toEqual(one.names);
+  });
+
   it("sends only other languages to a model and keeps only what the cited file names", async () => {
     mocks.generateStructuredOutput.mockResolvedValue({
       output: {
@@ -732,10 +816,92 @@ describe("class diagram", () => {
     expect(result.part("Page").lines[0]).toBe("Parsed from web/types/page.ts.");
   });
 
+  const sent = async (files: Record<string, string>) => {
+    mocks.generateStructuredOutput.mockResolvedValue({
+      output: { types: [], relations: [] },
+    });
+    await build(files);
+    const prompt = mocks.generateStructuredOutput.mock.calls[0]?.[0] as
+      { userPrompt: string } | undefined;
+    return [...(prompt?.userPrompt ?? "").matchAll(/^=== (.+) ===$/gm)].map(
+      (match) => match[1],
+    );
+  };
+
+  it("sends the files that declare the most types first, and passes over one that does not fit", async () => {
+    expect(
+      await sent({
+        "app/models.py": "MODELS = ['a']\n\ndef type_of(value): ...",
+        "app/one.py": `class One:\n    pass\n${"#".repeat(60_000)}`,
+        "app/many.py": `class A: ...\nclass B: ...\nclass C: ...\n${"#".repeat(80_000)}`,
+        "app/two.py": `class D: ...\nclass E: ...\n${"#".repeat(80_000)}`,
+      }),
+    ).toEqual(["app/many.py", "app/one.py"]);
+  });
+
+  it("makes no model call when no other file declares a type", async () => {
+    expect(
+      await sent({
+        "app/models.py":
+          '"""The\nclass that holds them, a\ntype of list."""\ntype = 1\nMODELS = []',
+      }),
+    ).toEqual([]);
+    expect(mocks.generateStructuredOutput).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["py", "@dataclass\nclass User(Base):"],
+    ["py", "  class Meta:"],
+    ["go", "type User struct {"],
+    ["go", "type (\n\tUser struct {"],
+    ["rs", "pub(crate) struct User<T> {"],
+    ["rs", "pub trait Store: Send {"],
+    ["java", "public abstract class User extends Base {"],
+    ["java", "public record User(String name) {"],
+    ["java", "@Entity public class User\r\n{"],
+    ["kt", "data class User("],
+    ["kt", "sealed interface State"],
+    ["cs", "[Table] public partial class User : Base"],
+    ["swift", "public final class User {"],
+    ["swift", "indirect enum Tree {"],
+    ["rb", "class User < ApplicationRecord"],
+    ["php", "final readonly class User implements Entity"],
+    ["cpp", "template <typename T> class List {"],
+    ["c", "typedef struct {"],
+    ["scala", "case class User(name: String)"],
+    ["ex", "defmodule User do"],
+    ["graphql", "type User implements Node {"],
+    ["proto", "message User {"],
+  ])("knows a type declared in a .%s file: %s", async (extension, text) => {
+    const path = `app/file.${extension}`;
+    expect(await sent({ [path]: text })).toEqual([path]);
+  });
+
+  it("asks for the type files and the files the map cites", async () => {
+    const readTargeted = vi.fn(async () => ({
+      kind: "types" as const,
+      files: [],
+      skipped: [],
+      treeTruncated: false,
+    }));
+    const make = (graph: unknown) =>
+      classDiagram.build({
+        map: { graph },
+        github: { pathTypes: new Map() },
+        readTargeted,
+        signal: new AbortController().signal,
+      } as unknown as Parameters<typeof classDiagram.build>[0]);
+    await make({ nodes: [{ path: "app/service.py" }, { path: null }] });
+    expect(readTargeted).toHaveBeenLastCalledWith("types", ["app/service.py"]);
+    // A map made before maps kept their parts.
+    await make(null);
+    expect(readTargeted).toHaveBeenLastCalledWith("types", undefined);
+  });
+
   it("is not available without type files, or when none declares a type with fields", async () => {
     expect(await build({})).toEqual({
       available: false,
-      reason: "No type, model or interface files were found.",
+      reason: "No files that may declare types were found.",
     });
     const plain = await build(
       { "types/id.ts": "export type Id = string;" },
@@ -744,7 +910,7 @@ describe("class diagram", () => {
     expect(plain).toMatchObject({ available: false });
     expect(plain).toHaveProperty(
       "reason",
-      expect.stringContaining("1 more type file not read."),
+      expect.stringContaining("1 more file not read."),
     );
   });
 });
