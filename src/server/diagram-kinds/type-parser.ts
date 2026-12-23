@@ -46,6 +46,8 @@ export interface TypeFile {
   reexports: { name: string; as: string; from: string }[];
   /** Exported under another name: `export default User`, `export { User as Person }`. */
   aliases: Map<string, string>;
+  /** The names other files can import, besides re-exports. */
+  exports: Set<string>;
   /** Without an import or export its declarations are global, as in many `.d.ts` files. */
   isModule: boolean;
 }
@@ -70,11 +72,12 @@ export const isTypeScriptOrJavaScript = (path: string) =>
 
 /** Throws when the file cannot be parsed. */
 export function readTypes(file: string, text: string): TypeFile {
+  const isDeclarationFile = /\.d\.[cm]?ts$/i.test(file);
   const program = parse(text, {
     sourceType: "unambiguous",
     errorRecovery: true,
     plugins: [
-      ["typescript", { dts: /\.d\.[cm]?ts$/i.test(file) }],
+      ["typescript", { dts: isDeclarationFile }],
       "decorators-legacy",
       // In a .ts file `<T>` starts a type, not a tag.
       ...(/\.[cm]?ts$/i.test(file) ? [] : (["jsx"] as const)),
@@ -87,6 +90,7 @@ export function readTypes(file: string, text: string): TypeFile {
     imports: new Map(),
     reexports: [],
     aliases: new Map(),
+    exports: new Set(),
     isModule: false,
   };
   const written = (node: Node) =>
@@ -289,8 +293,12 @@ export function readTypes(file: string, text: string): TypeFile {
               ? "*"
               : nameOf(specifier.local);
           if (!name || !as) continue;
-          if (from) found.reexports.push({ name, as, from });
-          else if (name !== as) found.aliases.set(as, name);
+          if (from) {
+            found.reexports.push({ name, as, from });
+            continue;
+          }
+          if (!scope.length) found.exports.add(as);
+          if (name !== as) found.aliases.set(as, name);
         }
       }
       const isDefault = statement.type === "ExportDefaultDeclaration";
@@ -302,6 +310,10 @@ export function readTypes(file: string, text: string): TypeFile {
       if (isDefault) {
         const name = nameOf(declared.id) ?? nameOf(declared);
         if (name && name !== "default") found.aliases.set("default", name);
+        found.exports.add("default");
+      } else if (declared !== statement && !scope.length) {
+        const name = nameOf(declared.id);
+        if (name) found.exports.add(name.split(".")[0]!);
       }
       if (
         declared.type === "ClassDeclaration" ||
@@ -329,6 +341,20 @@ export function readTypes(file: string, text: string): TypeFile {
     }
   };
   visit(program.body, []);
+  // Without an export list or assignment, a declaration file exports all it declares.
+  const exportsAll =
+    isDeclarationFile &&
+    !program.body.some(
+      ({ type, declaration }) =>
+        type === "ExportAllDeclaration" ||
+        type === "TSExportAssignment" ||
+        (type === "ExportNamedDeclaration" && !declaration) ||
+        (type === "ExportDefaultDeclaration" &&
+          !(declaration as Node).type.endsWith("Declaration")),
+    );
+  if (exportsAll)
+    for (const { scope, name } of [...found.types, ...found.plain])
+      found.exports.add(scope[0] ?? name);
   return found;
 }
 

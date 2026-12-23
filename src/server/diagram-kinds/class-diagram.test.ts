@@ -283,6 +283,84 @@ describe("class diagram", () => {
     ]);
   });
 
+  it("does not reach what a module keeps to itself through a re-export", async () => {
+    const { arrows, summary } = await draw({
+      "types/a.ts": `
+        import type { Secret } from "./b";
+        interface User { a: string }
+        export interface Other { user: User }`,
+      "types/b.ts": `
+        interface Row { id: string }
+        interface Secret { id: string }
+        export interface User { b: string }
+        export { Row as Account, Secret };
+        export default interface Main { id: string }`,
+      "types/index.ts": `
+        export * from "./a";
+        export * from "./b";
+        export { default as Main } from "./b";`,
+      // Without an export list, a declaration file exports everything it declares.
+      "types/open.d.ts":
+        "interface Open { id: string } export interface Also { id: string }",
+      "types/closed.d.ts":
+        "interface Closed { id: string } export interface Too { id: string } export {};",
+      "types/page.ts": `
+        import type { User, Account, Main, Row } from ".";
+        import type { Open } from "./open";
+        import type { Closed } from "./closed";
+        export interface Page {
+          user: User; account: Account; main: Main; row: Row; open: Open; closed: Closed;
+        }`,
+    });
+    expect(arrows).toEqual([
+      "Other --> User (a.ts) user",
+      "Page --> User (b.ts) user",
+      "Page --> Row account",
+      "Page --> Main main",
+      "Page --> Open open",
+    ]);
+    expect(summary).toContain("2 references");
+  });
+
+  it("finds types of a global namespace that several files add to", async () => {
+    const { arrows } = await draw({
+      "types/user.d.ts":
+        "declare namespace App { interface User { id: string } namespace Deep { interface Leaf { id: string } } }",
+      "types/team.d.ts":
+        "declare namespace App { interface Team { user: User } }",
+      "types/module.d.ts": `
+        export {};
+        declare global { namespace App { namespace Deep { interface Twig { leaf: Leaf; user: User } } } }
+        declare namespace App { interface Local { team: Team } }`,
+    });
+    expect(arrows).toEqual([
+      "Team --> User user",
+      "Twig --> Leaf leaf",
+      "Twig --> User user",
+    ]);
+  });
+
+  it("finds a global interface that another file adds to, the nearest one first", async () => {
+    const { arrows, mermaid, evidence } = await draw({
+      "types/augment.d.ts":
+        "export {}; declare global { interface User { name: string } } export interface Near { user: User }",
+      "types/base.d.ts": "interface User { id: string }",
+      "types/page.ts": "export interface Page { user: User; mode: Mode }",
+      "apps/admin/types/env.d.ts":
+        "interface Env { admin: string } type Mode = { a: string };",
+      "apps/web/types/env.d.ts":
+        "interface Env { web: string } type Mode = { b: string };",
+      "apps/web/types/page.ts": "export interface Web { env: Env }",
+    });
+    expect(arrows).toEqual([
+      "Near --> global.User (augment.d.ts) user",
+      "Page --> User (base.d.ts) user",
+      "Web --> Env (env.d.ts) env",
+    ]);
+    const env = / --> (c\d+) : env$/m.exec(mermaid)![1]!;
+    expect(evidence[env]).toEqual(["apps/web/types/env.d.ts"]);
+  });
+
   it("keeps types of one name in different namespaces apart", async () => {
     const { names, arrows, part } = await draw({
       "types/a.ts": `

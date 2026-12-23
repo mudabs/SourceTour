@@ -185,6 +185,38 @@ function relate(
   );
   const own = (file: TypeFile, name: string) =>
     declarations.get(file)!.get(name);
+  // By the name each has everywhere: a script's declarations are global, a module's only in `declare global`.
+  const globals = new Map<string, ReadType[]>();
+  const globalName = ({ isModule }: TypeFile, name: string) =>
+    !isModule
+      ? name
+      : name.startsWith("global.")
+        ? name.slice("global.".length)
+        : null;
+  for (const [file, byName] of declarations)
+    for (const [name, type] of byName) {
+      const known = globalName(file, name);
+      if (known) globals.set(known, [...(globals.get(known) ?? []), type]);
+    }
+  /** Interfaces of one name add up to one type; the nearest file's stands for it, a script's before a module's. */
+  const global = (path: string, name: string): ReadType | undefined => {
+    const found = globals.get(name) ?? [];
+    if (found.length > 1 && !found.every(({ kind }) => kind === "interface"))
+      return undefined;
+    const here = path.split("/");
+    /** How many folders up from this file it takes to reach the type's. */
+    const distance = ({ file }: ReadType) => {
+      const there = file.split("/");
+      const split = here.findIndex((part, index) => part !== there[index]);
+      return split < 0 ? 0 : here.length - split;
+    };
+    return [...found].sort(
+      (a, b) =>
+        distance(a) - distance(b) ||
+        Number(files.get(a.file)!.isModule) -
+          Number(files.get(b.file)!.isModule),
+    )[0];
+  };
   /** The name of `A.B` once what `A` stands for is known; `*` is a whole module. */
   const member = (name: string, rest: string[]) =>
     name === "*" ? rest.join(".") || "*" : [name, ...rest].join(".");
@@ -201,17 +233,20 @@ function relate(
     if (!file || seen.has(`${path} ${name}`)) return "elsewhere";
     seen.add(`${path} ${name}`);
     const [head, ...rest] = name.split(".");
-    const local = member(file.aliases.get(head!) ?? head!, rest);
-    const declared = own(file, local);
-    if (declared) return declared;
-    const [localHead, ...localRest] = local.split(".");
-    const imported = file.imports.get(localHead!);
-    if (imported)
-      return exported(
-        locate(path, imported.from),
-        member(imported.name, localRest),
-        seen,
-      );
+    // What a module does not export is its own.
+    if (!file.isModule || file.exports.has(head!)) {
+      const local = member(file.aliases.get(head!) ?? head!, rest);
+      const declared = own(file, local);
+      if (declared) return declared;
+      const [localHead, ...localRest] = local.split(".");
+      const imported = file.imports.get(localHead!);
+      if (imported)
+        return exported(
+          locate(path, imported.from),
+          member(imported.name, localRest),
+          seen,
+        );
+    }
     // What a file names itself hides the same name from `export *`.
     const named = file.reexports.find(({ as }) => as !== "*" && as === head);
     if (named)
@@ -225,20 +260,19 @@ function relate(
   };
   const find = ({ file: path, scope }: ReadType, name: string) => {
     const file = files.get(path)!;
-    // The innermost block around the type that declares the name.
+    // The innermost block around the type that declares the name, there or in another file that adds to the block.
     for (let depth = scope.length; depth >= 0; depth -= 1) {
-      const declared = own(file, [...scope.slice(0, depth), name].join("."));
+      const inBlock = [...scope.slice(0, depth), name].join(".");
+      const known = depth ? globalName(file, inBlock) : null;
+      const declared =
+        own(file, inBlock) ?? (known ? global(path, known) : undefined);
       if (declared) return declared;
     }
     const [head, ...rest] = name.split(".");
     const imported = file.imports.get(head!);
     if (imported)
       return exported(locate(path, imported.from), member(imported.name, rest));
-    // A module's declarations are its own, except those in `declare global`.
-    const everywhere = [...files.values()].flatMap(
-      (other) => own(other, other.isModule ? `global.${name}` : name) ?? [],
-    );
-    return everywhere.length === 1 ? everywhere[0]! : "outside";
+    return global(path, name) ?? "outside";
   };
 
   const elsewhere = new Set<string>();
