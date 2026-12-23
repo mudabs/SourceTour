@@ -38,8 +38,14 @@ interface DiagramKindInput {
     paths: string[],
     referencePaths?: string[],
   ) => Promise<SourceContext>;
-  /** Reads the files of one kind the map's reader skips (`targeted-files.ts`), with the caller's token. */
-  readTargeted: (kind: TargetedKind) => Promise<TargetedFiles>;
+  /**
+   * Reads the files of one kind the map's reader skips (`targeted-files.ts`), with the caller's token, and then the
+   * `cited` source files the budget has room for.
+   */
+  readTargeted: (
+    kind: TargetedKind,
+    cited?: readonly string[],
+  ) => Promise<TargetedFiles>;
   /** The map's current story, for types that read it; null for the others. */
   story: DiagramStory | null;
   apiKey?: string;

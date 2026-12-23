@@ -24,9 +24,9 @@ import {
 } from "./type-parser";
 
 /**
- * Types and how they relate, from the type files the targeted reader found. TypeScript and JavaScript are
- * parsed without a model. Files in other languages go to a model in one call, and a type, field or relation is kept
- * only when the file it cites was sent and names it.
+ * Types and how they relate, from the type files the targeted reader found and the source files the map cites.
+ * TypeScript and JavaScript are parsed without a model. Files in other languages that declare a type go to a model in
+ * one call, and a type, field or relation is kept only when the file it cites was sent and names it.
  */
 
 /** More types than this stop being readable; the summary says how many were left out. */
@@ -42,13 +42,29 @@ export const MAX_DRAWN_FIELDS = 6;
 const MAX_DRAWN_METHODS = 3;
 const MAX_NAME = 48;
 const MAX_MEMBER = 36;
-/** Characters of type files sent in one call; files past it are left out and counted. */
+/** Characters of files sent in one call; files that do not fit are left out and counted. */
 const MAX_PROMPT_CHARS = 150_000;
 /** The page keeps this many lines per type and characters of summary (`handler.ts`). */
 const MAX_PANEL_LINES = 80;
 const MAX_SUMMARY = 600;
 /** Listed in the panel each way, so that they leave room for the type's fields. */
 const MAX_PANEL_RELATIONS = 15;
+/**
+ * A line that declares a type in a language that is not parsed here, such as `class User(Base):`, `pub struct User {`
+ * or `type User struct`. What follows the name keeps out most prose, such as "class that holds". It only decides which
+ * files are worth sending, and in what order.
+ */
+const DECLARES_TYPE = new RegExp(
+  [
+    String.raw`^[ \t]*\(?(?:@\S+[ \t]+|\[[^\]\n]*\][ \t]*|template[ \t]*<[^>\n]*>[ \t]*)*`,
+    String.raw`(?:(?:export|public|private|protected|internal|fileprivate|abstract|final|sealed|non-sealed|static|partial|readonly|open|data|value|inner|case|annotation|indirect|unsafe|ref|enum|record|pub(?:\([^)\n]*\))?)[ \t]+)*`,
+    String.raw`(?:(?:class|struct|interface|@interface|enum|union|trait|protocol|record|object|actor|type|message|input|defmodule|defrecord|deftype|defprotocol)[ \t]+[\p{L}_][\p{L}\p{N}_.$]*[ \t]*`,
+    String.raw`(?:[<({\[:;=@,]|\r?$|(?:extends|implements|with|permits|where|final|struct|interface|derives|do)\b)`,
+    String.raw`|typedef[ \t]+(?:struct|enum|union)\b|type[ \t]*\()`,
+  ].join(""),
+  "gmu",
+);
+const declarations = (text: string) => text.match(DECLARES_TYPE)?.length ?? 0;
 const DECLARATION_FILES = ["", "/index"].flatMap((name) =>
   [".d.ts", ".d.mts", ".d.cts"].map((ending) => `${name}${ending}`),
 );
@@ -622,8 +638,8 @@ export async function buildClassDiagram(params: {
     return {
       available: false,
       reason: read.skipped.length
-        ? `${plural(read.skipped.length, "type file")} found, but none could be read.`
-        : "No type, model or interface files were found.",
+        ? `${plural(read.skipped.length, "file")} that may declare types found, but none could be read.`
+        : "No files that may declare types were found.",
     };
   }
 
@@ -631,9 +647,12 @@ export async function buildClassDiagram(params: {
   const notes: Sentence[] = [];
   const parsed = new Map<string, TypeFile>();
   const failed: string[] = [];
-  const others = read.files.filter(
-    ({ path }) => !isTypeScriptOrJavaScript(path),
-  );
+  // Those that declare the most first, since not all may fit in the call.
+  const others = read.files
+    .filter(({ path }) => !isTypeScriptOrJavaScript(path))
+    .map((file) => ({ ...file, declares: declarations(file.text) }))
+    .filter(({ declares }) => declares > 0)
+    .sort((a, b) => b.declares - a.declares);
   for (const { path, text } of read.files) {
     if (!isTypeScriptOrJavaScript(path)) continue;
     try {
@@ -666,7 +685,7 @@ export async function buildClassDiagram(params: {
     const sent = new Map<string, string>();
     let chars = 0;
     for (const { path, text } of others) {
-      if (chars + text.length > MAX_PROMPT_CHARS) break;
+      if (chars + text.length > MAX_PROMPT_CHARS) continue;
       sent.set(path, text);
       chars += text.length;
     }
@@ -691,13 +710,13 @@ export async function buildClassDiagram(params: {
     }
     if (sent.size < others.length)
       notes.push([
-        `${plural(others.length - sent.size, "type file")} not sent, to keep the call small.`,
+        `${plural(others.length - sent.size, "file")} not sent, to keep the call small.`,
         `${plural(others.length - sent.size, "file")} not sent.`,
       ]);
   }
   if (read.skipped.length)
     notes.push([
-      `${plural(read.skipped.length, "more type file")} not read.`,
+      `${plural(read.skipped.length, "more file")} not read.`,
       `${plural(read.skipped.length, "more file")} not read.`,
     ]);
   if (read.treeTruncated)
@@ -710,7 +729,7 @@ export async function buildClassDiagram(params: {
     return {
       available: false,
       reason: [
-        `${plural(read.files.length, "possible type file")} read, but no class, interface or other type with fields was found.`,
+        `${plural(read.files.length, "file")} read, but no class, interface or other type with fields was found.`,
         ...notes.map(([full]) => full),
       ].join(" "),
     };
@@ -729,7 +748,7 @@ export async function buildClassDiagram(params: {
             `Parsed without AI, except ${plural(byModel.size, "type")} read by ${model}, not checked.`,
           ]
         : ["Parsed from the code without AI.", "Parsed without AI."];
-  const opening = `${plural(drawn.types, "type")} and ${plural(drawn.relations, "relation")} from ${plural(read.files.length, "type file")}.`;
+  const opening = `${plural(drawn.types, "type")} and ${plural(drawn.relations, "relation")} from ${plural(read.files.length, "file")} read.`;
   const typesLeft = types.length - drawn.types;
   const summary = fitSummary([
     [opening, opening],
@@ -768,12 +787,16 @@ export async function buildClassDiagram(params: {
 
 export const classDiagram: DiagramKindDefinition = {
   id: "class",
-  version: 1,
+  // 1 read only files named or placed like type files.
+  version: 2,
   // Only files in other languages reach a model, but the rate limit is checked before the files are read.
   usesModel: true,
-  build: async ({ readTargeted, github, apiKey, signal }) =>
+  build: async ({ map, readTargeted, github, apiKey, signal }) =>
     buildClassDiagram({
-      read: await readTargeted("types"),
+      read: await readTargeted(
+        "types",
+        map.graph?.nodes.flatMap(({ path }) => path ?? []),
+      ),
       pathTypes: github.pathTypes,
       readOtherTypes: readTypesWithModel({ apiKey, signal }),
     }),

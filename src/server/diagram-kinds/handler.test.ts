@@ -399,6 +399,35 @@ describe("diagram kind requests", () => {
     });
   });
 
+  it("has the class diagram read the files the map cites", async () => {
+    mocks.consumeGenerationRateLimit.mockResolvedValue({ allowed: true });
+    mocks.objects.set(PUBLIC_MAP, {
+      ...(mocks.objects.get(PUBLIC_MAP) as object),
+      graph: {
+        groups: [],
+        nodes: [{ path: "src/a.ts" }, { path: null }],
+        edges: [],
+      },
+    });
+    mocks.readTargetedFiles.mockResolvedValue({
+      kind: "types",
+      files: [{ path: "src/a.ts", text: "export class A { b = 1 }" }],
+      skipped: [],
+      treeTruncated: false,
+    });
+    const made = await call(
+      { kind: "class", action: "generate" },
+      DIAGRAM_KINDS,
+    );
+    expect(mocks.readTargetedFiles).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: "types", cited: ["src/a.ts"] }),
+    );
+    expect(made.data).toMatchObject({
+      status: "ready",
+      record: { kind: "class", model: null },
+    });
+  });
+
   it("stores a kind's parts, cut to size", async () => {
     build = {
       available: true,

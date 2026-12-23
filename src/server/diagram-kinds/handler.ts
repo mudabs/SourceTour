@@ -234,12 +234,13 @@ export async function handleDiagramKindRequest(
           githubPat: credentials.githubPat,
           signal: request.signal,
         }),
-      readTargeted: (kind) =>
+      readTargeted: (kind, cited) =>
         readTargetedFiles({
           username,
           repo,
           githubData: github,
           kind,
+          cited,
           githubPat: credentials.githubPat,
           signal: request.signal,
         }),

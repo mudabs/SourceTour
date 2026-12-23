@@ -143,6 +143,82 @@ describe("targeted file selectors", () => {
     ]);
   });
 
+  it("finds files named like models after those in type folders, not generated ones", () => {
+    expect(
+      selected("types", [
+        "app/models.py",
+        "app/user.entity.ts",
+        "app/order-schema.ts",
+        "app/remodel.py",
+        "app/models_test.go",
+        "app/domain/order.py",
+        "app/types/user_pb2.py",
+        "app/types/api.generated.ts",
+        "generated/models.py",
+      ]),
+    ).toEqual([
+      "app/domain/order.py",
+      "app/models.py",
+      "app/order-schema.ts",
+      "app/user.entity.ts",
+    ]);
+  });
+
+  it("adds the files the map cites after the matches, smallest first, whatever the map's order", () => {
+    const sha = "a".repeat(40);
+    const tree = new Map([
+      ["app/types.py", { sha, size: 900 }],
+      ["app/service.py", { sha, size: 300 }],
+      ["app/web/jobs.py", { sha, size: 200 }],
+      ["app/web/app.py", { sha, size: 200 }],
+      ["app/uncited.py", { sha, size: 100 }],
+      ["app/client_secret.py", { sha, size: 100 }],
+      ["tests/test_app.py", { sha, size: 100 }],
+      ["app/user_pb2.py", { sha, size: 100 }],
+      ["app/README.md", { sha, size: 100 }],
+      ["package.json", { sha, size: 100 }],
+    ]);
+    const cited = [
+      ...[...tree.keys()].filter((path) => path !== "app/uncited.py"),
+      "app/service.py",
+      // A folder, and a file that is gone.
+      "app/web",
+      "app/gone.py",
+    ];
+    const expected = [
+      "app/types.py",
+      "app/web/app.py",
+      "app/web/jobs.py",
+      "app/service.py",
+    ];
+    for (const order of [cited, [...cited].reverse()])
+      expect(selectTargetedFiles("types", tree, order)).toEqual({
+        selected: expected,
+        skipped: [],
+      });
+    expect(selectTargetedFiles("types", tree).selected).toEqual([
+      "app/types.py",
+    ]);
+  });
+
+  it("holds the budget with cited files and reports those left out", () => {
+    const { files } = TARGETED_BUDGETS.types;
+    const cited = Array.from(
+      { length: files + 5 },
+      (_, i) => `app/part${String(i).padStart(2, "0")}.py`,
+    );
+    const result = selectTargetedFiles(
+      "types",
+      blobs(["app/types.py", ...cited]),
+      cited,
+    );
+    expect(result.selected).toHaveLength(files);
+    expect(result.selected[0]).toBe("app/types.py");
+    expect(result.skipped).toHaveLength(6);
+    const large = selectTargetedFiles("types", blobs(cited, 100_000), cited);
+    expect(large.selected).toHaveLength(3);
+  });
+
   it("finds state machines, reducers, stores and enums, not storage modules", () => {
     expect(
       selected("state", [
@@ -248,6 +324,26 @@ describe("targeted file selectors", () => {
 describe("targeted file reader", () => {
   const compose = "services:\n  web:\n    build: .\n";
   const dockerfile = "FROM node:22\n";
+
+  it("reads the files the map cites, and no others", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("class A: pass\n")),
+    );
+    const result = await readTargetedFiles({
+      username: "acme",
+      repo: "shop",
+      githubData: repo({
+        "app/service.py": "class A: pass\n",
+        "app/other.py": "class A: pass\n",
+      }),
+      kind: "types",
+      cited: ["app/service.py"],
+    });
+    expect(result.files).toEqual([
+      { path: "app/service.py", text: "class A: pass\n" },
+    ]);
+  });
 
   it("reads public files from the CDN without credentials or redirects", async () => {
     const fetchMock = vi.fn(

@@ -1,12 +1,17 @@
 import { getGitHubApiHeaders } from "../github-auth";
 import type { GithubData, SourceBlob } from "./github";
-import { isSensitivePath, isSourceFile } from "./repository-context";
+import {
+  isArchitectureSource,
+  isSensitivePath,
+  isSourceFile,
+} from "./repository-context";
 import { readBlob, readPublicSource } from "./source-context";
 
 /**
  * Files some diagrams need and the architecture map's reader skips or ranks low: schemas and migrations, deployment
  * config, type declarations and state code. Chosen by path from the tree, never by reading widely; the class and
- * state selectors only name candidates, which their diagrams still have to parse.
+ * state selectors only name candidates, which their diagrams still have to parse. A diagram may add files the map
+ * cites, which are read with what the budget has left.
  */
 export type TargetedKind = "schema" | "deployment" | "types" | "state";
 
@@ -58,6 +63,10 @@ const MACHINE =
   /(?:^|[._-])(?:[Mm]achine|[Ss]tatechart|[Ff]sm)s?\.[^.]+$|[a-z0-9](?:Machine|Statechart|Fsm)s?\.[^.]+$/;
 const REDUCER =
   /(?:^|[._-])(?:[Rr]educer|[Ss]lice)s?\.[^.]+$|[a-z0-9](?:Reducer|Slice)s?\.[^.]+$/;
+/** Source files, without the tests, samples and generated code the map's reader leaves out. */
+const mayDeclareTypes = (path: string) =>
+  isSourceFile(path) && isArchitectureSource(path);
+
 const compare = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 const fileName = (path: string) => path.slice(path.lastIndexOf("/") + 1);
 
@@ -100,12 +109,19 @@ const SCORES: Record<TargetedKind, (path: string) => number> = {
     return 0;
   },
   types: (path) => {
-    if (!isSourceFile(path)) return 0;
+    if (!mayDeclareTypes(path)) return 0;
     const file = fileName(path);
     if (/^types?\.[^/]+$|\.types?\.[^/]+$|\.d\.ts$/i.test(file)) return 80;
     if (/(?:^|\/)types?\/[^/]+$/i.test(path)) return 80;
     if (/(?:^|\/)(?:models?|entities|domain)\/[^/]+$/i.test(path)) return 60;
     if (/(?:^|\/)(?:interfaces|schemas?)\/[^/]+$/i.test(path)) return 50;
+    // `models.py`, `user.entity.ts`, `order-schema.ts`, in any folder.
+    if (
+      /(?:^|[._-])(?:models?|schemas?|entit(?:y|ies)|interfaces?|dtos?|enums?|domain)\.[^.]+$/i.test(
+        file,
+      )
+    )
+      return 40;
     return 0;
   },
   state: (path) => {
@@ -123,13 +139,17 @@ const SCORES: Record<TargetedKind, (path: string) => number> = {
 
 /**
  * Picks the files to read for a kind, best first, within its budgets, from the tree's regular files (`sourceBlobs`)
- * and their recorded sizes, before anything is fetched. Secrets are never picked. Same tree, same list.
+ * and their recorded sizes, before anything is fetched. Secrets are never picked. `cited` are source files the map
+ * names: they come after every match, the smallest first so that more of them fit, whatever order the map has them
+ * in. Same tree and same cited files, same list.
  */
 export function selectTargetedFiles(
   kind: TargetedKind,
   blobs: ReadonlyMap<string, SourceBlob>,
+  cited: readonly string[] = [],
 ): { selected: string[]; skipped: { path: string; reason: SkipReason }[] } {
   const score = SCORES[kind];
+  const named = new Set(cited.filter(mayDeclareTypes));
   const ranked = [...blobs.keys()]
     .filter(
       (path) =>
@@ -141,13 +161,14 @@ export function selectTargetedFiles(
       migration: MIGRATION.test(path),
       depth: path.split("/").length,
     }))
-    .filter(({ score }) => score > 0)
+    .filter(({ path, score }) => score > 0 || named.has(path))
     // Score, then migrations as one group: the newest first whatever their depth, since they describe the schema
     // as it is now; other files shallowest first, then by name. Code-unit order, so the list does not depend on
     // the runtime's locale or on the order the tree lists files in.
     .sort(
       (a, b) =>
         b.score - a.score ||
+        (a.score ? 0 : blobs.get(a.path)!.size - blobs.get(b.path)!.size) ||
         Number(b.migration) - Number(a.migration) ||
         (a.migration
           ? compare(b.path, a.path)
@@ -182,6 +203,8 @@ export async function readTargetedFiles(params: {
   repo: string;
   githubData: GithubData;
   kind: TargetedKind;
+  /** Source files the map names, to read as well when the budget allows. */
+  cited?: readonly string[];
   githubPat?: string;
   signal?: AbortSignal;
 }): Promise<TargetedFiles> {
@@ -192,7 +215,11 @@ export async function readTargetedFiles(params: {
       "A GitHub token is required to analyze a private repository.",
     );
   const blobs = githubData.sourceBlobs ?? new Map<string, SourceBlob>();
-  const { selected, skipped } = selectTargetedFiles(params.kind, blobs);
+  const { selected, skipped } = selectTargetedFiles(
+    params.kind,
+    blobs,
+    params.cited,
+  );
   const deadline = AbortSignal.timeout(READ_DEADLINE_MS);
   const signal = params.signal
     ? AbortSignal.any([params.signal, deadline])
