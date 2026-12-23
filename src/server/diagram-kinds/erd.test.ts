@@ -172,14 +172,42 @@ describe("entity-relationship diagram", () => {
       }),
     );
     await expectSafe(result.mermaid);
-    expect(result.mermaid).toContain("    int PK_ PK");
-    expect(result.mermaid).toContain("    weird_type__ fk_");
-    expect(result.mermaid).toContain("    text _1st__drop");
+    expect(result.mermaid).toContain("    int PK_\u2060 PK");
+    expect(result.mermaid).toContain("    weird_type__\u2060 fk_\u2060");
+    expect(result.mermaid).toContain("    text \u2060_1st__drop");
     expect(
       result.mermaid
         .split("\n")
         .filter((line) => /^ {2}e\d+ \S+--\S+ e\d+ : /.test(line)),
     ).toEqual(['  e0 |o--o{ e1 : "id"']);
+  });
+
+  it("keeps underscores that Mermaid would read as italics or bold", async () => {
+    const result = await ready(
+      buildErd({
+        read: read({
+          "schema.sql": [
+            "CREATE TABLE __meta__ (_id_ _kind_ PRIMARY KEY, created_at int);",
+            "CREATE TABLE note (_meta_ int REFERENCES __meta__);",
+          ].join("\n"),
+        }),
+      }),
+    );
+    expect(result.mermaid).toBe(
+      [
+        "erDiagram",
+        '  e0["\u2060__meta__\u2060"] {',
+        "    \u2060_kind_\u2060 \u2060_id_\u2060 PK",
+        "    int created_at",
+        "  }",
+        '  e1["note"] {',
+        "    int \u2060_meta_\u2060 FK",
+        "  }",
+        '  e0 |o--o{ e1 : "\u2060_meta_\u2060"',
+      ].join("\n"),
+    );
+    expect(JSON.stringify(result.parts)).not.toContain("\u2060");
+    await expectSafe(result.mermaid);
   });
 
   it("caps tables and drawn fields, and lists every field in the panel", async () => {

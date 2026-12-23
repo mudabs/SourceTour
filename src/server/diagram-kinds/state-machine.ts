@@ -11,7 +11,7 @@ import type { TargetedFiles } from "~/server/generate/targeted-files";
 import { plural } from "./c4-container";
 import { namesWord } from "./erd-model";
 import type { DiagramKindBuild, DiagramKindDefinition } from "./kinds";
-import { plainLabel } from "./mermaid-text";
+import { keepUnderscores, plainLabel } from "./mermaid-text";
 import {
   mentionsMachine,
   readMachines,
@@ -182,7 +182,9 @@ function draw(machines: Machine[], model: string | null) {
   const block = (state: MachineState, indent: string): string[] => {
     const id = ids.get(state)!;
     const name = shorten(state.name, MAX_NAME) || "(no name)";
-    const label = state.kind === "history" ? `${name} (history)` : name;
+    const label = keepUnderscores(
+      state.kind === "history" ? `${name} (history)` : name,
+    );
     const children = state.children.filter((child) => ids.has(child));
     if (!children.length) return [`${indent}state "${label}" as ${id}`];
     const inner = `${indent}  `;
@@ -213,7 +215,7 @@ function draw(machines: Machine[], model: string | null) {
   for (const { from, to, label, file } of drawnMachines.flatMap(
     ({ transitions }) => transitions,
   )) {
-    const text = transitionLabel(label);
+    const text = keepUnderscores(transitionLabel(label));
     const line = `  ${ids.get(from)} --> ${ids.get(to)}${text ? ` : ${text}` : ""}`;
     if (seen.has(line)) continue;
     if (!ids.has(from) || !ids.has(to) || count === MAX_TRANSITIONS) {

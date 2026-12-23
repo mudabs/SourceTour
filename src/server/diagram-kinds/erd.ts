@@ -7,7 +7,7 @@ import {
 import type { DiagramKindPart } from "~/features/diagram/kinds";
 import { readOrmFiles } from "./erd-model";
 import type { DiagramKindBuild, DiagramKindDefinition } from "./kinds";
-import { plainLabel } from "./mermaid-text";
+import { keepUnderscores, plainLabel } from "./mermaid-text";
 import { readPrismaFiles } from "./prisma-schema";
 import {
   displayName,
@@ -106,7 +106,7 @@ function drawSchema(schema: ResolvedSchema, model: string | null) {
           Number(keyOf(b.name).length > 0) - Number(keyOf(a.name).length > 0),
       )
       .slice(0, MAX_DRAWN_FIELDS);
-    const label = plainLabel(displayName(entity));
+    const label = keepUnderscores(plainLabel(displayName(entity)));
     if (drawn.length === 0) {
       lines.push(`  ${id}["${label}"]`);
     } else {
@@ -114,7 +114,7 @@ function drawSchema(schema: ResolvedSchema, model: string | null) {
       for (const field of drawn) {
         const marks = keyOf(field.name);
         lines.push(
-          `    ${erToken(field.type || "field")} ${erToken(field.name)}${marks.length ? ` ${marks.join(", ")}` : ""}`,
+          `    ${keepUnderscores(`${erToken(field.type || "field")} ${erToken(field.name)}`)}${marks.length ? ` ${marks.join(", ")}` : ""}`,
         );
       }
       lines.push("  }");
@@ -133,7 +133,7 @@ function drawSchema(schema: ResolvedSchema, model: string | null) {
     if (!parent || !child) continue;
     const id = `r${relations++}`;
     lines.push(
-      `  ${parent} ${LEFT[relation.parentEnd]}--${RIGHT[relation.childEnd]} ${child} : "${plainLabel(relation.label)}"`,
+      `  ${parent} ${LEFT[relation.parentEnd]}--${RIGHT[relation.childEnd]} ${child} : "${keepUnderscores(plainLabel(relation.label))}"`,
     );
     evidence[id] = [relation.file];
   }
