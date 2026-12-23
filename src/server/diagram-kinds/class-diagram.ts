@@ -13,7 +13,7 @@ import type { TargetedFiles } from "~/server/generate/targeted-files";
 import { plural } from "./c4-container";
 import { namesWord } from "./erd-model";
 import type { DiagramKindBuild, DiagramKindDefinition } from "./kinds";
-import { plainLabel } from "./mermaid-text";
+import { keepUnderscores, plainLabel } from "./mermaid-text";
 import {
   isTypeScriptOrJavaScript,
   qualifiedName,
@@ -380,15 +380,6 @@ function checkListed(
 
 const cut = (text: string, max: number) =>
   text.length > max ? `${text.slice(0, max - 1).trim()}…` : text;
-
-/**
- * Mermaid reads `_id_` as italics and `__init__` as bold, and drops the underscores. Inside a word it does not, so
- * an invisible word joiner makes each run of them part of one.
- */
-const keepUnderscores = (text: string) =>
-  text
-    .replace(/(?<![\p{L}\p{N}_])_/gu, "\u2060_")
-    .replace(/_(?![\p{L}\p{N}_])/gu, "_\u2060");
 
 /**
  * One line inside a class box. It is not quoted there: a brace ends the box, a parenthesis turns a field into a
