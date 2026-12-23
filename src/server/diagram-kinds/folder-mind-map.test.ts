@@ -65,6 +65,26 @@ describe("folder mind map", () => {
     });
   });
 
+  it("keeps underscores that Mermaid would read as italics or bold", async () => {
+    const mermaid = mermaidOf(
+      buildFolderMindMap({
+        repository: "acme/_demo_",
+        pathTypes: tree(["__tests__/a.ts", "_app_/b.ts", "my_lib/c.ts"]),
+      }),
+    );
+    expect(mermaid).toBe(
+      [
+        "mindmap",
+        "  root((acme/\u2060_demo_\u2060 - 0 files))",
+        "    f0[\u2060__tests__\u2060 - 1 file]",
+        "    f1[\u2060_app_\u2060 - 1 file]",
+        "    f2[my_lib - 1 file]",
+      ].join("\n"),
+    );
+    expect(await validateMermaidSyntax(mermaid)).toEqual({ valid: true });
+    expect(sanitizeMermaidSourceForRender(mermaid)).toBe(mermaid);
+  });
+
   it("skips build output and finds folders the tree only implies", () => {
     const mermaid = mermaidOf(
       buildFolderMindMap({

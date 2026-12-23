@@ -2,6 +2,7 @@ import "server-only";
 
 import type { RepositoryPathType } from "~/server/generate/github";
 import type { DiagramKindBuild, DiagramKindDefinition } from "./kinds";
+import { keepUnderscores } from "./mermaid-text";
 
 /** Folders deeper than this are folded into their parent. */
 const MAX_DEPTH = 3;
@@ -24,7 +25,7 @@ interface Folder {
 
 /** Mind map labels keep letters, digits and a few separators; anything else could be Mermaid syntax. */
 function label(text: string): string {
-  return text.replace(/[^\p{L}\p{N} ._\-@+,/]/gu, "_");
+  return keepUnderscores(text.replace(/[^\p{L}\p{N} ._\-@+,/]/gu, "_"));
 }
 
 function plural(count: number, word: string): string {
@@ -138,7 +139,7 @@ export function buildFolderMindMap(params: {
 
 export const folderMindMap: DiagramKindDefinition = {
   id: "folders",
-  version: 1,
+  version: 2,
   usesModel: false,
   build: async ({ repository, github }) =>
     buildFolderMindMap({

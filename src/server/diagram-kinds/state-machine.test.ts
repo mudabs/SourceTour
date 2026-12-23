@@ -252,6 +252,24 @@ describe("state machine diagram", () => {
     expect(result.mermaid).toMatch(/s2 --> s3\n/);
   });
 
+  it("keeps underscores that Mermaid would read as italics or bold", async () => {
+    const result = await ready(
+      build({
+        "src/a.machine.ts": `
+          import { createMachine } from "xstate";
+          export const m = createMachine({
+            id: "m",
+            initial: "__init__",
+            states: { __init__: { on: { _go_: "not_ready" } }, not_ready: {} },
+          });`,
+      }),
+    );
+    expect(result.mermaid).toContain('state "\u2060__init__\u2060" as ');
+    expect(result.mermaid).toContain(" : \u2060_go_\u2060");
+    expect(result.mermaid).toContain('state "not_ready" as ');
+    expect(JSON.stringify(result.parts)).not.toContain("\u2060");
+  });
+
   it("draws the three largest machines, then leaves out states and transitions, past the limits", async () => {
     const machine = (name: string, states: number) =>
       `createMachine({ id: "${name}", states: { ${Array.from({ length: states }, (_, i) => `n${i}: { on: { GO: "n${(i + 1) % states}", BACK: "n0", UP: "n1" } }`).join(", ")} } });`;
