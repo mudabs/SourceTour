@@ -434,27 +434,83 @@ function relationLabel({ fields }: Relation): string {
   );
 }
 
-/** The first types up to the cap, without long rows of types that hang off a single drawn one. */
-function choose(ranked: ReadType[], relations: Relation[]): ReadType[] {
-  const near = new Map(ranked.map((type) => [type, new Set<ReadType>()]));
+/**
+ * The types drawn, up to the cap: the most used first, by how many other types refer to them. One that relates to none
+ * drawn so far brings the best connected type it relates to, so that a type that ties a group together is drawn with
+ * it however rarely it is referred to. Types without a relation only fill places left over. The order the files come
+ * in does not matter.
+ */
+function choose(types: ReadType[], relations: Relation[]): ReadType[] {
+  const near = new Map(types.map((type) => [type, new Set<ReadType>()]));
+  const usedBy = new Map(types.map((type) => [type, new Set<ReadType>()]));
   for (const { from, to } of relations) {
     near.get(from)?.add(to);
     near.get(to)?.add(from);
+    usedBy.get(to)?.add(from);
   }
-  let left = ranked;
+  const degree = (type: ReadType) => near.get(type)!.size;
+  const isEmpty = ({ fields, methods }: ReadType) =>
+    !fields.length && !methods.length;
+  // Only a name, such as an error class, and a parent that ties together nothing else: these come last.
+  const bare = new Set(
+    types.filter(
+      (type) =>
+        isEmpty(type) &&
+        [...near.get(type)!].filter(
+          (other) => !isEmpty(other) || degree(other) > 1,
+        ).length < 2,
+    ),
+  );
+  const bareLast = (a: ReadType, b: ReadType) =>
+    Number(bare.has(a)) - Number(bare.has(b));
+  let left = [...types].sort(
+    (a, b) =>
+      bareLast(a, b) ||
+      usedBy.get(b)!.size - usedBy.get(a)!.size ||
+      degree(b) - degree(a) ||
+      (a.file < b.file ? -1 : a.file > b.file ? 1 : 0),
+  );
   for (;;) {
-    const shown = new Set(left.slice(0, MAX_TYPES));
-    const leaves = new Map<ReadType | null, number>();
+    const shown = new Set<ReadType>();
+    const relatedTo = (type: ReadType, among: Iterable<ReadType>) =>
+      [...among].filter((other) => near.get(type)!.has(other));
+    while (shown.size < MAX_TYPES) {
+      const next = left.find(
+        (type) =>
+          !shown.has(type) &&
+          (relatedTo(type, shown).length ||
+            (shown.size < MAX_TYPES - 1 && relatedTo(type, left).length)),
+      );
+      if (!next) break;
+      const alone = !relatedTo(next, shown).length;
+      shown.add(next);
+      if (alone)
+        shown.add(
+          relatedTo(next, left).sort(
+            (a, b) => bareLast(a, b) || degree(b) - degree(a),
+          )[0]!,
+        );
+    }
+    // No long rows of types that hang off a single drawn one.
+    const leaves = new Map<ReadType, number>();
     const extra = new Set<ReadType>();
-    for (const type of shown) {
-      const drawn = [...near.get(type)!].filter((other) => shown.has(other));
-      if (drawn.length > 1) continue;
-      const hub = drawn[0] ?? null;
+    for (const type of left) {
+      if (!shown.has(type)) continue;
+      const [hub, ...others] = relatedTo(type, shown);
+      if (!hub || others.length) continue;
       const count = (leaves.get(hub) ?? 0) + 1;
       leaves.set(hub, count);
       if (count > MAX_LEAVES) extra.add(type);
     }
-    if (!extra.size) return [...shown];
+    if (!extra.size) {
+      const lone = left.filter(
+        (type) => !shown.has(type) && !relatedTo(type, shown).length,
+      );
+      return [
+        ...shown,
+        ...lone.slice(0, Math.min(MAX_LEAVES, MAX_TYPES - shown.size)),
+      ];
+    }
     // Those next in line take their places, and may be leaves too.
     left = left.filter((type) => !extra.has(type));
   }
@@ -502,19 +558,7 @@ function draw(
   model: string | null,
   byModel: ReadonlySet<ReadType>,
 ) {
-  // Most used first: by how many other types refer to it, then by how many it refers to, then in reading order.
-  const usedBy = new Map<ReadType, Set<ReadType>>();
-  const uses = new Map<ReadType, Set<ReadType>>();
-  for (const { from, to } of relations) {
-    usedBy.set(to, (usedBy.get(to) ?? new Set()).add(from));
-    uses.set(from, (uses.get(from) ?? new Set()).add(to));
-  }
-  const size = (map: typeof uses, type: ReadType) => map.get(type)?.size ?? 0;
-  const ranked = [...types].sort(
-    (a, b) =>
-      size(usedBy, b) - size(usedBy, a) || size(uses, b) - size(uses, a),
-  );
-  const shown = choose(ranked, relations);
+  const shown = choose(types, relations);
   const ids = new Map(shown.map((type, index) => [type, `c${index}`]));
   const names = types.map(({ name }) => name);
   const title = (type: ReadType) => {
@@ -760,7 +804,7 @@ export async function buildClassDiagram(params: {
     ...(typesLeft
       ? [
           [
-            `The types most referred to are drawn, with at most ${MAX_LEAVES} that relate only to the same type and ${MAX_LEAVES} without relations; ${plural(typesLeft, "more type")} and the relations with them are left out.`,
+            `The types most referred to are drawn with those that connect them, at most ${MAX_LEAVES} that relate only to the same type and ${MAX_LEAVES} without relations; ${plural(typesLeft, "more type")} and the relations with them are left out.`,
             `${plural(typesLeft, "less used type")} left out.`,
           ] satisfies Sentence,
         ]

@@ -653,6 +653,89 @@ describe("class diagram", () => {
     expect(alone.length).toBeLessThanOrEqual(MAX_LEAVES);
   });
 
+  /** Types in a circle, each used by the next, so that every one is referred to. */
+  const circle = (prefix: string, length: number) =>
+    Array.from(
+      { length },
+      (_, index) =>
+        `export interface ${prefix}${index} { next: ${prefix}${(index + 1) % length} }`,
+    ).join("\n");
+
+  it("draws a type that nothing refers to with the group it ties together", async () => {
+    const { names, arrows } = await draw({
+      "types/a.ts": circle("Used", 17),
+      "types/b.ts": `
+        export interface Budget { id: string }
+        export interface Credit { id: string }
+        export interface Visitor { id: string }
+        export interface State { budget: Budget; credit: Credit; visitor: Visitor }`,
+    });
+    expect(names).toHaveLength(MAX_TYPES);
+    expect(names).toContain("State");
+    for (const name of names)
+      expect(
+        arrows.some((arrow) => arrow.split(" ").includes(name)),
+        name,
+      ).toBe(true);
+  });
+
+  it("draws types without relations only when places are left", async () => {
+    const lone = "export interface Lone { a: string }";
+    const full = await draw({ "types/all.ts": `${lone}\n${circle("T", 25)}` });
+    expect(full.names).toHaveLength(MAX_TYPES);
+    expect(full.names).not.toContain("Lone");
+    const room = await draw({ "types/all.ts": `${lone}\n${circle("T", 5)}` });
+    expect(room.names.at(-1)).toBe("Lone");
+  });
+
+  it("draws types that have only a name last, unless they tie others together", async () => {
+    const errors = ["Denied", "Expired", "Missing", "Refused"];
+    const files = {
+      "types/errors.ts": [
+        "export class BaseError {}",
+        ...errors.map((name) => `export class ${name} extends BaseError {}`),
+      ].join("\n"),
+      "types/source.ts": `
+        export interface Local { path: string }
+        export interface Remote { url: string }
+        export type Source = Local | Remote;`,
+    };
+    const full = await draw({ ...files, "types/all.ts": circle("T", 17) });
+    expect(full.names).toHaveLength(MAX_TYPES);
+    expect(full.names).toEqual(
+      expect.arrayContaining(["Source", "Local", "Remote"]),
+    );
+    expect(full.names).not.toContain("BaseError");
+    const room = await draw({ ...files, "types/all.ts": circle("T", 3) });
+    expect(room.names.slice(-5).sort()).toEqual(["BaseError", ...errors]);
+  });
+
+  it("draws types that have no relations at all", async () => {
+    const { names, arrows } = await draw({
+      "types/all.ts":
+        "export class Empty {}\nexport interface A { a: string }\nexport interface B { b: string }",
+    });
+    expect(names).toEqual(["A", "B", "Empty"]);
+    expect(arrows).toEqual([]);
+  });
+
+  it("draws the same types whatever order the files come in", async () => {
+    const files = Array.from(
+      { length: 9 },
+      (_, index) =>
+        [
+          `types/f${index}.ts`,
+          `export interface Hub${index} { a: A${index}; b: B${index} }
+           export interface A${index} { id: string }
+           export interface B${index} { id: string }`,
+        ] as const,
+    );
+    const one = await draw(Object.fromEntries(files));
+    const other = await draw(Object.fromEntries([...files].reverse()));
+    expect(one.names).toHaveLength(MAX_TYPES);
+    expect(other.names).toEqual(one.names);
+  });
+
   it("sends only other languages to a model and keeps only what the cited file names", async () => {
     mocks.generateStructuredOutput.mockResolvedValue({
       output: {
