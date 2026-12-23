@@ -22,6 +22,8 @@ export interface TypeField {
 
 export interface ReadType {
   name: string;
+  /** The blocks around it, outermost first: a namespace, `global`, or a module's name in quotes. */
+  scope: string[];
   kind: "class" | "abstract class" | "interface" | "enum" | "type";
   file: string;
   fields: TypeField[];
@@ -47,6 +49,10 @@ export interface TypeFile {
   /** Without an import or export its declarations are global, as in many `.d.ts` files. */
   isModule: boolean;
 }
+
+/** `App.User` for a `User` in `namespace App`: what tells it from another `User` in the same file. */
+export const qualifiedName = ({ scope, name }: ReadType) =>
+  [...scope, name].join(".");
 
 /** The parts of Babel's nodes read here. */
 interface Node {
@@ -90,8 +96,9 @@ export function readTypes(file: string, text: string): TypeFile {
       .slice(0, MAX_TYPE_TEXT);
 
   const add = (type: ReadType) => {
-    // Interfaces of one name in one file are one interface.
-    const same = found.types.find(({ name }) => name === type.name);
+    // Interfaces of one name in one file and block are one interface.
+    const name = qualifiedName(type);
+    const same = found.types.find((other) => qualifiedName(other) === name);
     if (!same) {
       found.types.push(type);
       return;
@@ -102,7 +109,7 @@ export function readTypes(file: string, text: string): TypeFile {
     same.implements.push(...type.implements);
   };
 
-  const declare = (node: Node, fallback?: string) => {
+  const declare = (node: Node, scope: string[], fallback?: string) => {
     const name = (node.id as Node | null)?.name ?? fallback;
     if (typeof name !== "string") return;
     const own = new Set(
@@ -114,6 +121,7 @@ export function readTypes(file: string, text: string): TypeFile {
       [...new Set(typeNames(value))].filter((ref) => !own.has(ref));
     const type: ReadType = {
       name,
+      scope,
       kind: "type",
       file,
       fields: [],
@@ -249,9 +257,9 @@ export function readTypes(file: string, text: string): TypeFile {
     add(type);
   };
 
-  const visit = (body: Node[], top: boolean) => {
+  const visit = (body: Node[], scope: string[]) => {
     for (const statement of body) {
-      if (top && /^(?:Import|Export|TSExport)/.test(statement.type))
+      if (!scope.length && /^(?:Import|Export|TSExport)/.test(statement.type))
         found.isModule = true;
       if (statement.type === "ImportDeclaration") {
         const from = (statement.source as { value: string }).value;
@@ -301,17 +309,26 @@ export function readTypes(file: string, text: string): TypeFile {
         declared.type === "TSEnumDeclaration" ||
         declared.type === "TSTypeAliasDeclaration"
       )
-        declare(declared, isDefault ? "default" : undefined);
+        declare(declared, scope, isDefault ? "default" : undefined);
       else if (declared.type === "TSModuleDeclaration") {
         // `declare module "x" { … }`, `declare global { … }` and `namespace A.B { … }`.
-        let inner = declared.body as Node | null;
-        while (inner?.type === "TSModuleDeclaration")
+        const blocks = [...scope];
+        let inner: Node | null = declared;
+        while (inner?.type === "TSModuleDeclaration") {
+          const id = inner.id as Node;
+          const name = nameOf(id) ?? "";
+          blocks.push(
+            ...(id.type === "StringLiteral"
+              ? [JSON.stringify(name)]
+              : name.split(".")),
+          );
           inner = inner.body as Node | null;
-        if (inner) visit(inner.body as Node[], false);
+        }
+        if (inner) visit(inner.body as Node[], blocks);
       }
     }
   };
-  visit(program.body, true);
+  visit(program.body, []);
   return found;
 }
 

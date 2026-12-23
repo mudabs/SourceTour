@@ -16,6 +16,7 @@ import type { DiagramKindBuild, DiagramKindDefinition } from "./kinds";
 import { plainLabel } from "./mermaid-text";
 import {
   isTypeScriptOrJavaScript,
+  qualifiedName,
   readTypes,
   type ReadType,
   type TypeField,
@@ -43,7 +44,14 @@ const MAX_NAME = 48;
 const MAX_MEMBER = 36;
 /** Characters of type files sent in one call; files past it are left out and counted. */
 const MAX_PROMPT_CHARS = 150_000;
-const MAX_REEXPORT_DEPTH = 10;
+/** The page keeps this many lines per type and characters of summary (`handler.ts`). */
+const MAX_PANEL_LINES = 80;
+const MAX_SUMMARY = 600;
+/** Listed in the panel each way, so that they leave room for the type's fields. */
+const MAX_PANEL_RELATIONS = 15;
+const DECLARATION_FILES = ["", "/index"].flatMap((name) =>
+  [".d.ts", ".d.mts", ".d.cts"].map((ending) => `${name}${ending}`),
+);
 
 const outputSchema = z.object({
   types: z.array(
@@ -111,6 +119,9 @@ interface Relation {
   file: string;
 }
 
+/** A sentence of the summary, and a shorter one with the same count. */
+type Sentence = [full: string, short: string];
+
 class Relations {
   readonly all: Relation[] = [];
   private readonly byKey = new Map<ReadType, Map<string, Relation>>();
@@ -149,59 +160,84 @@ function relate(
   relations: Relations,
 ): { types: ReadType[]; plain: number; elsewhere: number } {
   const resolver = createReferenceResolver(pathTypes);
-  const locate = (path: string, specifier: string): string | undefined =>
-    // `src/types/user` is how a project with a base URL writes `@/types/user`.
-    resolver(
-      path,
-      `from ${JSON.stringify(specifier.replace(/^src\//, "@/"))}`,
-    )[0];
-  const own = (file: TypeFile | undefined, name: string) =>
-    [...(file?.types ?? []), ...(file?.plain ?? [])].find(
-      (type) => type.name === name,
-    );
-  const globals = [...files.values()].filter(({ isModule }) => !isModule);
+  const locate = (path: string, specifier: string): string | undefined => {
+    const lookUp = (name: string) =>
+      // `src/types/user` is how a project with a base URL writes `@/types/user`.
+      resolver(path, `from ${JSON.stringify(name.replace(/^src\//, "@/"))}`)[0];
+    const found = lookUp(specifier);
+    if (found && !/\.[cm]?jsx?$/i.test(found)) return found;
+    // The types of a script are in the declaration file beside it.
+    const base = specifier.replace(/\.[cm]?jsx?$/i, "");
+    for (const ending of DECLARATION_FILES) {
+      const declarations = lookUp(`${base}${ending}`);
+      if (declarations) return declarations;
+    }
+    return found;
+  };
+  const declarations = new Map(
+    [...files.values()].map((file) => {
+      const byName = new Map<string, ReadType>();
+      for (const type of [...file.types, ...file.plain])
+        if (!byName.has(qualifiedName(type)))
+          byName.set(qualifiedName(type), type);
+      return [file, byName];
+    }),
+  );
+  const own = (file: TypeFile, name: string) =>
+    declarations.get(file)!.get(name);
+  /** The name of `A.B` once what `A` stands for is known; `*` is a whole module. */
+  const member = (name: string, rest: string[]) =>
+    name === "*" ? rest.join(".") || "*" : [name, ...rest].join(".");
 
   /** What `name` is in the file at `path`: a declaration, "outside" (a package or a built-in) or "elsewhere". */
   const exported = (
     path: string | undefined,
     name: string,
-    depth: number,
+    seen = new Set<string>(),
   ): ReadType | "outside" | "elsewhere" => {
     if (!path) return "outside";
     const file = files.get(path);
-    if (!file || depth > MAX_REEXPORT_DEPTH) return "elsewhere";
-    const local = file.aliases.get(name) ?? name;
+    // Files can re-export each other in a circle.
+    if (!file || seen.has(`${path} ${name}`)) return "elsewhere";
+    seen.add(`${path} ${name}`);
+    const [head, ...rest] = name.split(".");
+    const local = member(file.aliases.get(head!) ?? head!, rest);
     const declared = own(file, local);
     if (declared) return declared;
-    const imported = file.imports.get(local);
-    if (imported)
-      return exported(locate(path, imported.from), imported.name, depth + 1);
-    for (const { name: inner, as, from } of file.reexports) {
-      if (as !== name && as !== "*") continue;
-      const found = exported(
-        locate(path, from),
-        as === "*" ? name : inner,
-        depth + 1,
-      );
-      if (typeof found === "object" || as === name) return found;
-    }
-    return "elsewhere";
-  };
-  const find = (path: string, name: string) => {
-    const file = files.get(path)!;
-    const [head, ...rest] = name.split(".");
-    const imported = file.imports.get(head!);
+    const [localHead, ...localRest] = local.split(".");
+    const imported = file.imports.get(localHead!);
     if (imported)
       return exported(
         locate(path, imported.from),
-        // `Types.User` after `import * as Types`; a member of anything else is not followed.
-        rest.length ? rest.join(".") : imported.name,
-        0,
+        member(imported.name, localRest),
+        seen,
       );
-    const last = name.slice(name.lastIndexOf(".") + 1);
-    const declared = own(file, last);
-    if (declared) return declared;
-    const everywhere = globals.flatMap((global) => own(global, last) ?? []);
+    // What a file names itself hides the same name from `export *`.
+    const named = file.reexports.find(({ as }) => as !== "*" && as === head);
+    if (named)
+      return exported(locate(path, named.from), member(named.name, rest), seen);
+    for (const { as, from } of file.reexports) {
+      if (as !== "*") continue;
+      const found = exported(locate(path, from), name, seen);
+      if (typeof found === "object") return found;
+    }
+    return "elsewhere";
+  };
+  const find = ({ file: path, scope }: ReadType, name: string) => {
+    const file = files.get(path)!;
+    // The innermost block around the type that declares the name.
+    for (let depth = scope.length; depth >= 0; depth -= 1) {
+      const declared = own(file, [...scope.slice(0, depth), name].join("."));
+      if (declared) return declared;
+    }
+    const [head, ...rest] = name.split(".");
+    const imported = file.imports.get(head!);
+    if (imported)
+      return exported(locate(path, imported.from), member(imported.name, rest));
+    // A module's declarations are its own, except those in `declare global`.
+    const everywhere = [...files.values()].flatMap(
+      (other) => own(other, other.isModule ? `global.${name}` : name) ?? [],
+    );
     return everywhere.length === 1 ? everywhere[0]! : "outside";
   };
 
@@ -210,7 +246,7 @@ function relate(
   const types = [...files.values()].flatMap((file) => file.types);
   const connect = (type: ReadType) => {
     const link = (name: string, kind: RelationKind, field?: string) => {
-      const to = find(type.file, name);
+      const to = find(type, name);
       if (to === "elsewhere") elsewhere.add(`${type.file} ${name}`);
       // An alias of a plain value has nothing to draw.
       else if (typeof to === "object" && !plain.has(to) && to !== type)
@@ -222,21 +258,21 @@ function relate(
     for (const { name, refs } of type.fields)
       for (const ref of refs) link(ref, "uses", name);
   };
-  // `type Draft = Partial<User>` is worth drawing only for what it is made from. One can be made from another, so
-  // they are looked at until no more qualify.
-  for (let before = -1; before !== plain.size;) {
-    before = plain.size;
-    for (const type of [...plain]) {
-      const made = type.builtFrom.some((name) => {
-        const to = find(type.file, name);
-        return typeof to === "object" && to !== type && !plain.has(to);
-      });
-      if (made) {
-        plain.delete(type);
-        types.push(type);
-      }
+  // `type Draft = Partial<User>` is worth drawing only for what it is made from, and one can be made from another.
+  const madeFrom = new Map<ReadType, ReadType[]>();
+  const worthDrawing: ReadType[] = [];
+  for (const type of plain)
+    for (const name of type.builtFrom) {
+      const to = find(type, name);
+      if (typeof to !== "object" || to === type) continue;
+      if (plain.has(to)) madeFrom.set(to, [...(madeFrom.get(to) ?? []), type]);
+      else worthDrawing.push(type);
     }
-  }
+  // Grows while it is read: each one that qualifies may let those made from it qualify.
+  const inOrder = [...plain];
+  for (const type of worthDrawing)
+    if (plain.delete(type)) worthDrawing.push(...(madeFrom.get(type) ?? []));
+  types.push(...inOrder.filter((type) => !plain.has(type)));
   types.forEach(connect);
   return { types, plain: plain.size, elsewhere: elsewhere.size };
 }
@@ -263,6 +299,7 @@ function checkListed(
     dropped += fields.length - kept.length;
     types.push({
       name,
+      scope: [],
       kind,
       file,
       fields: kept.map((field) => ({
@@ -382,6 +419,42 @@ function choose(ranked: ReadType[], relations: Relation[]): ReadType[] {
   }
 }
 
+/**
+ * The relations drawn when there are more than the cap. Each type first keeps relations to two others, if it has them,
+ * so that the cap does not leave it looking unrelated or related to one type only.
+ */
+function capRelations(between: Relation[]): Relation[] {
+  if (between.length <= MAX_RELATIONS) return between;
+  const near = new Map<ReadType, Set<ReadType>>();
+  const kept = new Set<Relation>();
+  for (const relation of between) {
+    const { from, to } = relation;
+    const ends = [
+      [from, to],
+      [to, from],
+    ] as const;
+    const needed = ends.some(([type, other]) => {
+      const others = near.get(type);
+      return !others || (others.size < 2 && !others.has(other));
+    });
+    if (!needed) continue;
+    kept.add(relation);
+    for (const [type, other] of ends)
+      near.set(type, (near.get(type) ?? new Set()).add(other));
+  }
+  for (const relation of between) {
+    if (kept.size === MAX_RELATIONS) break;
+    kept.add(relation);
+  }
+  return between.filter((relation) => kept.has(relation));
+}
+
+/** The first lines up to `max`, the last of them saying how many more there are. */
+const capLines = (lines: string[], max: number) =>
+  lines.length > max
+    ? [...lines.slice(0, max - 1), `… ${lines.length - max + 1} more`]
+    : lines;
+
 function draw(
   types: ReadType[],
   relations: Relation[],
@@ -403,10 +476,12 @@ function draw(
   const shown = choose(ranked, relations);
   const ids = new Map(shown.map((type, index) => [type, `c${index}`]));
   const names = types.map(({ name }) => name);
-  const title = ({ name, file }: ReadType) =>
-    names.filter((other) => other === name).length > 1
-      ? `${name} (${file.slice(file.lastIndexOf("/") + 1)})`
+  const title = (type: ReadType) => {
+    const { name, file } = type;
+    return names.filter((other) => other === name).length > 1
+      ? `${qualifiedName(type)} (${file.slice(file.lastIndexOf("/") + 1)})`
       : name;
+  };
 
   const lines = ["classDiagram", "  direction TB"];
   const evidence: Record<string, string[]> = {};
@@ -433,40 +508,51 @@ function draw(
     const into = relations.filter(({ to }) => to === type);
     const say = (relation: Relation) =>
       `${relation.kind}${relation.fields.length ? ` (${relation.fields.join(", ")})` : ""}`;
+    const listed = (heading: string, found: string[]) =>
+      found.length
+        ? [
+            `${heading} (${found.length}):`,
+            ...capLines(found, MAX_PANEL_RELATIONS + 1),
+          ]
+        : [];
+    const about = [
+      byModel.has(type)
+        ? `Read by ${model} from ${type.file}; check it against the file.`
+        : `Parsed from ${type.file}.`,
+      `Kind: ${type.kind}`,
+      type.extends.length ? `Extends: ${type.extends.join(", ")}` : "",
+      type.implements.length ? `Implements: ${type.implements.join(", ")}` : "",
+      type.definition ? `Defined as: ${type.definition}` : "",
+      ...listed(
+        "Refers to",
+        out.map((relation) => `${title(relation.to)}: ${say(relation)}`),
+      ),
+      ...listed(
+        "Referred to by",
+        into.map((relation) => `${title(relation.from)}: ${say(relation)}`),
+      ),
+      type.methods.length
+        ? `Methods (${type.methods.length}): ${type.methods.join(", ")}`
+        : "",
+      type.fields.length
+        ? `${type.kind === "enum" ? "Values" : "Fields"} (${type.fields.length}):`
+        : "",
+    ].filter(Boolean);
+    const fields = type.fields.map(
+      (field) =>
+        `${field.name}${field.optional ? "?" : ""}${field.type ? `: ${field.type}` : ""}${field.note ? ` — ${field.note}` : ""}`,
+    );
     parts[id] = {
       title: title(type),
-      lines: [
-        byModel.has(type)
-          ? `Read by ${model} from ${type.file}; check it against the file.`
-          : `Parsed from ${type.file}.`,
-        `Kind: ${type.kind}`,
-        type.extends.length ? `Extends: ${type.extends.join(", ")}` : "",
-        type.implements.length
-          ? `Implements: ${type.implements.join(", ")}`
-          : "",
-        type.definition ? `Defined as: ${type.definition}` : "",
-        ...(out.length ? ["Refers to:"] : []),
-        ...out.map((relation) => `${title(relation.to)}: ${say(relation)}`),
-        ...(into.length ? ["Referred to by:"] : []),
-        ...into.map((relation) => `${title(relation.from)}: ${say(relation)}`),
-        type.fields.length
-          ? `${type.kind === "enum" ? "Values" : "Fields"} (${type.fields.length}):`
-          : "",
-        ...type.fields.map(
-          (field) =>
-            `${field.name}${field.optional ? "?" : ""}${field.type ? `: ${field.type}` : ""}${field.note ? ` — ${field.note}` : ""}`,
-        ),
-        type.methods.length
-          ? `Methods (${type.methods.length}): ${type.methods.join(", ")}`
-          : "",
-      ].filter(Boolean),
+      lines: [...about, ...capLines(fields, MAX_PANEL_LINES - about.length)],
     };
   }
 
   const between = relations.filter(
     ({ from, to }) => ids.has(from) && ids.has(to),
   );
-  between.slice(0, MAX_RELATIONS).forEach((relation, index) => {
+  const kept = capRelations(between);
+  kept.forEach((relation, index) => {
     const label = keepUnderscores(relationLabel(relation));
     lines.push(
       `  ${ids.get(relation.from)} ${ARROWS[relation.kind]} ${ids.get(relation.to)}${label ? ` : ${label}` : ""}`,
@@ -479,8 +565,26 @@ function draw(
     parts,
     types: shown.length,
     files: [...new Set(shown.map(({ file }) => file))],
-    relations: Math.min(between.length, MAX_RELATIONS),
+    relations: kept.length,
+    relationsLeft: between.length - kept.length,
   };
+}
+
+/** Joins the sentences, taking the short form of the longest ones until all of them fit in what is stored. */
+function fitSummary(sentences: Sentence[]): string {
+  const said = sentences.map(([full]) => full);
+  const bySaving = sentences
+    .map(([full, short], index) => ({
+      index,
+      short,
+      saving: full.length - short.length,
+    }))
+    .sort((a, b) => b.saving - a.saving);
+  for (const { index, short } of bySaving) {
+    if (said.join(" ").length <= MAX_SUMMARY) break;
+    said[index] = short;
+  }
+  return said.join(" ");
 }
 
 export async function buildClassDiagram(params: {
@@ -499,7 +603,7 @@ export async function buildClassDiagram(params: {
   }
 
   const relations = new Relations();
-  const notes: string[] = [];
+  const notes: Sentence[] = [];
   const parsed = new Map<string, TypeFile>();
   const failed: string[] = [];
   const others = read.files.filter(
@@ -514,19 +618,22 @@ export async function buildClassDiagram(params: {
     }
   }
   if (failed.length)
-    notes.push(
+    notes.push([
       `Could not parse ${failed.slice(0, 3).join(", ")}${failed.length > 3 ? ` and ${failed.length - 3} more` : ""}.`,
-    );
+      `${plural(failed.length, "file")} not parsed.`,
+    ]);
   const related = relate(parsed, params.pathTypes, relations);
   const types = [...related.types];
   if (related.elsewhere)
-    notes.push(
+    notes.push([
       `${plural(related.elsewhere, "reference")} to types in repository files that were not read, or do not declare them directly, ${related.elsewhere === 1 ? "is" : "are"} not drawn.`,
-    );
+      `${plural(related.elsewhere, "reference")} not followed.`,
+    ]);
   if (related.plain)
-    notes.push(
+    notes.push([
       `${plural(related.plain, "plain type")}, such as text under another name, ${related.plain === 1 ? "is" : "are"} not drawn.`,
-    );
+      `${plural(related.plain, "plain type")} not drawn.`,
+    ]);
 
   let model: string | null = null;
   const byModel = new Set<ReadType>();
@@ -552,52 +659,78 @@ export async function buildClassDiagram(params: {
         byModel.add(type);
       }
       if (checked.dropped)
-        notes.push(
+        notes.push([
           `${checked.dropped} of the types, fields and relations ${listed.model} listed ${checked.dropped === 1 ? "was" : "were"} left out: the file cited does not name ${checked.dropped === 1 ? "it" : "them"}.`,
-        );
+          `${checked.dropped} listed by AI dropped: not in the file cited.`,
+        ]);
     }
     if (sent.size < others.length)
-      notes.push(
+      notes.push([
         `${plural(others.length - sent.size, "type file")} not sent, to keep the call small.`,
-      );
+        `${plural(others.length - sent.size, "file")} not sent.`,
+      ]);
   }
   if (read.skipped.length)
-    notes.push(`${plural(read.skipped.length, "more type file")} not read.`);
+    notes.push([
+      `${plural(read.skipped.length, "more type file")} not read.`,
+      `${plural(read.skipped.length, "more file")} not read.`,
+    ]);
   if (read.treeTruncated)
-    notes.push(
+    notes.push([
       "GitHub listed only part of the repository, so some files may be missing.",
-    );
+      "GitHub listed only part of the files.",
+    ]);
 
   if (!types.length) {
     return {
       available: false,
       reason: [
         `${plural(read.files.length, "possible type file")} read, but no class, interface or other type with fields was found.`,
-        ...notes,
+        ...notes.map(([full]) => full),
       ].join(" "),
     };
   }
 
   const drawn = draw(types, relations.all, model, byModel);
-  const how =
+  const how: Sentence =
     byModel.size === types.length
-      ? `Read by ${model}; each cites a file that names it, but whether the file supports it is not checked.`
+      ? [
+          `Read by ${model}; each cites a file that names it, but whether the file supports it is not checked.`,
+          `Read by ${model}, not checked.`,
+        ]
       : byModel.size
-        ? `Parsed from TypeScript and JavaScript without AI, except ${plural(byModel.size, "type")} in other languages, read by ${model} and to be checked against the files.`
-        : "Parsed from the code without AI.";
-  const summary = [
-    `${plural(drawn.types, "type")} and ${plural(drawn.relations, "relation")} from ${plural(read.files.length, "type file")}. ${how}`,
-    `The types drawn come from ${drawn.files.slice(0, 3).join(", ")}${drawn.files.length > 3 ? ` and ${plural(drawn.files.length - 3, "more file")}` : ""}.`,
-    types.length > drawn.types
-      ? `The types most referred to are drawn, with at most ${MAX_LEAVES} that relate only to the same type and ${MAX_LEAVES} without relations; ${plural(types.length - drawn.types, "more type")} and the relations with them are left out.`
-      : "",
-    drawn.relations === MAX_RELATIONS
-      ? `At most ${MAX_RELATIONS} relations are drawn.`
-      : "",
+        ? [
+            `Parsed from TypeScript and JavaScript without AI, except ${plural(byModel.size, "type")} in other languages, read by ${model} and to be checked against the files.`,
+            `Parsed without AI, except ${plural(byModel.size, "type")} read by ${model}, not checked.`,
+          ]
+        : ["Parsed from the code without AI.", "Parsed without AI."];
+  const opening = `${plural(drawn.types, "type")} and ${plural(drawn.relations, "relation")} from ${plural(read.files.length, "type file")}.`;
+  const typesLeft = types.length - drawn.types;
+  const summary = fitSummary([
+    [opening, opening],
+    how,
+    [
+      `The types drawn come from ${drawn.files.slice(0, 3).join(", ")}${drawn.files.length > 3 ? ` and ${plural(drawn.files.length - 3, "more file")}` : ""}.`,
+      `Those drawn come from ${plural(drawn.files.length, "file")}.`,
+    ],
+    ...(typesLeft
+      ? [
+          [
+            `The types most referred to are drawn, with at most ${MAX_LEAVES} that relate only to the same type and ${MAX_LEAVES} without relations; ${plural(typesLeft, "more type")} and the relations with them are left out.`,
+            `${plural(typesLeft, "less used type")} left out.`,
+          ] satisfies Sentence,
+        ]
+      : []),
+    ...(drawn.relationsLeft
+      ? [
+          [
+            `At most ${MAX_RELATIONS} relations are drawn; ${plural(drawn.relationsLeft, "more relation")} between these types ${drawn.relationsLeft === 1 ? "is" : "are"} left out.`,
+            `${plural(drawn.relationsLeft, "more relation")} left out.`,
+          ] satisfies Sentence,
+        ]
+      : []),
     ...notes,
-  ]
-    .filter(Boolean)
-    .join(" ");
+  ]);
   return {
     available: true,
     mermaid: drawn.mermaid,

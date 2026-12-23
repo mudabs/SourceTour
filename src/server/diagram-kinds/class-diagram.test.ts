@@ -223,6 +223,241 @@ describe("class diagram", () => {
     expect(summary).toContain("2 references to types in repository files");
   });
 
+  it("follows imports to declaration files, before a script beside them", async () => {
+    const { arrows } = await draw(
+      {
+        "types/user.d.ts": "export interface User { id: string }",
+        "types/shop/index.d.ts": "export interface Shop { id: string }",
+        "types/cart.d.mts": "export interface Cart { id: string }",
+        "types/express.d.ts": "export interface Request { id: string }",
+        "types/page.ts": `
+          import type { User } from "./user";
+          import type { Shop } from "./shop";
+          import type { Cart } from "./cart.mjs";
+          import type { Request } from "express";
+          export interface Page { user: User; shop: Shop; cart: Cart; request: Request }`,
+      },
+      ["types/user.js"],
+    );
+    expect(arrows).toEqual([
+      "Page --> User user",
+      "Page --> Shop shop",
+      "Page --> Cart cart",
+    ]);
+  });
+
+  it("finds what a module declares global, but not what it keeps to itself", async () => {
+    const { arrows } = await draw({
+      "types/app.d.ts": `
+        export {};
+        interface Hidden { id: string }
+        declare global {
+          interface AppUser { id: string }
+          namespace App { interface Locals { user: AppUser } }
+        }`,
+      "types/page.ts":
+        "export interface Page { user: AppUser; locals: App.Locals; hidden: Hidden }",
+    });
+    expect(arrows).toEqual([
+      "Locals --> AppUser user",
+      "Page --> AppUser user",
+      "Page --> Locals locals",
+    ]);
+  });
+
+  it("takes a named re-export before a wildcard one", async () => {
+    const { arrows } = await draw({
+      "types/a.ts": "export interface User { a: string }",
+      "types/b.ts": "export interface User { b: string }",
+      "types/index.ts": `
+        export * from "./a";
+        export { User } from "./b";
+        export * as Everything from "./a";`,
+      "types/page.ts": `
+        import type { User, Everything } from ".";
+        export interface Page { user: User; other: Everything.User }`,
+    });
+    expect(arrows).toEqual([
+      "Page --> User (b.ts) user",
+      "Page --> User (a.ts) other",
+    ]);
+  });
+
+  it("keeps types of one name in different namespaces apart", async () => {
+    const { names, arrows, part } = await draw({
+      "types/a.ts": `
+        export namespace A { export interface User { a: string } export interface Team { user: User } }
+        export namespace B { export interface User { b: string } }
+        export namespace B { export interface User { more: string } }
+        export interface Page { first: A.User; second: B.User; none: User }`,
+      "types/other.ts": `
+        import type { B } from "./a";
+        import * as All from "./a";
+        export interface Other { user: B.User; again: All.A.User }`,
+    });
+    expect(names.sort()).toEqual([
+      "A.User (a.ts)",
+      "B.User (a.ts)",
+      "Other",
+      "Page",
+      "Team",
+    ]);
+    expect(arrows.sort()).toEqual([
+      "Other --> A.User (a.ts) again",
+      "Other --> B.User (a.ts) user",
+      "Page --> A.User (a.ts) first",
+      "Page --> B.User (a.ts) second",
+      "Team --> A.User (a.ts) user",
+    ]);
+    expect(part("A.User (a.ts)").lines).toContain("Fields (1):");
+    expect(part("B.User (a.ts)").lines).toContain("Fields (2):");
+  });
+
+  it("does not take an enum value for a type of the same name", async () => {
+    const { arrows } = await draw({
+      "types/a.ts": `
+        export enum Kind { Text = "Text" }
+        export class Text { value = "" }
+        export interface TextDef { kind: Kind.Text }`,
+    });
+    expect(arrows).toEqual([]);
+  });
+
+  it("reads long chains of aliases and re-exports in a circle in reasonable time", async () => {
+    const aliases = Array.from(
+      { length: 2000 },
+      (_, index) => `type A${index} = Partial<A${index + 1}>;`,
+    );
+    const circle = Array.from({ length: 12 }, (_, index) => index);
+    const started = Date.now();
+    const { summary, names } = await draw({
+      "types/chain.ts": `${aliases.join("\n")}\ninterface A2000 { id: string }`,
+      ...Object.fromEntries(
+        circle.map((index) => [
+          `types/c${index}.ts`,
+          circle.map((other) => `export * from "./c${other}";`).join("\n"),
+        ]),
+      ),
+      "types/page.ts": `
+        import type { Missing } from "./c0";
+        export interface Page { missing: Missing }`,
+    });
+    expect(Date.now() - started).toBeLessThan(5000);
+    // Every alias in the chain leads to the interface.
+    expect(summary).toContain(`${2002 - names.length} more types`);
+    expect(summary).toContain("1 reference");
+  }, 20_000);
+
+  it("keeps a type's fields and methods in the panel when many types refer to it", async () => {
+    const children = Array.from({ length: 100 }, (_, index) => `C${index}`);
+    const { part } = await draw({
+      "types/all.ts": [
+        "export class Parent { id = 1; save() {} }",
+        ...children.map((name) => `export class ${name} extends Parent {}`),
+        `export interface Wide { ${children.map((name) => `f${name}: string`).join("; ")} }`,
+      ].join("\n"),
+    });
+    const parent = part("Parent").lines;
+    // The page keeps 80 lines.
+    expect(parent.length).toBeLessThanOrEqual(80);
+    expect(parent).toEqual(
+      expect.arrayContaining([
+        "Referred to by (100):",
+        "… 85 more",
+        "Fields (1):",
+        "id",
+        "Methods (1): save",
+      ]),
+    );
+    const wide = part("Wide").lines;
+    expect(wide).toHaveLength(80);
+    expect(wide).toContain("Fields (100):");
+    expect(wide.at(-1)).toMatch(/^… \d+ more$/);
+  });
+
+  it("draws relations of every type when there are too many to draw", async () => {
+    const group = (prefix: string, length: number) => {
+      const names = Array.from({ length }, (_, index) => `${prefix}${index}`);
+      return names.map(
+        (name) =>
+          `export interface ${name} { ${names
+            .filter((other) => other !== name)
+            .map((other) => `${other.toLowerCase()}: ${other}`)
+            .join("; ")} }`,
+      );
+    };
+    const { names, arrows, summary } = await draw({
+      "types/all.ts": [...group("Big", 12), ...group("Small", 8)].join("\n"),
+    });
+    expect(names).toHaveLength(20);
+    expect(arrows).toHaveLength(MAX_RELATIONS);
+    for (const name of names)
+      expect(
+        new Set(
+          arrows
+            .map((arrow) => arrow.split(" "))
+            .filter(([from, , to]) => from === name || to === name)
+            .map(([from, , to]) => (from === name ? to : from)),
+        ).size,
+      ).toBeGreaterThan(1);
+    expect(summary).toContain(
+      `${12 * 11 + 8 * 7 - MAX_RELATIONS} more relations`,
+    );
+  });
+
+  it("keeps every count of what was left out within the stored summary", async () => {
+    const long = "a-rather-long-folder-name/".repeat(4);
+    const names = Array.from({ length: 30 }, (_, index) => `T${index}`);
+    mocks.generateStructuredOutput.mockResolvedValue({
+      output: {
+        types: [
+          { name: "Order", kind: "class", file: "models/order.py", fields: [] },
+          { name: "Ghost", kind: "class", file: "models/order.py", fields: [] },
+        ],
+        relations: [],
+      },
+    });
+    const files = {
+      [`${long}types/all.ts`]: names
+        .map(
+          (name) =>
+            `export interface ${name} { ${names.map((to) => `${to.toLowerCase()}: ${to}`).join("; ")} }`,
+        )
+        .join("\n"),
+      [`${long}types/page.ts`]: `
+        import type { Hidden } from "./hidden";
+        export type Id = string;
+        export interface Page { hidden: Hidden }`,
+      [`${long}types/broken.ts`]: "export interface {{{",
+      "models/order.py": "class Order: pass",
+      "models/huge.py": "#".repeat(150_001),
+    };
+    const { summary } = await ready(
+      build(
+        files,
+        {
+          skipped: [{ path: "types/big.ts", reason: "too-large" }],
+          treeTruncated: true,
+        },
+        [`${long}types/hidden.ts`],
+      ),
+      Object.keys(files),
+    );
+    expect(summary!.length).toBeLessThanOrEqual(600);
+    for (const count of [
+      /12 .*types/,
+      /320 .*relations/,
+      /1 file.* not .*parsed/,
+      /1 reference/,
+      /1 plain type/,
+      /1 (of the types, fields and relations|listed by AI dropped)/,
+      /1 .*not sent/,
+      /1 .*not read/,
+      /only part/,
+    ])
+      expect(summary).toMatch(count);
+  });
+
   it("reads types inside module, global and namespace blocks", async () => {
     const { arrows } = await draw({
       "types/env.d.ts": `
@@ -297,7 +532,7 @@ describe("class diagram", () => {
     expect(arrows).toHaveLength(MAX_RELATIONS);
     expect(summary).toContain("The types most referred to are drawn");
     expect(summary).toContain(`${60 - MAX_TYPES} more types and the relations`);
-    expect(summary).toContain(`At most ${MAX_RELATIONS} relations are drawn.`);
+    expect(summary).toContain(`At most ${MAX_RELATIONS} relations are drawn; `);
     expect(mermaid).toContain(`… ${11 - MAX_DRAWN_FIELDS} more fields`);
   });
 
@@ -317,7 +552,7 @@ describe("class diagram", () => {
       ...few.map((name) => `Lone${name}`),
     ]);
     expect(summary).toContain(`${2 * (12 - MAX_LEAVES)} more types`);
-    // The panel still lists them all.
+    // The panel lists more of them.
     expect(part("Parent").lines).toContain("C11: extends");
   });
 
