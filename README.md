@@ -9,10 +9,39 @@ It continues an earlier project of mine (a deterministic, evidence-first documen
 ## Features
 
 - **Architecture diagrams** of public repositories, with an explanation of the system.
+- **Twelve more diagram types**, each made when you ask for it (see [Diagram types](#diagram-types)).
 - **Jump to the code**: each component links to its file or directory.
 - **Private repositories** with your own GitHub token.
 - **Export** as PNG or Mermaid source.
 - Optional explainer videos and an MCP server for AI agents (off until configured).
+
+## Diagram types
+
+The architecture map is made first, with AI. The other types are made on request from the page of a repository that has a map, then stored. A type whose inputs a repository lacks says it is not available.
+
+| Type                 | Drawn from                                               | AI                                                      |
+| -------------------- | -------------------------------------------------------- | ------------------------------------------------------- |
+| Folder map           | The file tree                                            | No                                                      |
+| File dependencies    | Import lines in the files SourceTour read                | No                                                      |
+| C4 containers        | The architecture map                                     | No further use                                          |
+| Deployment           | Deployment files, such as Docker Compose, Workers and CI | No                                                      |
+| Entity relationships | Prisma schemas and SQL; ORM model files                  | Only for ORM model files                                |
+| Class diagram        | Type and model files                                     | Only for languages other than TypeScript and JavaScript |
+| State machine        | XState machines; otherwise enums, reducers and stores    | Only without XState machines                            |
+| C4 context           | README, manifests, source and deployment files           | Yes                                                     |
+| Data flow            | The map's connections and the files they cite            | Yes                                                     |
+| Sequence             | The map's story and the files the map cites              | Yes                                                     |
+| Activity             | The map and the files it cites                           | Yes                                                     |
+| Use cases            | README, routes, pages and commands                       | Yes                                                     |
+
+What to know when reading them:
+
+- Repository code is read, never run.
+- AI is asked to cite a file for each part it writes. Depending on the type, a part without a valid citation is left out, or drawn dashed and marked. A citation shows which file the AI pointed to, not that the file supports the claim.
+- Each type reads and draws a limited number of files and parts. The class diagram, for example, reads only files that look like type or model files and draws at most 20 types.
+- A diagram belongs to the map it was made from. After the map is regenerated, it is marked out of date.
+
+How they are made and stored is described in [docs/architecture.md](docs/architecture.md).
 
 ## Run locally
 
