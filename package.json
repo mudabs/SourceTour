@@ -80,6 +80,7 @@
     "cross-spawn": "7.1.2",
     "dompurify": "3.5.1",
     "esbuild": "0.28.2",
+    "es-toolkit": "1.53.1",
     "eslint": "10.13.0",
     "fflate": "0.4.9",
     "flatted": "3.4.4",

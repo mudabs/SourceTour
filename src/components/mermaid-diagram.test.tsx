@@ -186,6 +186,25 @@ describe("MermaidChart", () => {
     expect(onSelect).toHaveBeenCalledWith("s1");
   });
 
+  it("makes a class diagram's listed types selectable", async () => {
+    renderMock.mockImplementationOnce(async (id: string) => ({
+      svg: `<svg viewBox='0 0 100 100'><g class="node default" id="${id}-classId-c1-3"><g class="outer-path"><path /></g></g></svg>`,
+    }));
+    const onSelect = vi.fn();
+    render(
+      <MermaidChart
+        chart={'classDiagram\n  class c1["User"]'}
+        zoomingEnabled={false}
+        selectable={new Map([["c1", "Show details for User"]])}
+        onSelect={onSelect}
+      />,
+    );
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Show details for User" }),
+    );
+    expect(onSelect).toHaveBeenCalledWith("c1");
+  });
+
   it("draws ER table rows and markers in the theme's colours", async () => {
     render(<MermaidChart chart="erDiagram" zoomingEnabled={false} />);
     await waitFor(() => expect(initializeMock).toHaveBeenCalled());
