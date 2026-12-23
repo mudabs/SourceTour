@@ -137,6 +137,10 @@ The test suite includes real Mermaid parser contract tests for the deterministic
 
 ## Deploy
 
+SourceTour runs on Vercel, which deploys every push to `main`, also when CI fails. Use the [release checklist](release-checklist.md) to check a release against the deployed app.
+
+The rest of this section describes upstream GitDiagram's hosting. SourceTour keeps its Cloudflare workflow disabled in `.github/workflows-disabled/`.
+
 Production is Cloudflare Workers, built with OpenNext. A push to `main` deploys it (`.github/workflows/cloudflare.yml`). "Hosting on Cloudflare" in [CLAUDE.md](../CLAUDE.md) covers deploying by hand, rolling back, secrets and staging.
 
 The same source can be redeployed to Railway later through `Dockerfile` and `railway.json`. Those files are an offline recovery recipe, not a live standby. The container uses Next.js standalone output, listens on Railway's injected `PORT`, runs as a non-root user, and checks `/api/healthz` before promotion. `NEXT_PUBLIC_*` values are compiled in at build time, so they must be passed as build arguments (the `Dockerfile` declares them); MP4 renders there call the server on `http://127.0.0.1:$PORT` unless `VIDEO_INTERNAL_ORIGIN` is set. See [deployment-failover.md](deployment-failover.md) for the recovery procedure, including why the video gate and per-network limits must not be trusted on a host that does not write the request headers the Worker does.
