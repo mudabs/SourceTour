@@ -127,7 +127,9 @@ describe("diagram types on the repository page", () => {
     const chart = await screen.findByTestId(`chart-${record.mermaid}`);
     // The panel says what the type shows and what this diagram found.
     expect(screen.getByText(record.summary)).not.toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: "Details" }));
+    const details = screen.getByRole("button", { name: "Details" });
+    await waitFor(() => expect(details).toBeEnabled());
+    fireEvent.click(details);
     expect(screen.getByText("What the test diagram shows.")).toBeVisible();
     expect(screen.getByText(record.summary)).toBeVisible();
     expect(chart.parentElement).toHaveAttribute("data-diagram-visible", "true");
