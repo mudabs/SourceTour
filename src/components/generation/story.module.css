@@ -46,6 +46,10 @@
   font-size: 0.875rem;
 }
 
+:global(.dark) .error {
+  color: hsl(0 91% 78%);
+}
+
 .controls {
   display: flex;
   flex-wrap: wrap;

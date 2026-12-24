@@ -85,7 +85,7 @@ export default function MainCard() {
         {error ? (
           <p
             id="repository-input-error"
-            className="status-message text-sm text-red-600"
+            className="status-message text-sm text-red-700 dark:text-red-300"
             role="alert"
           >
             {error}
