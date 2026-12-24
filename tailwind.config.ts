@@ -7,12 +7,12 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        sans: ["var(--font-geist-sans)", ...defaultTheme.fontFamily.sans],
+        sans: ["var(--font-body)", ...defaultTheme.fontFamily.sans],
       },
       borderRadius: {
-        lg: "var(--radius)",
-        md: "calc(var(--radius) - 2px)",
-        sm: "calc(var(--radius) - 4px)",
+        lg: "var(--canvas-radius-panel)",
+        md: "var(--canvas-radius-control)",
+        sm: "calc(var(--canvas-radius-control) - 2px)",
       },
       colors: {
         background: "hsl(var(--background))",

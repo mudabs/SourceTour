@@ -12,6 +12,7 @@ import { formatCompact } from "~/lib/format";
 import { GITHUB_REPO_URL } from "~/lib/site";
 import { VIDEOS_ENABLED } from "~/lib/video-flag";
 
+import { BrandLogo } from "./brand-logo";
 import { NewBadge } from "./new-badge";
 import { ThemeToggle } from "./theme-toggle";
 
@@ -81,10 +82,7 @@ export function HeaderClient({ starCount }: HeaderClientProps) {
     <header className="border-[hsl(var(--border))] sm:border-b dark:border-[hsl(var(--border))]">
       <div className="flex h-16 w-full items-center justify-between px-4 sm:px-8 lg:px-12">
         <Link href="/" className="flex items-center">
-          <span className="font-[family-name:var(--font-display)] text-[clamp(1.4rem,6vw,1.65rem)] font-semibold tracking-tight text-[hsl(var(--foreground))]">
-            Source
-            <span className="text-[hsl(var(--neo-link))] italic">Tour</span>
-          </span>
+          <BrandLogo />
         </Link>
         <div className="flex items-center gap-2 sm:hidden">
           {showMobileGithubButton ? (
@@ -236,6 +234,7 @@ export function HeaderClient({ starCount }: HeaderClientProps) {
                   Private Repos
                 </button>
                 <ThemeToggle
+                  labelled
                   onToggle={() => setIsMobileMenuOpen(false)}
                   className="browse-muted-button inline-flex min-h-[48px] items-center justify-between rounded-md px-4 py-3 text-sm font-semibold"
                 />

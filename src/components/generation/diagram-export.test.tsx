@@ -92,6 +92,28 @@ describe("diagram export", () => {
     );
   });
 
+  it.each([
+    ["light", "rgb(249, 247, 240)"],
+    ["dark", "rgb(22, 21, 19)"],
+  ])("keeps the %s paper whatever the page's background", (theme, paper) => {
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    exportPng.mockResolvedValue(undefined);
+    document.documentElement.className = theme;
+    document.body.style.backgroundColor = "rgb(1, 2, 3)";
+    render(
+      <DiagramExport
+        repository="acme/demo"
+        diagram="A-->B"
+        getSvg={() => svg}
+      />,
+    );
+    open();
+    fireEvent.click(screen.getByRole("button", { name: "Download PNG" }));
+    expect(exportPng).toHaveBeenCalledWith(svg, paper, "acme/demo");
+    document.documentElement.className = "";
+    document.body.style.backgroundColor = "";
+  });
+
   it("offers README embeds only for a stored public diagram", () => {
     render(
       <DiagramExport

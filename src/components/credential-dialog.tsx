@@ -155,7 +155,7 @@ export function CredentialDialog({
       }}
     >
       <DialogContent
-        className={`neo-panel ${controls.controlsTheme} max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] overflow-y-auto rounded-lg p-5 sm:max-w-md sm:p-6`}
+        className={`${controls.controlsTheme} max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] overflow-y-auto p-5 sm:max-w-md sm:p-6`}
         onOpenAutoFocus={(event) => {
           // Radix skips links when it picks what to focus; a primary action
           // that is a link marks itself so it still gets the first focus.

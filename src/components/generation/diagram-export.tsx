@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import {
   exportMermaidSvgAsPng,
+  exportPaper,
   withGitDiagramCredit,
 } from "~/features/diagram/export";
 import { readmeMarkdown, type ReadmeEmbed } from "~/features/diagram/readme";
@@ -116,7 +117,9 @@ export function DiagramExport({
                 if (!svg) throw new Error("Diagram not ready");
                 await exportMermaidSvgAsPng(
                   svg,
-                  getComputedStyle(document.body).backgroundColor,
+                  exportPaper(
+                    document.documentElement.classList.contains("dark"),
+                  ),
                   repository,
                 );
                 shared("png");

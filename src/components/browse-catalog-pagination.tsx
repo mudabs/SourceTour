@@ -101,7 +101,7 @@ export function BrowseCatalogPagination({
           <button
             type="button"
             disabled
-            className={`${BASE_CLASS} cursor-not-allowed border border-[hsl(var(--border))] bg-[hsl(var(--neo-button))] opacity-50`}
+            className={`${BASE_CLASS} cursor-not-allowed border border-[hsl(var(--border))] bg-[hsl(var(--neo-button))] font-bold text-[hsl(var(--neo-button-text))] opacity-[0.38]`}
           >
             Next
           </button>

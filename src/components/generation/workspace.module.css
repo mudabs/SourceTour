@@ -2,10 +2,10 @@
 .controlsTheme {
   --paper: hsl(var(--background));
   --surface: hsl(var(--neo-panel));
-  --wash: hsl(var(--neo-panel-muted));
-  --ink: #0f172a;
-  --muted: #64748b;
-  --line: #cbd5e1;
+  --wash: hsl(var(--neo-subtle));
+  --ink: hsl(var(--foreground));
+  --muted: hsl(var(--muted-foreground));
+  --line: hsl(var(--border));
   --edge: hsl(var(--border));
   --hard-shadow: transparent;
   --accent: hsl(var(--neo-link));
@@ -18,17 +18,6 @@
   padding: 32px 24px 48px;
   font-size: 13px;
   line-height: 1.5;
-}
-:global(.dark) .workspace,
-:global(.dark) .controlsTheme {
-  --surface: hsl(var(--neo-panel));
-  --wash: hsl(var(--neo-subtle));
-  --ink: #e2e8f0;
-  --muted: #94a3b8;
-  --line: #334155;
-  --edge: hsl(var(--border));
-  --hard-shadow: transparent;
-  --accent: #c49bed;
 }
 .fold {
   display: grid;
@@ -68,7 +57,7 @@
   min-height: 64px;
   padding: 9px 10px 9px 18px;
   border: 1px solid var(--edge);
-  border-radius: 8px;
+  border-radius: var(--canvas-radius-panel);
   background: var(--surface);
   box-shadow: 0 1px 2px rgb(15 23 42 / 0.08);
 }
@@ -100,11 +89,11 @@
   min-height: 42px;
   padding: 0 14px;
   border: 1px solid var(--edge);
-  border-radius: 5px;
+  border-radius: var(--canvas-radius-control);
   box-shadow: 0 1px 2px rgb(15 23 42 / 0.08);
   font-size: 12px;
   font-weight: 600;
-  color: #261333;
+  color: hsl(var(--neo-button-text));
   background: hsl(var(--neo-button));
   transition:
     background-color 150ms ease,
@@ -282,7 +271,7 @@
   min-height: 44px;
   padding: 9px 16px;
   border: 1px solid var(--edge);
-  border-radius: 6px;
+  border-radius: var(--canvas-radius-control);
   box-shadow: 0 1px 2px rgb(15 23 42 / 0.08);
   color: var(--ink);
   background: var(--surface);
@@ -302,7 +291,7 @@
 }
 .actionButton.primary {
   background: hsl(var(--neo-button));
-  color: #261333;
+  color: hsl(var(--neo-button-text));
 }
 .resultMetadata {
   display: flex;
@@ -323,7 +312,7 @@
 .workspace button:disabled,
 .actionButton:disabled {
   cursor: not-allowed;
-  opacity: 0.5;
+  opacity: 0.38;
 }
 .resultActivity {
   width: min(100%, 720px);
@@ -371,7 +360,7 @@
   width: min(348px, calc(100vw - 44px));
   padding: 12px;
   border: 1px solid var(--edge);
-  border-radius: 7px;
+  border-radius: var(--canvas-radius-panel);
   background: var(--surface);
   box-shadow: 0 1px 2px rgb(15 23 42 / 0.08);
   opacity: 0;
@@ -401,7 +390,7 @@
   min-height: 44px;
   padding: 10px 8px;
   border: 1px solid var(--edge);
-  border-radius: 5px;
+  border-radius: var(--canvas-radius-control);
   box-shadow: 0 1px 2px rgb(15 23 42 / 0.08);
   background: var(--wash);
   color: var(--ink);
@@ -471,18 +460,12 @@
 .chart > div:last-child {
   border-color: var(--line);
   background: transparent;
-  border-radius: 8px;
+  border-radius: var(--canvas-radius-panel);
 }
-.chart :global(.pointer-events-auto) {
-  background: var(--surface);
-  border: 1px solid var(--edge);
-  border-radius: 5px;
-  box-shadow: 0 1px 2px rgb(15 23 42 / 0.08);
-  color: var(--ink);
-  --tw-ring-shadow: 0 0 transparent;
-}
-.chart button {
-  min-height: 40px;
+@media (pointer: coarse) {
+  .chart button {
+    min-height: 42px;
+  }
 }
 .recovery {
   margin: 18px 0 0 27px;
@@ -614,10 +597,7 @@
 }
 @media (prefers-contrast: more) {
   .workspace {
-    --muted: #594967;
-  }
-  :global(.dark) .workspace {
-    --muted: #cbbdd7;
+    --muted: hsl(var(--foreground));
   }
 }
 
@@ -634,12 +614,12 @@
   0% {
     box-shadow:
       3px 3px 0 var(--hard-shadow),
-      0 0 0 0 rgba(168, 85, 247, 0.55);
+      0 0 0 0 hsl(var(--neo-button) / 0.55);
   }
   100% {
     box-shadow:
       3px 3px 0 var(--hard-shadow),
-      0 0 0 12px rgba(168, 85, 247, 0);
+      0 0 0 12px hsl(var(--neo-button) / 0);
   }
 }
 .videoToggle[aria-expanded="false"] {

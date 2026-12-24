@@ -37,7 +37,7 @@ export function BrowseCatalogControls({
   sort,
 }: BrowseCatalogControlsProps) {
   return (
-    <div className="browse-controls neo-panel grid grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] gap-4 rounded-lg p-4 md:grid-cols-[minmax(0,1fr)_220px_180px] md:gap-5 md:p-6">
+    <div className="neo-panel grid grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] gap-4 rounded-lg p-4 md:grid-cols-[minmax(0,1fr)_220px_180px] md:gap-5 md:p-6">
       <label className="col-span-2 flex min-w-0 flex-col gap-2 md:col-span-1">
         <span className="text-xs font-semibold tracking-[0.1em] text-black uppercase dark:text-[hsl(var(--foreground))]">
           Search Repositories
