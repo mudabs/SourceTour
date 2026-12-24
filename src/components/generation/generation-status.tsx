@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import styles from "./workspace.module.css";
 
 export function useGenerationClock({
   running,
@@ -27,4 +28,12 @@ export function useGenerationClock({
       Math.floor(value ?? (now - (startedAt ?? mountedAt)) / 1000),
     ),
   };
+}
+
+export function ElapsedTime({ seconds }: { seconds: number }) {
+  return (
+    <span className={styles.elapsed} aria-label={`${seconds} seconds elapsed`}>
+      {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}
+    </span>
+  );
 }

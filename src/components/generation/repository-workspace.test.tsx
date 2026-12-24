@@ -507,6 +507,24 @@ describe("repository generation workspace", () => {
       );
     });
   });
+  it("reads the story again for a new map", async () => {
+    const fetchMock = vi.fn(async () => Response.json({ status: "missing" }));
+    vi.stubGlobal("fetch", fetchMock);
+    const { rerender } = render(
+      <RepositoryWorkspace {...props} state={cached} />,
+    );
+    finish("old");
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
+    rerender(
+      <RepositoryWorkspace
+        {...props}
+        state={{ status: "complete", startedAt: 20, diagram: "new" }}
+      />,
+    );
+    finish("new");
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    vi.unstubAllGlobals();
+  });
   it("retains example regeneration protection", () => {
     render(
       <RepositoryWorkspace {...props} regenerateDisabled state={cached} />,

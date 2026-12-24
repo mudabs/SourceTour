@@ -1,25 +1,117 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type RefObject,
+} from "react";
 import dynamic from "next/dynamic";
-import { ExternalLink } from "lucide-react";
+import { Ban, CircleAlert, ExternalLink, Pause, Square } from "lucide-react";
 import type {
   DiagramKindOption,
   DiagramKindRecord,
   DiagramKindResponse,
 } from "~/features/diagram/kinds";
+import { ActivityMark } from "./activity-mark";
+import { ElapsedTime, useGenerationClock } from "./generation-status";
 import { loadDiagramRenderer } from "./load-diagram-renderer";
 import { WorkspacePanel } from "./workspace-panel";
 import styles from "./story.module.css";
 import shell from "./shell.module.css";
+import work from "./workspace.module.css";
 
 const MermaidChart = dynamic(loadDiagramRenderer, { loading: () => null });
 
-type View =
-  | { phase: "loading" | "missing" | "generating" | "story" }
-  | { phase: "error"; message: string }
-  | { phase: "unavailable"; reason: string; story?: "missing" | "stale" }
-  | { phase: "ready"; stale: boolean; record: DiagramKindRecord };
+const UNAVAILABLE = "This diagram is unavailable right now.";
+
+/** A record on the stage; `run` tells a remake with the same text apart. */
+interface Drawing {
+  run: number;
+  stale: boolean;
+  record: DiagramKindRecord;
+}
+
+/** What a reader starts: the diagram, or the story first and then the diagram. */
+type Make = "generate" | "story";
+
+type Step =
+  | { phase: "loading" | "missing" | "ready" }
+  | { phase: "making"; task: Make | "draw" }
+  | { phase: "stopped"; task: Make }
+  | { phase: "error"; task: Make | "read"; message: string }
+  | { phase: "unavailable"; reason: string; story?: "missing" | "stale" };
+
+/** The answer, why there is none, or null once nobody waits for it any more. */
+async function ask<T extends { status: string }>(
+  path: string,
+  body: object,
+  signal: AbortSignal,
+  fallback: string,
+): Promise<T | { error: string } | null> {
+  try {
+    const response = await fetch(path, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+      signal,
+    });
+    const data = (await response.json().catch(() => ({}))) as
+      T | { error?: string };
+    if (signal.aborted) return null;
+    if (response.ok && "status" in data) return data;
+    return { error: ("error" in data && data.error) || fallback };
+  } catch {
+    return signal.aborted ? null : { error: fallback };
+  }
+}
+
+const MAKING = {
+  generate: "Reading the code",
+  story: "Writing the story",
+  draw: "Drawing the diagram",
+};
+
+function Making({
+  title,
+  stopLabel,
+  stopRef,
+  onStop,
+}: {
+  title: string;
+  stopLabel: string;
+  stopRef: RefObject<HTMLButtonElement | null>;
+  onStop: () => void;
+}) {
+  const { seconds } = useGenerationClock({ running: true, paused: false });
+  return (
+    <div className={work.statusLine}>
+      <ActivityMark />
+      <span className={work.statusTitle}>{title}</span>
+      <ElapsedTime seconds={seconds} />
+      <button
+        ref={stopRef}
+        type="button"
+        className={work.stop}
+        aria-label={stopLabel}
+        onClick={onStop}
+      >
+        <Square size={12} fill="currentColor" aria-hidden="true" />
+      </button>
+    </div>
+  );
+}
+
+/** What an answer without a drawing leaves on the stage. */
+function toStep(
+  answer: Exclude<DiagramKindResponse, { status: "ready" }>,
+): Step {
+  return answer.status === "unavailable"
+    ? { phase: "unavailable", reason: answer.reason, story: answer.story }
+    : { phase: "missing" };
+}
 
 /** One diagram type other than the map: read on open, made on request, kept with the map it was built from. */
 export function RepositoryDiagramKind({
@@ -41,57 +133,136 @@ export function RepositoryDiagramKind({
   /** The Mermaid source being shown, for Export; null while there is none. */
   onDiagram: (mermaid: string | null) => void;
 }) {
-  const [view, setView] = useState<View>({ phase: "loading" });
+  const [step, setStep] = useState<Step>({ phase: "loading" });
+  // The drawing stays, with its details and export, until its replacement is drawn.
+  const [drawing, setDrawing] = useState<Drawing | null>(null);
+  const [replacement, setReplacement] = useState<Drawing | null>(null);
   const [owner, repo] = repository.split("/");
-  const mounted = useRef(false);
-  useEffect(() => {
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
-    };
+  const { id, label } = kind;
+
+  // One request at a time: a newer one, Stop, another type, another repository
+  // or a new map ends it, and its late answer changes nothing.
+  const current = useRef<AbortController>(undefined);
+  const begin = useCallback(() => {
+    current.current?.abort();
+    current.current = new AbortController();
+    return current.current.signal;
   }, []);
 
   const request = useCallback(
-    async (action: "read" | "generate"): Promise<View> => {
-      const response = await fetch("/api/diagram-kind", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ username: owner, repo, kind: kind.id, action }),
-      });
-      const data = (await response.json().catch(() => ({}))) as
-        DiagramKindResponse | { error?: string };
-      if (!response.ok || !("status" in data)) {
-        return {
-          phase: "error",
-          message:
-            ("error" in data && data.error) ||
-            "This diagram is unavailable right now.",
-        };
-      }
-      return data.status === "ready"
-        ? { phase: "ready", stale: data.stale, record: data.record }
-        : data.status === "unavailable"
-          ? { phase: "unavailable", reason: data.reason, story: data.story }
-          : { phase: "missing" };
-    },
-    [owner, repo, kind.id],
+    (action: "read" | "generate", signal: AbortSignal) =>
+      ask<DiagramKindResponse>(
+        "/api/diagram-kind",
+        { username: owner, repo, kind: id, action },
+        signal,
+        UNAVAILABLE,
+      ),
+    [owner, repo, id],
   );
 
+  const read = useCallback(async () => {
+    const signal = begin();
+    setDrawing(null);
+    setReplacement(null);
+    setStep({ phase: "loading" });
+    const answer = await request("read", signal);
+    if (!answer) return;
+    if ("error" in answer)
+      setStep({ phase: "error", task: "read", message: answer.error });
+    else if (answer.status === "ready") {
+      setDrawing({ run: 0, stale: answer.stale, record: answer.record });
+      setStep({ phase: "ready" });
+    } else setStep(toStep(answer));
+  }, [begin, request]);
+
   useEffect(() => {
-    let current = true;
-    setView({ phase: "loading" });
-    request("read")
-      .catch(() => ({ phase: "missing" }) as View)
-      .then((next) => current && setView(next));
-    return () => {
-      current = false;
+    void read();
+    return () => current.current?.abort();
+  }, [read]);
+
+  const make = async (task: Make) => {
+    const signal = begin();
+    if (task === "story") {
+      setStep({ phase: "making", task });
+      const story = await ask(
+        "/api/story",
+        { username: owner, repo, action: "generate" },
+        signal,
+        "The story is unavailable right now.",
+      );
+      // Stopped: the diagram is not started either.
+      if (!story) return;
+      if ("error" in story)
+        return setStep({ phase: "error", task, message: story.error });
+    }
+    setStep({ phase: "making", task: "generate" });
+    const answer = await request("generate", signal);
+    if (!answer) return;
+    if ("error" in answer)
+      return setStep({
+        phase: "error",
+        task: "generate",
+        message: answer.error,
+      });
+    if (answer.status !== "ready") return setStep(toStep(answer));
+    const made = {
+      run: (drawing?.run ?? 0) + 1,
+      stale: answer.stale,
+      record: answer.record,
     };
-  }, [request]);
+    if (drawing) {
+      setReplacement(made);
+      setStep({ phase: "making", task: "draw" });
+    } else {
+      setDrawing(made);
+      setStep({ phase: "ready" });
+    }
+  };
+  const stop = () => {
+    current.current?.abort();
+    setReplacement(null);
+    setStep({
+      phase: "stopped",
+      task:
+        step.phase === "making" && step.task === "story" ? "story" : "generate",
+    });
+  };
+  const replaced = () => {
+    setDrawing(replacement);
+    setReplacement(null);
+    setStep({ phase: "ready" });
+  };
+  const notReplaced = () => {
+    setReplacement(null);
+    setStep({
+      phase: "error",
+      task: "generate",
+      message: "The new diagram could not be drawn.",
+    });
+  };
 
-  const shown = view.phase === "ready" ? view.record.mermaid : null;
-  useEffect(() => onDiagram(shown), [shown, onDiagram]);
+  // The button that starts a run gives way to Stop, and Stop to the result:
+  // the focus follows instead of falling back to the top of the page.
+  const making = step.phase === "making";
+  const stage = useRef<HTMLDivElement>(null);
+  const stopButton = useRef<HTMLButtonElement>(null);
+  const wasMaking = useRef(false);
+  useEffect(() => {
+    if (
+      making !== wasMaking.current &&
+      document.activeElement === document.body
+    )
+      (making ? stopButton : stage).current?.focus({ preventScroll: true });
+    wasMaking.current = making;
+  }, [making]);
 
-  const parts = view.phase === "ready" ? view.record.parts : undefined;
+  const shown = drawing?.record.mermaid ?? null;
+  useEffect(() => {
+    onDiagram(shown);
+    return () => onDiagram(null);
+  }, [shown, onDiagram]);
+
+  const parts = drawing?.record.parts;
   const [selected, setSelected] = useState<string | null>(null);
   const selectable = useMemo(
     () =>
@@ -115,119 +286,185 @@ export function RepositoryDiagramKind({
         ?.scrollIntoView({ block: "nearest" });
   }, [selected, detailOpen]);
 
-  const generate = async () => {
-    setView({ phase: "generating" });
-    const next = await request("generate").catch(() => ({
-      phase: "error" as const,
-      message: "This diagram is unavailable right now.",
-    }));
-    // Switching to another type while it is made leaves nothing to update.
-    if (mounted.current) setView(next);
-  };
-
-  // A type drawn from the story: make (or remake) the story, then the type.
-  const storyThenGenerate = async () => {
-    setView({ phase: "story" });
-    const response = await fetch("/api/story", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ username: owner, repo, action: "generate" }),
-    }).catch(() => null);
-    if (!mounted.current) return;
-    if (!response?.ok) {
-      const data = (await response?.json().catch(() => ({}))) as
-        { error?: string } | undefined;
-      setView({
-        phase: "error",
-        message: data?.error ?? "The story is unavailable right now.",
-      });
-      return;
-    }
-    await generate();
-  };
-
-  const busy = view.phase === "generating" || view.phase === "story";
-  const makeButton = (label: string, withStory = false) => (
+  const makeButton = (text: string, task: Make | "read") => (
     <button
       type="button"
       className={styles.primary}
-      onClick={withStory ? storyThenGenerate : generate}
-      disabled={busy}
+      onClick={() => void (task === "read" ? read() : make(task))}
     >
-      {view.phase === "story"
-        ? "Writing the story…"
-        : view.phase === "generating"
-          ? "Reading the code…"
-          : label}
+      {text}
     </button>
   );
+  const makeText = {
+    generate: drawing ? "Make it again" : `Make the ${label}`,
+    story: `Make the story, then the ${label}`,
+  };
+  const failure = {
+    read: `Couldn’t open the ${label}`,
+    generate: `Couldn’t make the ${label}`,
+    story: "Couldn’t write the story",
+  };
 
-  if (view.phase === "loading") {
-    return (
-      <div className={shell.note}>
-        <p className={styles.muted}>Loading {kind.label}…</p>
-      </div>
-    );
-  }
-  if (view.phase !== "ready") {
-    return (
-      <div className={shell.note}>
-        <section className={styles.card} aria-label={kind.label}>
-          <div className={styles.cardHeader}>
-            <h2>{kind.label}</h2>
+  /** What is known or happening now, and what the reader can do about it. */
+  const now = () => {
+    switch (step.phase) {
+      case "loading":
+        return (
+          <div className={work.statusLine}>
+            <ActivityMark />
+            <p className={work.statusTitle}>Loading {label}…</p>
           </div>
-          <p className={styles.muted}>{kind.description}</p>
-          {view.phase === "unavailable" && view.story ? (
-            <>
-              <p className={styles.muted}>{view.reason}</p>
-              {makeButton(
-                `${view.story === "stale" ? "Remake" : "Make"} the story, then the ${kind.label}`,
-                true,
-              )}
-            </>
-          ) : view.phase === "unavailable" ? (
-            <p className={styles.muted}>
-              Not available for this repository. {view.reason}
-            </p>
+        );
+      case "missing":
+        return (
+          <>
+            <p className={styles.muted}>Not made for this repository yet.</p>
+            {makeButton(makeText.generate, "generate")}
+          </>
+        );
+      case "making":
+        return (
+          <Making
+            title={MAKING[step.task]}
+            stopLabel={`Stop making the ${label}`}
+            stopRef={stopButton}
+            onStop={stop}
+          />
+        );
+      case "stopped":
+        return (
+          <>
+            <div className={work.statusLine}>
+              <Pause size={17} aria-hidden="true" />
+              <p className={work.statusTitle}>Stopped</p>
+            </div>
+            {makeButton(makeText[step.task], step.task)}
+          </>
+        );
+      case "error":
+        return (
+          <>
+            <div role="alert">
+              <div className={work.statusLine}>
+                <CircleAlert size={17} aria-hidden="true" />
+                <p className={work.statusTitle}>{failure[step.task]}</p>
+              </div>
+              <p className={styles.error}>{step.message}</p>
+            </div>
+            {makeButton("Try again", step.task)}
+          </>
+        );
+      case "unavailable":
+        return step.story ? (
+          <>
+            <p className={styles.muted}>{step.reason}</p>
+            {makeButton(
+              step.story === "stale"
+                ? `Remake the story, then the ${label}`
+                : makeText.story,
+              "story",
+            )}
+          </>
+        ) : (
+          <div>
+            <div className={`${work.statusLine} ${shell.unavailable}`}>
+              <Ban size={17} aria-hidden="true" />
+              <p className={work.statusTitle}>
+                Not available for this repository
+              </p>
+            </div>
+            <p className={styles.muted}>{step.reason}</p>
+          </div>
+        );
+      case "ready":
+        return drawing?.stale && makeButton(makeText.generate, "generate");
+    }
+  };
+  // An error is announced by its alert.
+  const announcement = {
+    loading: `Loading ${label}`,
+    missing: `${label}: not made for this repository yet`,
+    making: step.phase === "making" ? MAKING[step.task] : "",
+    stopped: "Stopped",
+    error: "",
+    unavailable:
+      step.phase === "unavailable" && !step.story
+        ? `${label}: not available for this repository`
+        : `${label}: needs the story first`,
+    ready: `${label} ready`,
+  }[step.phase];
+  const status = (
+    <span className="sr-only" role="status">
+      {announcement}
+    </span>
+  );
+
+  if (!drawing) {
+    return (
+      <>
+        {status}
+        <div ref={stage} tabIndex={-1} className={shell.note}>
+          {step.phase === "loading" ? (
+            <div className={shell.state}>{now()}</div>
           ) : (
-            <>
-              {view.phase === "error" && (
-                <p className={styles.error}>{view.message}</p>
-              )}
-              {makeButton(`Make the ${kind.label}`)}
-            </>
+            <section
+              className={`${styles.card} ${shell.state}`}
+              aria-label={label}
+            >
+              <div className={styles.cardHeader}>
+                <h2>{label}</h2>
+              </div>
+              <p className={styles.muted}>{kind.description}</p>
+              {now()}
+            </section>
           )}
-        </section>
-      </div>
+        </div>
+      </>
     );
   }
 
-  const { record, stale } = view;
+  const { record, stale } = drawing;
   return (
     <>
-      {stale && (
+      {status}
+      {(stale || step.phase !== "ready") && (
         <div className={shell.notice}>
-          <p className={styles.muted}>
-            Made from an older architecture map. It may not match the map shown
-            now.
-          </p>
-          {makeButton("Make it again")}
+          {stale && (
+            <p className={styles.muted}>
+              Made from an older architecture map. It may not match the map
+              shown now.
+            </p>
+          )}
+          {now()}
         </div>
       )}
-      <div className={shell.stage}>
-        <div className={shell.layer} data-diagram-visible="true">
-          <MermaidChart
-            chart={record.mermaid}
-            selectable={selectable}
-            selectedId={selected}
-            onSelect={selectFromDiagram}
-          />
-        </div>
+      <div ref={stage} tabIndex={-1} className={shell.stage}>
+        {[drawing, ...(replacement ? [replacement] : [])].map((layer) => {
+          const visible = layer === drawing;
+          return (
+            <div
+              key={layer.run}
+              className={shell.layer}
+              data-diagram-visible={visible}
+              aria-hidden={!visible}
+              inert={!visible}
+            >
+              <MermaidChart
+                chart={layer.record.mermaid}
+                selectable={visible ? selectable : undefined}
+                selectedId={visible ? selected : null}
+                onSelect={selectFromDiagram}
+                onRenderComplete={visible ? undefined : replaced}
+                onRenderError={visible ? undefined : notReplaced}
+              />
+            </div>
+          );
+        })}
       </div>
       <WorkspacePanel id={detailId} open={detailOpen} onClose={onDetailClose}>
-        <section className={styles.card} aria-label={kind.label}>
+        <section className={styles.card} aria-label={label}>
           <div className={styles.cardHeader}>
-            <h2>{kind.label}</h2>
+            <h2>{label}</h2>
             <span className={styles.ref} title={record.ref}>
               at{" "}
               {record.ref.length === 40 ? record.ref.slice(0, 7) : record.ref}

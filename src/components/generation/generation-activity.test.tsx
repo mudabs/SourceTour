@@ -29,3 +29,42 @@ it("shows the saved explanation rather than its HTML heading and keeps markup in
   expect(screen.getByText("app/Home.tsx").tagName).toBe("CODE");
   expect(document.querySelector("script, img")).toBeNull();
 });
+
+it("reports each step of a run only once it has happened", () => {
+  const graph = {
+    groups: [],
+    nodes: [
+      {
+        id: "a",
+        label: "API",
+        type: "module",
+        description: null,
+        groupId: null,
+        path: "src/api.ts",
+        shape: "box" as const,
+      },
+    ],
+    edges: [],
+  };
+  const { rerender } = render(
+    <GenerationActivity
+      repository="acme/demo"
+      state={{ status: "started", sourceFileCount: 1 }}
+    />,
+  );
+  expect(screen.getByText("1 source file read")).toBeVisible();
+  expect(screen.queryByText("Architecture analyzed")).toBeNull();
+  rerender(
+    <GenerationActivity
+      repository="acme/demo"
+      state={{
+        status: "diagram_compiling",
+        sourceFileCount: 1,
+        explanation: "An API.",
+        graph,
+      }}
+    />,
+  );
+  expect(screen.getByText("Architecture analyzed")).toBeVisible();
+  expect(screen.getByText("1 components · 0 connections")).toBeVisible();
+});

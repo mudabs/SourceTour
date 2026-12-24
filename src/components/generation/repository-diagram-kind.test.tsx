@@ -11,6 +11,7 @@ import type { DiagramKindResponse } from "~/features/diagram/kinds";
 import { RepositoryWorkspace } from "./repository-workspace";
 
 const completions = new Map<string, () => void>();
+const failures = new Map<string, (message: string) => void>();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("next/dynamic", () => ({
   default:
@@ -18,11 +19,13 @@ vi.mock("next/dynamic", () => ({
     (props: {
       chart: string;
       onRenderComplete?: () => void;
+      onRenderError?: (message: string) => void;
       selectable?: ReadonlyMap<string, string>;
       onSelect?: (id: string) => void;
     }) => {
       if (props.onRenderComplete)
         completions.set(props.chart, props.onRenderComplete);
+      if (props.onRenderError) failures.set(props.chart, props.onRenderError);
       return (
         <div data-testid={`chart-${props.chart}`} className="mermaid">
           <svg />
@@ -74,6 +77,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   completions.clear();
+  failures.clear();
   vi.unstubAllGlobals();
   vi.clearAllMocks();
 });
@@ -274,7 +278,10 @@ describe("diagram types on the repository page", () => {
     );
     expect(
       await screen.findByText(/Not available for this repository/),
-    ).toHaveTextContent("No schema files were found.");
+    ).toBeVisible();
+    expect(screen.getByText("No schema files were found.")).toBeVisible();
+    // Nothing the reader can make, unlike a type that is only missing.
+    expect(screen.queryByRole("button", { name: /Make|Try/ })).toBeNull();
     expect(screen.queryByTestId(/chart-flowchart/)).toBeNull();
     expect(screen.getByRole("button", { name: "Export" })).toBeDisabled();
   });
@@ -381,6 +388,29 @@ describe("diagram types on the repository page", () => {
       screen.getByRole("button", { name: "Architecture map" }),
     ).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByRole("button", { name: "Test diagram" })).toBeDisabled();
+
+    // The new map stays in view: nothing made from the old one comes back.
+    rerender(
+      <RepositoryWorkspace
+        repository="acme/demo"
+        loading={false}
+        onRegenerate={vi.fn()}
+        onCancel={vi.fn()}
+        onRenderError={vi.fn()}
+        state={{ status: "complete", startedAt: 1, diagram: "new map" }}
+        kinds={testKinds}
+      />,
+    );
+    act(() => completions.get("new map")?.());
+    expect(
+      screen.getByRole("heading", { level: 1, name: /Architecture map/ }),
+    ).toBeVisible();
+    expect(screen.getByRole("button", { name: "Export" })).toBeEnabled();
+    replies = [{ status: "ready", stale: true, record }];
+    fireEvent.click(screen.getByRole("button", { name: "Test diagram" }));
+    expect(
+      await screen.findByText(/Made from an older architecture map/),
+    ).toBeVisible();
   });
 
   it("marks a type built from an older map as stale", async () => {
@@ -392,5 +422,292 @@ describe("diagram types on the repository page", () => {
     expect(
       screen.getByRole("button", { name: "Make it again" }),
     ).toBeInTheDocument();
+  });
+
+  describe("requests that end late, stop or fail", () => {
+    interface Call {
+      path: string;
+      kind?: string;
+      username?: string;
+      action: string;
+      signal: AbortSignal;
+      answer: (body: unknown, status?: number) => Promise<void>;
+    }
+    let calls: Call[];
+    // Every request waits for its test to answer it, also once it is aborted:
+    // an answer already on its way arrives all the same.
+    const hold = () =>
+      fetchMock.mockImplementation(
+        (path: string, init?: RequestInit) =>
+          new Promise<Response>((resolve) => {
+            calls.push({
+              path,
+              ...(JSON.parse(String(init?.body)) as {
+                kind?: string;
+                action: string;
+              }),
+              signal: init!.signal!,
+              answer: (body, status = 200) =>
+                act(async () => {
+                  resolve(Response.json(body, { status }));
+                  await new Promise((done) => setTimeout(done));
+                }),
+            });
+          }),
+      );
+    const kindCalls = () =>
+      calls.filter(({ path }) => path === "/api/diagram-kind");
+    const last = () => calls.at(-1)!;
+    const made = (mermaid: string, stale = false, title = mermaid) => ({
+      status: "ready",
+      stale,
+      record: {
+        ...record,
+        mermaid,
+        parts: { a: { title, lines: ["Read."] } },
+      },
+    });
+    const kinds = [
+      { id: "aa", label: "Kind A", description: "About A." },
+      { id: "bb", label: "Kind B", description: "About B." },
+    ];
+    const page = (repository = "acme/demo") => (
+      <RepositoryWorkspace
+        repository={repository}
+        loading={false}
+        onRegenerate={vi.fn()}
+        onCancel={vi.fn()}
+        onRenderError={vi.fn()}
+        state={{ status: "complete", diagram: "map", explanation: "" }}
+        kinds={kinds}
+      />
+    );
+    const choose = (name: string) =>
+      fireEvent.click(screen.getByRole("button", { name }));
+    const open = () => {
+      const view = render(page());
+      act(() => completions.get("map")?.());
+      choose("Kind A");
+      return view;
+    };
+    beforeEach(() => {
+      calls = [];
+      hold();
+    });
+    afterEach(() => {
+      fetchMock.mockReset();
+    });
+
+    it("shows only the type chosen last after A, B, A, whatever order the answers take", async () => {
+      open();
+      choose("Kind B");
+      choose("Kind A");
+      const [firstA, onlyB, secondA] = kindCalls();
+      expect(kindCalls().map(({ kind }) => kind)).toEqual(["aa", "bb", "aa"]);
+      expect(firstA!.signal.aborted && onlyB!.signal.aborted).toBe(true);
+
+      await onlyB!.answer(made("late b"));
+      await firstA!.answer(made("late a"));
+      expect(screen.queryByTestId(/chart-late/)).toBeNull();
+      expect(screen.getByRole("button", { name: "Export" })).toBeDisabled();
+      expect(screen.getByRole("button", { name: "Details" })).toBeDisabled();
+
+      await secondA!.answer(made("a"));
+      expect(screen.getByTestId("chart-a")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Export" })).toBeEnabled();
+      expect(screen.queryByTestId(/chart-late/)).toBeNull();
+    });
+
+    it("clears the drawing, its details and its export at once on a switch", async () => {
+      open();
+      await last().answer(made("a", false, "Part of A"));
+      choose("Details");
+      choose("Part of A");
+      choose("Kind B");
+      expect(screen.queryByTestId("chart-a")).toBeNull();
+      expect(screen.queryByText("Part of A")).toBeNull();
+      expect(screen.getByRole("button", { name: "Export" })).toBeDisabled();
+    });
+
+    it("reads the types again for another repository and drops the answer for the first", async () => {
+      const { rerender } = open();
+      const first = last();
+      rerender(page("acme/other"));
+      const second = kindCalls().at(-1)!;
+      expect(second).not.toBe(first);
+      expect(second).toMatchObject({ kind: "aa", action: "read" });
+      await first.answer(made("first repository"));
+      expect(screen.queryByTestId("chart-first repository")).toBeNull();
+    });
+
+    it("never makes anything because a type was chosen", async () => {
+      open();
+      await last().answer({ status: "missing" });
+      expect(
+        screen.getByText("Not made for this repository yet."),
+      ).toBeVisible();
+      choose("Kind B");
+      await last().answer({
+        status: "unavailable",
+        story: "missing",
+        reason: "The map has no story yet.",
+      });
+      expect(screen.getByText("The map has no story yet.")).toBeVisible();
+      choose("Architecture map");
+      choose("Kind A");
+      expect(calls.every(({ action }) => action === "read")).toBe(true);
+    });
+
+    it("says a saved copy could not be read, and reads it again rather than making one", async () => {
+      open();
+      await last().answer(
+        { error: "The diagram is temporarily unavailable." },
+        503,
+      );
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "Couldn’t open the Kind AThe diagram is temporarily unavailable.",
+      );
+      choose("Try again");
+      expect(last().action).toBe("read");
+      await last().answer(made("a"));
+      expect(screen.getByTestId("chart-a")).toBeInTheDocument();
+    });
+
+    it("stops a run, ignores its late answer and can start another", async () => {
+      open();
+      await last().answer({ status: "missing" });
+      screen.getByRole("button", { name: "Make the Kind A" }).focus();
+      choose("Make the Kind A");
+      const stopped = last();
+      const stop = screen.getByRole("button", {
+        name: "Stop making the Kind A",
+      });
+      expect(stop).toHaveFocus();
+      fireEvent.click(stop);
+      expect(stopped.signal.aborted).toBe(true);
+      expect(screen.getByText("Stopped", { selector: "p" })).toBeVisible();
+      expect(document.body).not.toHaveFocus();
+
+      choose("Make the Kind A");
+      await stopped.answer(made("late"));
+      expect(screen.queryByTestId("chart-late")).toBeNull();
+      expect(
+        screen.getByRole("button", { name: "Stop making the Kind A" }),
+      ).toBeVisible();
+      await last().answer(made("a"));
+      expect(screen.getByTestId("chart-a")).toBeInTheDocument();
+    });
+
+    it("does not go on to the diagram when stopped while the story is written", async () => {
+      open();
+      await last().answer({
+        status: "unavailable",
+        story: "missing",
+        reason: "The map has no story yet.",
+      });
+      choose("Make the story, then the Kind A");
+      const story = last();
+      expect(story).toMatchObject({ path: "/api/story", action: "generate" });
+      expect(screen.getAllByText("Writing the story")[0]).toBeInTheDocument();
+      choose("Stop making the Kind A");
+      await story.answer({ status: "ready", story: {} });
+      expect(last()).toBe(story);
+      expect(
+        screen.getByRole("button", { name: "Make the story, then the Kind A" }),
+      ).toBeVisible();
+    });
+
+    it("repeats only the step that failed", async () => {
+      open();
+      await last().answer({
+        status: "unavailable",
+        story: "missing",
+        reason: "The map has no story yet.",
+      });
+      choose("Make the story, then the Kind A");
+      await last().answer({ status: "ready", story: {} });
+      await last().answer({ error: "Please try again." }, 502);
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "Couldn’t make the Kind APlease try again.",
+      );
+      choose("Try again");
+      expect(last()).toMatchObject({
+        path: "/api/diagram-kind",
+        action: "generate",
+      });
+    });
+
+    const exported = async () => {
+      choose("Export");
+      await act(async () => choose("Copy Mermaid"));
+      choose("Export");
+      return (writeText.mock.lastCall as unknown as [string])[0]
+        .split("\n")
+        .at(-1);
+    };
+    const remake = async () => {
+      open();
+      await last().answer(made("old", true));
+      choose("Make it again");
+      expect(screen.getByTestId("chart-old").parentElement).toHaveAttribute(
+        "data-diagram-visible",
+        "true",
+      );
+      expect(screen.getByText(/older architecture map/)).toBeVisible();
+      expect(screen.getByRole("button", { name: "Export" })).toBeEnabled();
+    };
+
+    it("keeps the previous drawing until its replacement is drawn", async () => {
+      await remake();
+      await last().answer(made("new"));
+      expect(screen.getByTestId("chart-old").parentElement).toHaveAttribute(
+        "data-diagram-visible",
+        "true",
+      );
+      expect(screen.getByTestId("chart-new").parentElement).toHaveAttribute(
+        "data-diagram-visible",
+        "false",
+      );
+      expect(await exported()).toBe("old");
+      act(() => completions.get("new")?.());
+      expect(screen.queryByTestId("chart-old")).toBeNull();
+      expect(screen.getByTestId("chart-new").parentElement).toHaveAttribute(
+        "data-diagram-visible",
+        "true",
+      );
+      expect(screen.queryByText(/older architecture map/)).toBeNull();
+      expect(await exported()).toBe("new");
+    });
+
+    it.each([
+      ["is stopped", () => Promise.resolve(choose("Stop making the Kind A"))],
+      ["fails", () => last().answer({ error: "Please try again." }, 502)],
+      [
+        "has nothing to draw",
+        () =>
+          last().answer({ status: "unavailable", reason: "No files found." }),
+      ],
+      [
+        "cannot be drawn",
+        async () => {
+          await last().answer(made("broken"));
+          act(() => failures.get("broken")?.("Invalid graph"));
+        },
+      ],
+    ])(
+      "keeps the previous drawing, still marked as old, when a remake %s",
+      async (_name, end) => {
+        await remake();
+        await end();
+        expect(screen.getByTestId("chart-old").parentElement).toHaveAttribute(
+          "data-diagram-visible",
+          "true",
+        );
+        expect(screen.queryByTestId("chart-broken")).toBeNull();
+        expect(screen.getByText(/older architecture map/)).toBeVisible();
+        expect(screen.queryByRole("button", { name: /^Stop/ })).toBeNull();
+        expect(await exported()).toBe("old");
+      },
+    );
   });
 });
