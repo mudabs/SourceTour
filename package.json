@@ -19,6 +19,7 @@
     "browse:migrate-index": "bun scripts/migrate-browse-index.ts",
     "browse:create-index": "bun scripts/create-browse-index.ts",
     "diagram:delete": "bun scripts/delete-diagram.ts",
+    "canvas:states": "bun scripts/canvas-states/capture.ts",
     "release:smoke": "bun scripts/release-smoke.ts",
     "report:fetch": "bun scripts/architecture-report/fetch.ts",
     "report:compute": "bun scripts/architecture-report/compute.ts",

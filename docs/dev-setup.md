@@ -130,6 +130,8 @@ This is the same sequence CI runs. `workers/presence` has its own lockfile and C
 
 The test suite includes real Mermaid parser contract tests for the deterministic graph compiler, API route tests, cancellation and quota tests, storage concurrency tests, and browser-rendering safety tests.
 
+To compare a visual change with the SourceTour 2.0 design, see [Canvas comparison](canvas-comparison.md).
+
 ## Troubleshooting
 
 - **Typecheck or build fails on files under `.next/dev/types`.** `tsconfig.json` includes the route type validators that `next dev` generates there, and a stale copy from an older checkout can break `bun run typecheck` and `bun run build`. Delete it with `rm -rf .next/dev`; the next `bun run dev` regenerates it.
