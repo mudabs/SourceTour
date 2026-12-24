@@ -135,8 +135,8 @@ export default function MainCard() {
                     variant="outline"
                     title={`${entry.owner}/${entry.repo}`}
                     aria-label={`${entry.owner}/${entry.repo}`}
-                    // One line: two on phones, four on wider screens, long names cut short.
-                    className={`${CHIP_CLASS} max-w-[6.5rem] min-w-0 ${index >= 2 ? "hidden sm:inline-flex" : ""}`}
+                    // One line: two on phones and tablets, four on wider screens, long names cut short.
+                    className={`${CHIP_CLASS} max-w-[6.5rem] min-w-0 ${index >= 2 ? "hidden min-[826px]:inline-flex" : ""}`}
                     onClick={() => {
                       captureAnalyticsEvent("recent_diagram_clicked", {
                         repository: `${entry.owner}/${entry.repo}`,

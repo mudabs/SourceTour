@@ -9,6 +9,7 @@ import type {
   DiagramKindResponse,
 } from "~/features/diagram/kinds";
 import { loadDiagramRenderer } from "./load-diagram-renderer";
+import { revealLinkedView } from "~/features/diagram/view-link";
 import styles from "./story.module.css";
 import workspaceStyles from "./workspace.module.css";
 
@@ -25,11 +26,14 @@ export function RepositoryDiagramKind({
   repository,
   kind,
   zooming,
+  linked = false,
   onDiagram,
 }: {
   repository: string;
   kind: DiagramKindOption;
   zooming: boolean;
+  /** The address asked for this type, so it scrolls into view once. */
+  linked?: boolean;
   /** The Mermaid source being shown, for Export; null while there is none. */
   onDiagram: (mermaid: string | null) => void;
 }) {
@@ -101,6 +105,18 @@ export function RepositoryDiagramKind({
     document.getElementById(`part-${id}`)?.scrollIntoView({ block: "nearest" });
   }, []);
 
+  const main = useRef<HTMLDivElement>(null);
+  const revealed = useRef(false);
+  const reveal = useCallback(() => {
+    if (!linked || revealed.current) return;
+    revealed.current = true;
+    revealLinkedView(main.current);
+  }, [linked]);
+  // A drawn diagram calls this itself, once the page is long enough to scroll.
+  useEffect(() => {
+    if (view.phase !== "loading" && view.phase !== "ready") reveal();
+  }, [view.phase, reveal]);
+
   const generate = async () => {
     setView({ phase: "generating" });
     const next = await request("generate").catch(() => ({
@@ -153,7 +169,7 @@ export function RepositoryDiagramKind({
   }
   if (view.phase !== "ready") {
     return (
-      <section className={styles.card} aria-label={kind.label}>
+      <section ref={main} className={styles.card} aria-label={kind.label}>
         <div className={styles.cardHeader}>
           <h2>{kind.label}</h2>
         </div>
@@ -205,7 +221,11 @@ export function RepositoryDiagramKind({
           </>
         )}
       </section>
-      <div className={workspaceStyles.diagram} data-zooming={zooming}>
+      <div
+        ref={main}
+        className={workspaceStyles.diagram}
+        data-zooming={zooming}
+      >
         <div className={workspaceStyles.graphLayer} data-diagram-visible="true">
           <MermaidChart
             chart={record.mermaid}
@@ -214,6 +234,7 @@ export function RepositoryDiagramKind({
             selectable={selectable}
             selectedId={selected}
             onSelect={selectFromDiagram}
+            onRenderComplete={reveal}
           />
         </div>
       </div>

@@ -14,6 +14,8 @@ import {
   DIAGRAM_KIND_OPTIONS,
   type DiagramKindOption,
 } from "~/features/diagram/kinds";
+import { NO_STORED_MAP, revealLinkedView } from "~/features/diagram/view-link";
+import { useViewLink } from "~/hooks/use-view-link";
 import { GenerationAuditPanel } from "~/components/generation-audit-panel";
 import { loadDiagramRenderer } from "./load-diagram-renderer";
 import { GenerationActivity } from "./generation-activity";
@@ -83,10 +85,22 @@ export function RepositoryWorkspace({
   const [showVideo, setShowVideo] = useState(false);
   const [selectedKind, setKind] = useState<DiagramKindOption | null>(null);
   const [kindDiagram, setKindDiagram] = useState<string | null>(null);
+  const [linkedView, clearLinkedView] = useViewLink();
+  useEffect(() => {
+    if (!linkedView) return;
+    setKindDiagram(null);
+    setKind(kinds.find((option) => option.id === linkedView) ?? null);
+  }, [linkedView, kinds]);
   // Other types show only beside a drawn map; a run always shows the map.
   const kindsVisible =
     kinds.length > 0 && Boolean(presented) && ready && !active;
   const kind = kindsVisible ? selectedKind : null;
+  const kindButtons = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    // The tour and the other types appear later, and scroll to themselves.
+    if (linkedView === "map" && kindsVisible)
+      revealLinkedView(kindButtons.current?.nextElementSibling);
+  }, [linkedView, kindsVisible]);
   const videoId = useId();
   const videoVisible = Boolean(video) && toolbarVisible && showVideo;
   const workspace = useRef<HTMLElement>(null);
@@ -121,6 +135,7 @@ export function RepositoryWorkspace({
     focusRun.current = document.activeElement === regenerate.current;
     setShowHistory(false);
     setKind(null);
+    clearLinkedView();
     onRegenerate();
   };
   const cancelGeneration = () => {
@@ -209,6 +224,11 @@ export function RepositoryWorkspace({
                   stopRef={stop}
                   onCancel={cancelGeneration}
                   onRetry={regenerateDiagram}
+                  retryLabel={
+                    state.errorCode === NO_STORED_MAP
+                      ? "Make the diagram"
+                      : undefined
+                  }
                 />
               )}
               <GenerationFeedback
@@ -254,7 +274,12 @@ export function RepositoryWorkspace({
         {announcement}
       </span>
       {kindsVisible && (
-        <div className={styles.kinds} role="group" aria-label="Diagram type">
+        <div
+          ref={kindButtons}
+          className={styles.kinds}
+          role="group"
+          aria-label="Diagram type"
+        >
           {[null, ...kinds].map((option) => (
             <button
               key={option?.id ?? "map"}
@@ -263,6 +288,7 @@ export function RepositoryWorkspace({
               aria-pressed={kind?.id === option?.id}
               onClick={() => {
                 if (option?.id === kind?.id) return;
+                clearLinkedView();
                 setKindDiagram(null);
                 setKind(option);
               }}
@@ -278,6 +304,7 @@ export function RepositoryWorkspace({
           repository={repository}
           kind={kind}
           zooming={zooming}
+          linked={linkedView === kind.id}
           onDiagram={setKindDiagram}
         />
       ) : (
@@ -285,6 +312,7 @@ export function RepositoryWorkspace({
           repository={repository}
           getSvg={getSvg}
           enabled={Boolean(presented) && ready && !active}
+          startTour={linkedView === "tour"}
         />
       )}
       <div

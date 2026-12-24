@@ -18,6 +18,7 @@ import {
   type GenerationOutcome,
   useDiagramStream,
 } from "~/hooks/diagram/useDiagramStream";
+import { NO_STORED_MAP, readViewLink } from "~/features/diagram/view-link";
 import { isExampleRepo } from "~/lib/exampleRepos";
 
 type DiagramStateSyncMode = "foreground" | "background";
@@ -372,6 +373,18 @@ export function useDiagram(
           reportStoredView(stateRecord.visibility);
         }
         if (hasStoredDiagram || mode === "background") {
+          return;
+        }
+
+        // A direct link asks for something already made, so it never starts a run.
+        if (readViewLink()) {
+          setState((prev) => ({
+            ...prev,
+            status: "error",
+            error:
+              "This link opens a saved diagram, and this repository has none yet.",
+            errorCode: NO_STORED_MAP,
+          }));
           return;
         }
 

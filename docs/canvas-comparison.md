@@ -75,7 +75,6 @@ Recorded on 2026-12-23 at the `canvas` commit `7bbdf19`, before any of these pic
 
 | Area                     | Design                                             | App today                                                                                                          |
 | ------------------------ | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| Home                     | Three example cards below the entry form           | Rows of example and recent repositories below the entry form                                                       |
 | Diagram list             | Grouped sidebar at 1024 and 736 px, open or folded | Rows of buttons above the diagram                                                                                  |
 | Phone diagram list       | Drawer                                             | Full-width buttons that push the diagram off the first screen. `drawer-phone` shows this                           |
 | Workspace                | Diagram fills the screen under the header          | Page scrolls: toolbar, buttons, story card, then the diagram                                                       |

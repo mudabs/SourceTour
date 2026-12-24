@@ -1,5 +1,6 @@
 import type { DiagramStreamState } from "~/features/diagram/types";
 import { githubAccessTitle } from "~/features/diagram/github-access";
+import { NO_STORED_MAP } from "~/features/diagram/view-link";
 import { generationStep } from "./progress";
 
 function generationTitle(state: DiagramStreamState) {
@@ -42,8 +43,10 @@ export function feedbackState(
         ? "Generation stopped"
         : renderFailed
           ? "Couldn’t display the diagram"
-          : (githubAccessTitle(state.errorCode) ??
-            "Couldn’t generate the diagram"),
+          : state.errorCode === NO_STORED_MAP
+            ? "No diagram yet"
+            : (githubAccessTitle(state.errorCode) ??
+              "Couldn’t generate the diagram"),
       description: cancelled ? "" : state.error,
     };
   return {

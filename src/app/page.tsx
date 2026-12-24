@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import MainCard from "~/components/main-card";
+import { ExampleCards } from "~/components/example-cards";
 import Hero from "~/components/hero";
 import { JsonLd } from "~/components/json-ld";
 import { NewBadge } from "~/components/new-badge";
@@ -80,6 +81,7 @@ export default function HomePage() {
           </Link>
         )}
       </Hero>
+      <ExampleCards />
     </main>
   );
 }
