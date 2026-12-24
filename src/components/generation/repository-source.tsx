@@ -8,12 +8,14 @@ export function RepositorySource({
   stopRef,
   onCancel,
   onRetry,
+  retryLabel = "Try again",
 }: {
   repository: string;
   active: boolean;
   stopRef: RefObject<HTMLButtonElement | null>;
   onCancel: () => void;
   onRetry: () => void;
+  retryLabel?: string;
 }) {
   const [owner, name] = repository.split("/");
   return (
@@ -41,7 +43,7 @@ export function RepositorySource({
           </button>
         ) : (
           <button type="button" className={styles.primary} onClick={onRetry}>
-            Try again <ArrowUpRight size={15} aria-hidden="true" />
+            {retryLabel} <ArrowUpRight size={15} aria-hidden="true" />
           </button>
         )}
       </div>

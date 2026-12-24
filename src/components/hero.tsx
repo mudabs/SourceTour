@@ -89,7 +89,7 @@ function Terrain() {
 /** The home page's first screen: the headline and, as children, the entry form. */
 export default function Hero({ children }: { children: ReactNode }) {
   return (
-    <section className="relative isolate mx-auto min-h-[402px] max-w-[1440px] px-[clamp(20px,4.6vw,50px)] pt-[61px] pb-[26px] max-[570px]:pt-20">
+    <section className="relative isolate mx-auto min-h-[402px] max-w-[1440px] px-[clamp(20px,4.6vw,50px)] pt-[61px] pb-[26px] max-[570px]:min-h-0 max-[570px]:pt-20">
       <Terrain />
       <div className="w-[52%] max-w-[487px] max-[825px]:w-[55%] max-[700px]:w-[64%] max-[570px]:w-full max-[570px]:max-w-none">
         <h1 className="text-[clamp(38px,5.45vw,62px)] leading-[0.99] font-[650] tracking-[-0.072em] max-[570px]:text-[clamp(37px,9.5vw,49px)] max-[570px]:[text-shadow:0_0_12px_hsl(var(--background))]">

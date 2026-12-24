@@ -34,6 +34,8 @@ The architecture map is made first, with AI. The other types are made on request
 | Activity             | The map and the files it cites                           | Yes                                                     |
 | Use cases            | README, routes, pages and commands                       | Yes                                                     |
 
+To link straight to a view, add `#tour`, `#map` or a type's id to the page address, such as `/ollama/ollama#tour` or `/mudabs/proctor#class`. The ids are in `src/features/diagram/kinds.ts`. A link only opens what is stored. It never starts a generation: if nothing is stored, the page says so and offers a button.
+
 What to know when reading them:
 
 - Repository code is read, never run.

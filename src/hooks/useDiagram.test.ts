@@ -539,6 +539,24 @@ describe("useDiagram", () => {
     );
     expect(runGeneration).not.toHaveBeenCalled();
   });
+  it.each(["#map", "#tour", "#class"])(
+    "does not start a paid generation for the direct link %s",
+    async (fragment) => {
+      window.history.replaceState(null, "", `/acme/demo${fragment}`);
+      const { result } = renderHook(() => useDiagram("acme", "demo"));
+      await waitFor(() => expect(result.current.loading).toBe(false));
+      expect(result.current.state).toMatchObject({
+        status: "error",
+        errorCode: "NO_STORED_MAP",
+      });
+      expect(runGeneration).not.toHaveBeenCalled();
+
+      // Only the visitor's own request makes it.
+      window.history.replaceState(null, "", "/");
+      await act(async () => result.current.handleRegenerate());
+      expect(runGeneration).toHaveBeenCalledOnce();
+    },
+  );
   it("allows recovery of a saved example after its lookup failed", async () => {
     getDiagramState.mockRejectedValueOnce(new Error("Connection interrupted"));
     const { result } = renderHook(() => useDiagram("pallets", "flask"));

@@ -9,6 +9,7 @@ import {
   X,
 } from "lucide-react";
 
+import { revealLinkedView } from "~/features/diagram/view-link";
 import styles from "./story.module.css";
 
 interface StoryEvidence {
@@ -67,10 +68,13 @@ export function RepositoryStory({
   repository,
   getSvg,
   enabled,
+  startTour = false,
 }: {
   repository: string;
   getSvg: () => SVGSVGElement | null;
   enabled: boolean;
+  /** Open the tour as soon as there is a story. */
+  startTour?: boolean;
 }) {
   const [phase, setPhase] = useState<Phase>("idle");
   const [story, setStory] = useState<DiagramStory | null>(null);
@@ -83,6 +87,7 @@ export function RepositoryStory({
   } | null>(null);
   const [owner, repo] = repository.split("/");
   const partPanel = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLElement>(null);
 
   const request = useCallback(
     async (action: "read" | "generate") => {
@@ -117,6 +122,14 @@ export function RepositoryStory({
       })
       .catch(() => setPhase("missing"));
   }, [enabled, phase, request]);
+
+  useEffect(() => {
+    if (!startTour || (phase !== "ready" && phase !== "missing")) return;
+    revealLinkedView(panel.current);
+    if (!story) return;
+    setPart(null);
+    setStep(0);
+  }, [startTour, phase, story]);
 
   const generate = async () => {
     setPhase("generating");
@@ -201,7 +214,7 @@ export function RepositoryStory({
 
   if (!story) {
     return (
-      <section className={styles.card} aria-label="Story">
+      <section ref={panel} className={styles.card} aria-label="Story">
         <div className={styles.cardHeader}>
           <BookOpen aria-hidden size={18} />
           <h2>The story behind this diagram</h2>
@@ -227,7 +240,7 @@ export function RepositoryStory({
   const current = step !== null ? story.steps[step] : null;
   const explained = part ? story.parts[part.id] : undefined;
   return (
-    <section className={styles.card} aria-label="Story">
+    <section ref={panel} className={styles.card} aria-label="Story">
       <div className={styles.cardHeader}>
         <BookOpen aria-hidden size={18} />
         <h2>The story</h2>
