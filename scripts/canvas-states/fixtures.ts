@@ -247,6 +247,13 @@ function kindAnswer(kind: unknown): DiagramKindResponse {
           summary: "2 of the 3 files read import one another.",
         }),
       };
+    case "use-case":
+      return {
+        status: "unavailable",
+        story: "missing",
+        reason:
+          "This diagram starts from the map's story, and the map has no story yet.",
+      };
     case "erd":
       return {
         status: "unavailable",
@@ -260,6 +267,27 @@ function kindAnswer(kind: unknown): DiagramKindResponse {
 export interface Answer {
   status: number;
   body: unknown;
+}
+
+/** An answer that never comes, so a run stays in progress for its picture. */
+export const HELD: Answer = { status: 0, body: null };
+
+/** What making a type gets: one is held, one asks for the story, one fails. */
+function makeAnswer(kind: unknown): Answer | null {
+  switch (kind) {
+    case "activity":
+    case "imports":
+      return HELD;
+    case "deployment":
+      return {
+        status: 502,
+        body: {
+          error: "The diagram could not be made right now. Please try again.",
+        },
+      };
+    default:
+      return null;
+  }
 }
 
 /**
@@ -302,14 +330,17 @@ export function answer(url: URL, postData = "{}"): Answer | null {
         : { status: 404, body: { error: "Not found." } };
     }
     case "/api/story":
-      if (body.action !== "read") return null;
+      if (body.action !== "read")
+        return repository === PUBLIC_REPO ? HELD : null;
       return ok(
         repository === PUBLIC_REPO
           ? { status: "ready", story: STORY }
           : { status: "missing" },
       );
     case "/api/diagram-kind":
-      return body.action === "read" ? ok(kindAnswer(body.kind)) : null;
+      return body.action === "read"
+        ? ok(kindAnswer(body.kind))
+        : makeAnswer(body.kind);
     case "/api/generate/stream":
       return repository === FAILING_REPO
         ? {

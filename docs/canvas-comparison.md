@@ -10,7 +10,7 @@ You need `bun install` and Google Chrome. Set `CHROME_PATH` if Chrome is not in 
 bun run canvas:states
 ```
 
-It takes about two minutes and writes to `tmp/canvas-states/` (ignored by git):
+It takes about three minutes and writes to `tmp/canvas-states/` (ignored by git):
 
 - `index.html`: every state side by side. Open it in a browser.
 - `<state>.png`: the app.
@@ -58,8 +58,18 @@ The public repository is `/canvas-sample/atlas`, the private one `/canvas-sample
 | `message`         | 1024 × 761 | dark  | `30-message`         | Sequence, Details, message 2             | `type-sequence`, `select-m2` |
 | `stale`           | 1024 × 761 | dark  | None                 | File dependencies made from an older map | None                         |
 | `unavailable`     | 1024 × 761 | dark  | None                 | Entity relationships                     | None                         |
+| `missing`         | 1024 × 761 | dark  | None                 | Activity, not made yet                   | None                         |
+| `making`          | 1024 × 761 | dark  | None                 | Activity, being made                     | None                         |
+| `remaking`        | 1024 × 761 | dark  | None                 | File dependencies, being made again      | None                         |
+| `remaking-phone`  | 390 × 780  | dark  | None                 | File dependencies, being made again      | None                         |
+| `needs-story`     | 1024 × 761 | dark  | None                 | Use cases, the map has no story          | None                         |
+| `making-story`    | 1024 × 761 | dark  | None                 | Use cases, the story being written       | None                         |
+| `stopped`         | 1024 × 761 | dark  | None                 | Activity, stopped                        | None                         |
+| `make-failed`     | 1024 × 761 | light | None                 | Deployment could not be made             | None                         |
 | `failure`         | 1024 × 761 | dark  | None                 | A repository whose generation fails      | None                         |
 | `private`         | 1024 × 761 | dark  | None                 | An invented private repository           | None                         |
+
+A state that shows a run in progress gets an answer that never comes, and its clock is hidden.
 
 Each state waits for its content, then for the fonts, then until two pictures in a row are identical.
 
@@ -74,7 +84,7 @@ Each state waits for its content, then for the fonts, then until two pictures in
 
 ## Known gaps
 
-Recorded on 2026-12-23 at the `canvas` commit `7bbdf19` and updated with the workspace shell (#57), the grouped sidebar (#58) and the phone drawer (#59). The issue that closes a gap should remove its row.
+Recorded on 2026-12-23 at the `canvas` commit `7bbdf19` and updated with the workspace shell (#57), the grouped sidebar (#58), the phone drawer (#59) and the states of a diagram type (#60). The issue that closes a gap should remove its row.
 
 | Area             | Design                                     | App today                                                                              |
 | ---------------- | ------------------------------------------ | -------------------------------------------------------------------------------------- |

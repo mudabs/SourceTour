@@ -5,7 +5,7 @@ import { CircleAlert, LockKeyhole, Pause } from "lucide-react";
 import type { DiagramStreamState } from "~/features/diagram/types";
 import { githubAccessTitle } from "~/features/diagram/github-access";
 import { ActivityMark } from "./activity-mark";
-import { useGenerationClock } from "./generation-status";
+import { ElapsedTime, useGenerationClock } from "./generation-status";
 import { ExpandedActivity } from "./generation-activity";
 import { feedbackState } from "./feedback-state";
 import styles from "./workspace.module.css";
@@ -57,14 +57,7 @@ export function GenerationFeedback({
         >
           {title}
         </h2>
-        {!failed && (
-          <span
-            className={styles.elapsed}
-            aria-label={`${seconds} seconds elapsed`}
-          >
-            {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}
-          </span>
-        )}
+        {!failed && <ElapsedTime seconds={seconds} />}
       </div>
       {description && <p className={styles.description}>{description}</p>}
       {hasPrevious && (

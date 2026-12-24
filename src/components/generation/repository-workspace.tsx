@@ -98,6 +98,13 @@ export function RepositoryWorkspace({
     setKind(kinds.find((option) => option.id === linkedView) ?? null);
     setPanel(linkedView === "tour" ? "detail" : null);
   }, [linkedView, kinds]);
+  // Every new run returns to the map, also one a dialog on the page started.
+  useEffect(() => {
+    if (state.startedAt === undefined) return;
+    setPanel((open) => (open === "detail" ? null : open));
+    setKind(null);
+    clearLinkedView();
+  }, [state.startedAt, clearLinkedView]);
   // Other types show only beside a drawn map; a run always shows the map.
   const kindsReady = Boolean(presented) && ready && !active;
   const kind = kindsReady ? selectedKind : null;
@@ -229,7 +236,7 @@ export function RepositoryWorkspace({
             )}
           </div>
           <span className="sr-only" role="status">
-            {announcement}
+            {kind ? "" : announcement}
           </span>
           <div
             hidden={Boolean(kind)}
@@ -275,6 +282,8 @@ export function RepositoryWorkspace({
               onClose={closePanel}
             >
               <RepositoryStory
+                // The story of the previous map does not explain a new one.
+                key={presented?.key}
                 repository={repository}
                 getSvg={getSvg}
                 enabled={kindsReady}

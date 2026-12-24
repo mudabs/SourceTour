@@ -6,6 +6,7 @@ import { settingNames, STATES } from "../../scripts/canvas-states/capture";
 import {
   answer,
   FAILING_REPO,
+  HELD,
   PRIVATE_REPO,
   PUBLIC_REPO,
 } from "../../scripts/canvas-states/fixtures";
@@ -62,13 +63,27 @@ describe("Canvas comparison states", () => {
   it("refuses to generate, to store keys, and anything it does not know", () => {
     for (const [route, body] of [
       ["/api/generate/stream", about(PUBLIC_REPO)],
-      ["/api/story", about(PUBLIC_REPO, { action: "generate" })],
+      ["/api/story", about(PRIVATE_REPO, { action: "generate" })],
       ["/api/diagram-kind", about(PUBLIC_REPO, { action: "generate" })],
       ["/api/diagram-state", about("ollama/ollama")],
       ["/api/credentials", { action: "set", credential: "github_pat" }],
       ["/api/browse-index", {}],
     ] as const)
       expect(ask(route, body)).toBeNull();
+  });
+
+  it("leaves a run that a state starts unanswered, or fails it", () => {
+    const make = (id: string) =>
+      ask(
+        "/api/diagram-kind",
+        about(PUBLIC_REPO, { kind: id, action: "generate" }),
+      );
+    expect(ask("/api/story", about(PUBLIC_REPO, { action: "generate" }))).toBe(
+      HELD,
+    );
+    expect(make("activity")).toBe(HELD);
+    expect(make("deployment")!.status).toBe(502);
+    expect(make("class")).toBeNull();
   });
 
   it("never finds the private sample where public diagrams are looked up", () => {

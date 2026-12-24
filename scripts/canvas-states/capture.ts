@@ -18,7 +18,13 @@ import puppeteer, {
   type Page,
 } from "puppeteer-core";
 
-import { answer, FAILING_REPO, PRIVATE_REPO, PUBLIC_REPO } from "./fixtures";
+import {
+  answer,
+  FAILING_REPO,
+  HELD,
+  PRIVATE_REPO,
+  PUBLIC_REPO,
+} from "./fixtures";
 
 type Theme = "dark" | "light";
 type Steps = (page: Page) => Promise<unknown>;
@@ -109,21 +115,46 @@ const drawer: Steps = async (page) => {
   await page.locator('[aria-label="Show all diagrams"]').click();
   await page.waitForSelector('[aria-label="Close diagrams"]');
 };
-const drawerChoice: Steps = async (page) => {
-  await drawer(page);
-  await page.evaluate(() =>
-    [...document.querySelectorAll<HTMLElement>('[role="dialog"] button')]
-      .find((button) => button.textContent === "Class diagram")!
-      .click(),
-  );
-  await page.waitForSelector('section[aria-label="Class diagram"]');
-  await page.waitForSelector(MAP);
-};
 const message: Steps = async (page) => {
   await kind("Sequence")(page);
   await clickButton(page, "Details");
   await page.locator("#part-m2 button").click();
   await page.waitForSelector("#part-m2-details");
+};
+const phoneKind =
+  (label: string): Steps =>
+  async (page) => {
+    await drawer(page);
+    await page.evaluate(
+      (text) =>
+        [...document.querySelectorAll<HTMLElement>('[role="dialog"] button')]
+          .find((button) => button.textContent === text)!
+          .click(),
+      label,
+    );
+    await page.waitForSelector(`section[aria-label="${label}"]`);
+    await page.waitForSelector(MAP);
+  };
+/** Opens a type, presses its button and waits for what follows. */
+const making =
+  (open: Steps, button: string, result: string): Steps =>
+  async (page) => {
+    await open(page);
+    await clickButton(page, button);
+    await page.waitForSelector(`::-p-text(${result})`);
+    // The clock counts on: its digits would change the picture every second.
+    await page.addStyleTag({
+      content: '[aria-label$="seconds elapsed"] { visibility: hidden }',
+    });
+  };
+const stopped: Steps = async (page) => {
+  await making(
+    kind("Activity", false),
+    "Make the Activity",
+    "Reading the code",
+  )(page);
+  await page.locator('[aria-label="Stop making the Activity"]').click();
+  await page.waitForSelector("p::-p-text(Stopped)");
 };
 const failure: Steps = (page) =>
   page.waitForSelector("::-p-text(Sample failure)");
@@ -169,7 +200,10 @@ export const STATES: readonly CanvasState[] = [
   repo("rail", "06-rail", [1024, 722], rail, ["toggle"]),
   repo("map-phone", "08-phone", [390, 650], map, []),
   repo("drawer-phone", "07-picker", PHONE, drawer, ["toggle"]),
-  repo("chosen-phone", null, PHONE, drawerChoice, ["toggle", "type-class"]),
+  repo("chosen-phone", null, PHONE, phoneKind("Class diagram"), [
+    "toggle",
+    "type-class",
+  ]),
   repo("selected", "12-source", DESKTOP, selected, ["select-diagram_hook"]),
   repo("selected-tablet", null, TABLET, selected, ["select-diagram_hook"]),
   repo("selected-phone", null, PHONE, selected, ["select-diagram_hook"]),
@@ -200,6 +234,49 @@ export const STATES: readonly CanvasState[] = [
   ]),
   repo("stale", null, DESKTOP, kind("File dependencies"), null),
   repo("unavailable", null, DESKTOP, kind("Entity relationships", false), null),
+  repo("missing", null, DESKTOP, kind("Activity", false), null),
+  repo(
+    "making",
+    null,
+    DESKTOP,
+    making(kind("Activity", false), "Make the Activity", "Reading the code"),
+    null,
+  ),
+  repo(
+    "remaking",
+    null,
+    DESKTOP,
+    making(kind("File dependencies"), "Make it again", "Reading the code"),
+    null,
+  ),
+  repo(
+    "remaking-phone",
+    null,
+    PHONE,
+    making(phoneKind("File dependencies"), "Make it again", "Reading the code"),
+    null,
+  ),
+  repo("needs-story", null, DESKTOP, kind("Use cases", false), null),
+  repo(
+    "making-story",
+    null,
+    DESKTOP,
+    making(
+      kind("Use cases", false),
+      "Make the story, then the Use cases",
+      "Writing the story",
+    ),
+    null,
+  ),
+  repo("stopped", null, DESKTOP, stopped, null),
+  repo(
+    "make-failed",
+    null,
+    DESKTOP,
+    making(kind("Deployment", false), "Make the Deployment", "Couldn’t make"),
+    null,
+    { theme: "light" },
+  ),
   repo("failure", null, DESKTOP, failure, null, { repository: FAILING_REPO }),
   repo("private", null, DESKTOP, map, null, {
     repository: PRIVATE_REPO,
@@ -342,6 +419,12 @@ async function openState(
         `${state.name}: ${request.method()} ${url.origin}${url.pathname}`,
       );
       return void request.abort();
+    }
+    if (reply === HELD) {
+      // Only these states press the button that starts a run.
+      if (!/^(re)?making|^stopped$/.test(state.name))
+        refused.add(`${state.name}: started ${url.pathname}`);
+      return;
     }
     void request.respond({
       status: reply.status,
