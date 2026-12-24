@@ -63,8 +63,9 @@ export function CSPostHogProvider({ children }: { children: React.ReactNode }) {
   return (
     <ThemeProvider
       attribute="class"
-      defaultTheme="light"
-      enableSystem={false}
+      // A first visit follows the device; a saved choice always wins.
+      defaultTheme="system"
+      enableSystem
       storageKey="gitdiagram-theme"
     >
       <AnalyticsAfterCredentialMigration />
