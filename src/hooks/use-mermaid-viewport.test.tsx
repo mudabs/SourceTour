@@ -236,7 +236,7 @@ describe("viewport geometry and motion", () => {
     const { result, diagramElement } = setupInteractiveViewport();
     act(() => result.current.stepZoom(1.18));
     expect(readView(diagramElement).scale).toBeCloseTo(5.52 * 1.18);
-    expect(result.current.formattedZoom).toBe("118%");
+    expect(result.current.formattedZoom).toBe("651%");
   });
   it("preserves the content at the center while resizing a zoomed canvas", () => {
     let resize = () => {};

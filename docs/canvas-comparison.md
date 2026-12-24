@@ -15,7 +15,7 @@ It takes about two minutes and writes to `tmp/canvas-states/` (ignored by git):
 - `index.html`: every state side by side. Open it in a browser.
 - `<state>.png`: the app.
 - `<state>.layout.png`: the app with the diagram hidden.
-- `hashes.txt`: one line per state. Two runs of the same code on the same computer give the same file. (In light mode a soft shadow can differ by one shade, which changes a hash but nothing you can see.) Fonts are drawn differently on other systems, so do not compare hashes between computers.
+- `hashes.txt`: one line per state. Two runs of the same code on the same computer give the same file. (Two light states have been seen to differ between runs by one shade in some 160 pixels around the buttons beside the title, which changes a hash but nothing you can see.) Fonts are drawn differently on other systems, so do not compare hashes between computers.
 
 | Option                           | Effect                                                        |
 | -------------------------------- | ------------------------------------------------------------- |
@@ -77,7 +77,7 @@ Recorded on 2026-12-23 at the `canvas` commit `7bbdf19` and updated with the wor
 | ------------------ | -------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
 | Diagram list       | Grouped sidebar at 1024 and 736 px, open or folded, with icons and a count | A plain list in the sidebar's place                                                    |
 | Phone diagram list | Drawer                                                                     | One row to swipe. `drawer-phone` shows this                                            |
-| Diagram controls   | Zoom, Fit map and Focus. 100% is the drawing's own size                    | No Focus. 100% is the whole drawing fitted                                             |
+| Diagram controls   | Zoom, Fit map and Focus                                                    | No Focus                                                                               |
 | Section picker     | A menu beside the title                                                    | None. Story, Info, Export and Regenerate are there, as icons below 1024 px             |
 | Title              | Counts for every type                                                      | Counts for the architecture map only                                                   |
 | Selected part      | Outlined, with a compact panel                                             | The others are dimmed. The panel holds the whole story card                            |

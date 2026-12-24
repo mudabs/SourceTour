@@ -64,7 +64,6 @@
   min-height: 0;
   /* The zoom dock (mermaid-diagram-toolbar.tsx) sits here. */
   padding-bottom: 62px;
-  container: board / inline-size;
 }
 .heading {
   position: relative;
@@ -125,7 +124,7 @@
   background: var(--wash);
 }
 /* Only the icons where the title needs the room; the names stay for readers. */
-@container board (max-width: 719px) {
+@media (max-width: 1023px) {
   .toolbar .label {
     position: absolute;
     width: 1px;
@@ -178,6 +177,11 @@
   overflow-y: auto;
   padding: 14px 52px 16px 18px;
   scroll-padding-block: 14px;
+}
+/* As wide as lets the 16:9 player and its controls fit without scrolling. */
+.panel[data-large="true"] .panelBody > * {
+  max-width: max(300px, calc((75dvh - 236px) * 16 / 9));
+  margin-inline: auto;
 }
 /* The story and type cards are the panel here, not boxes inside it. */
 .panelBody > section {
@@ -233,7 +237,8 @@
   padding: 8px 5px;
 }
 .shell button:focus-visible,
-.shell a:focus-visible {
+.shell a:focus-visible,
+.shell summary:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
@@ -327,5 +332,10 @@
   .kind,
   .toolbar .action {
     transition: none;
+  }
+}
+@media (prefers-contrast: more) {
+  .shell {
+    --muted: hsl(var(--foreground));
   }
 }

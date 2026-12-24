@@ -40,7 +40,7 @@ interface UseMermaidViewportOptions {
 
 function formatZoom(viewState: ViewState | null) {
   if (!viewState) return "100%";
-  return `${Math.round((viewState.scale / viewState.fitScale) * 100)}%`;
+  return `${Math.round(viewState.scale * 100)}%`;
 }
 
 function applyViewState(
