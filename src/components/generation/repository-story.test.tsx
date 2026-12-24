@@ -1,4 +1,10 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { RepositoryStory } from "./repository-story";
 
@@ -39,7 +45,11 @@ it("explains a clicked part, and marks it only while the panel is open", async (
   const onOpen = vi.fn();
   const { rerender } = render(view(false, onOpen));
   await screen.findByText("A shop.");
-  fireEvent.click(node());
+  // Clicks count once the effect after the story's first render has run.
+  await waitFor(() => {
+    fireEvent.click(node());
+    expect(onOpen).toHaveBeenCalled();
+  });
   expect(onOpen).toHaveBeenCalledOnce();
   expect(node()).not.toHaveClass("rd-story-focus");
   rerender(view(true, onOpen));

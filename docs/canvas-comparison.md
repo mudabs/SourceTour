@@ -43,7 +43,8 @@ The public repository is `/canvas-sample/atlas`, the private one `/canvas-sample
 | `map-tablet`      | 736 × 755  | dark  | `05-tablet`          | Public repository                        | None: the sidebar is open    |
 | `rail`            | 1024 × 722 | dark  | `06-rail`            | Collapse diagrams                        | `toggle`                     |
 | `map-phone`       | 390 × 650  | dark  | `08-phone`           | Public repository                        | None                         |
-| `drawer-phone`    | 390 × 780  | dark  | `07-picker`          | Public repository                        | `toggle`                     |
+| `drawer-phone`    | 390 × 780  | dark  | `07-picker`          | Show all diagrams                        | `toggle`                     |
+| `chosen-phone`    | 390 × 780  | dark  | None                 | Show all diagrams, Class diagram         | `toggle`, `type-class`       |
 | `selected`        | 1024 × 761 | dark  | `12-source`          | Click the Basket part                    | `select-diagram_hook`        |
 | `selected-tablet` | 736 × 755  | dark  | None                 | Click the Basket part                    | `select-diagram_hook`        |
 | `selected-phone`  | 390 × 780  | dark  | None                 | Click the Basket part                    | `select-diagram_hook`        |
@@ -73,18 +74,17 @@ Each state waits for its content, then for the fonts, then until two pictures in
 
 ## Known gaps
 
-Recorded on 2026-12-23 at the `canvas` commit `7bbdf19` and updated with the workspace shell (#57) and the grouped sidebar (#58). The issue that closes a gap should remove its row.
+Recorded on 2026-12-23 at the `canvas` commit `7bbdf19` and updated with the workspace shell (#57), the grouped sidebar (#58) and the phone drawer (#59). The issue that closes a gap should remove its row.
 
-| Area               | Design                                     | App today                                                                              |
-| ------------------ | ------------------------------------------ | -------------------------------------------------------------------------------------- |
-| Phone diagram list | Drawer                                     | One row to swipe. `drawer-phone` shows this                                            |
-| Diagram controls   | Zoom, Fit map and Focus                    | No Focus                                                                               |
-| Section picker     | A menu beside the title                    | None. Story, Info, Export and Regenerate are there, as icons below 1024 px             |
-| Title              | Counts for every type                      | Counts for the architecture map only                                                   |
-| Selected part      | Outlined, with a compact panel             | The others are dimmed. The panel holds the whole story card                            |
-| Tour               | Compact panel, End tour in the header      | Step inside the story card, opened with Story. The part it describes can be off screen |
-| Sequence message   | Numbered buttons and a highlighted message | A list under Details. The message is not highlighted                                   |
-| Header             | Index and Take tour                        | Menu. Index and Take tour are not built                                                |
+| Area             | Design                                     | App today                                                                              |
+| ---------------- | ------------------------------------------ | -------------------------------------------------------------------------------------- |
+| Diagram controls | Zoom, Fit map and Focus                    | No Focus                                                                               |
+| Section picker   | A menu beside the title                    | None. Story, Info, Export and Regenerate are there, as icons below 1024 px             |
+| Title            | Counts for every type                      | Counts for the architecture map only                                                   |
+| Selected part    | Outlined, with a compact panel             | The others are dimmed. The panel holds the whole story card                            |
+| Tour             | Compact panel, End tour in the header      | Step inside the story card, opened with Story. The part it describes can be off screen |
+| Sequence message | Numbered buttons and a highlighted message | A list under Details. The message is not highlighted                                   |
+| Header           | Index and Take tour                        | Menu. Index and Take tour are not built                                                |
 
 ## Why the records cannot reach the live site
 

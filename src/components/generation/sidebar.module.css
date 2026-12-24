@@ -133,11 +133,11 @@
   font-size: 13px;
 }
 /* Inside a scrolling list an outer outline would be cut off. */
-.nav .row:focus-visible,
-.nav .fold:focus-visible {
+.groups .row:focus-visible,
+.groups .fold:focus-visible {
   outline-offset: -3px;
 }
-.nav .row[aria-pressed="true"]:focus-visible {
+.groups .row[aria-pressed="true"]:focus-visible {
   outline-color: hsl(var(--neo-button-text));
 }
 @media (hover: hover) and (pointer: fine) {
@@ -155,92 +155,121 @@
     font-size: 13.5px;
   }
 }
-@media (min-width: 701px) {
-  .group[data-folded="true"] .rows {
-    display: none;
-  }
-  .nav[data-rail="true"] {
-    width: 57px;
-  }
-  .nav[data-rail="true"] .title,
-  .nav[data-rail="true"] .count,
-  .nav[data-rail="true"] .fold,
-  .nav[data-rail="true"] .check {
-    display: none;
-  }
-  .nav[data-rail="true"] .top {
-    justify-content: center;
-    margin-inline: 8px;
-    padding-inline: 0;
-  }
-  .nav[data-rail="true"] .toggle {
-    margin: 0;
-  }
-  .nav[data-rail="true"] .groups {
-    padding-inline: 8px;
-    scrollbar-width: none;
-  }
-  .nav[data-rail="true"] .group {
-    padding-top: 9px;
-  }
-  .nav[data-rail="true"] .group + .group {
-    margin-top: 9px;
-    border-top: 1px solid var(--line);
-  }
-  .nav[data-rail="true"] .rows {
-    display: flex;
-  }
-  .nav[data-rail="true"] .row {
-    justify-content: center;
-    min-height: 37px;
-    padding: 0;
-  }
-  .nav[data-rail="true"] .row svg {
-    width: 19px;
-    height: 19px;
-  }
-  .nav[data-rail="true"] .label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
+.group[data-folded="true"] .rows {
+  display: none;
+}
+.nav[data-rail="true"] {
+  width: 57px;
+}
+.nav[data-rail="true"] .title,
+.nav[data-rail="true"] .count,
+.nav[data-rail="true"] .fold,
+.nav[data-rail="true"] .check {
+  display: none;
+}
+.nav[data-rail="true"] .top {
+  justify-content: center;
+  margin-inline: 8px;
+  padding-inline: 0;
+}
+.nav[data-rail="true"] .toggle {
+  margin: 0;
+}
+.nav[data-rail="true"] .groups {
+  padding-inline: 8px;
+  scrollbar-width: none;
+}
+.nav[data-rail="true"] .group {
+  padding-top: 9px;
+}
+.nav[data-rail="true"] .group + .group {
+  margin-top: 9px;
+  border-top: 1px solid var(--line);
+}
+.nav[data-rail="true"] .rows {
+  display: flex;
+}
+.nav[data-rail="true"] .row {
+  justify-content: center;
+  min-height: 37px;
+  padding: 0;
+}
+.nav[data-rail="true"] .row svg {
+  width: 19px;
+  height: 19px;
+}
+.nav[data-rail="true"] .label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 @media (pointer: coarse) {
-  .nav .row,
+  .groups .row,
   .fold {
     min-height: 44px;
   }
 }
-/* Phones: one row to swipe, until its drawer (#59). */
+/* Phones: the list is a drawer over the drawing. */
+.trigger {
+  position: relative;
+  display: none;
+  flex-shrink: 0;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+}
+/* 44px to the finger. */
+.trigger::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+}
+.veil,
+.drawer {
+  position: fixed;
+  z-index: 50;
+  /* Under the header, or at the top once the page has scrolled past it. */
+  --top: max(0px, calc(var(--header) - var(--scrolled, 0px)));
+}
+.veil {
+  inset: var(--top) 0 0;
+  background: rgb(8 13 21 / 0.6);
+  backdrop-filter: blur(2px);
+}
+.drawer {
+  top: calc(var(--top) + 6px);
+  left: var(--inset);
+  display: flex;
+  flex-direction: column;
+  /* Leaves a finger's width of backdrop to tap. */
+  width: min(320px, calc(100vw - var(--inset) - 44px));
+  max-height: calc(100dvh - var(--top) - 18px);
+  padding-top: 9px;
+  box-shadow: var(--canvas-shadow-dialog);
+}
+.drawer .groups {
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+.drawer .row {
+  gap: 11px;
+  min-height: 36px;
+  padding-inline: 10px;
+  font-size: 14px;
+}
+@media (pointer: coarse) {
+  .drawer .row {
+    min-height: 44px;
+  }
+}
 @media (max-width: 700px) {
   .nav {
-    width: auto;
-    padding: 3px;
-  }
-  .top,
-  .fold,
-  .row svg {
     display: none;
   }
-  .groups {
-    display: flex;
-    gap: 1px;
-    padding: 0;
-    overflow: auto hidden;
-    scrollbar-width: none;
-  }
-  .group {
-    flex-shrink: 0;
-    padding: 0;
-  }
-  .rows {
-    flex-direction: row;
-  }
-  .row {
-    padding-inline: 10px;
-    font-size: 14px;
+  .trigger {
+    display: grid;
   }
 }
 @media (prefers-reduced-motion: reduce) {
