@@ -19,6 +19,7 @@
     "browse:migrate-index": "bun scripts/migrate-browse-index.ts",
     "browse:create-index": "bun scripts/create-browse-index.ts",
     "diagram:delete": "bun scripts/delete-diagram.ts",
+    "release:smoke": "bun scripts/release-smoke.ts",
     "report:fetch": "bun scripts/architecture-report/fetch.ts",
     "report:compute": "bun scripts/architecture-report/compute.ts",
     "popular:build": "bun scripts/popular-repos/build.ts",
@@ -34,7 +35,7 @@
     "perf:budget": "node scripts/check-performance-budgets.mjs",
     "check:video-tracing": "node scripts/check-video-render-tracing.mjs",
     "knip": "knip --reporter compact",
-    "prepare": "git rev-parse --is-inside-work-tree >/dev/null 2>&1 && git config core.hooksPath .githooks || true"
+    "prepare": "git config core.hooksPath .githooks || true"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.132.1",
