@@ -114,6 +114,7 @@ const MermaidChart = ({
   });
   const select = useEffectEvent((id: string) => onSelect?.(id));
   const renderIdRef = useRef<string | null>(null);
+  const preparedChartRef = useRef<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -125,7 +126,8 @@ const MermaidChart = ({
       if (!(mermaidElement instanceof HTMLDivElement)) return;
 
       setRenderMessage(null);
-      prepareForRender();
+      prepareForRender(preparedChartRef.current === chart);
+      preparedChartRef.current = chart;
       mermaid.initialize(baseConfig);
       mermaidElement.removeAttribute("data-processed");
       const renderTarget = createHiddenRenderTarget(

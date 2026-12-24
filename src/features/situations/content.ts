@@ -420,12 +420,12 @@ export const SITUATION_PAGES: SituationPage[] = [
     description:
       "Give read-only access to just the repositories you choose, with GitHub sign-in or a fine-grained token, and get a private interactive diagram. What is sent where, and how to revoke it.",
     answer:
-      "To diagram a private GitHub repository, give the tool read-only access to that repository and nothing else. On GitDiagram, choose Private Repos in the header, then Continue with GitHub and pick only the repositories it may read, or paste a fine-grained personal access token limited to that repository with Contents set to Read-only. The diagram is stored privately and can be read only with the same access. If the code must not be sent to any outside service, use a tool that runs on your own machine instead.",
+      "To diagram a private GitHub repository, give the tool read-only access to that repository and nothing else. On GitDiagram, open Menu in the header, choose Private Repos, then Continue with GitHub and pick only the repositories it may read, or paste a fine-grained personal access token limited to that repository with Contents set to Read-only. The diagram is stored privately and can be read only with the same access. If the code must not be sent to any outside service, use a tool that runs on your own machine instead.",
     stepsHeading: "Step by step",
     steps: [
       {
         name: "Open GitHub access",
-        text: "Choose Private Repos in GitDiagram's header. It offers two ways in: signing in with GitHub, or a token.",
+        text: "Open Menu in GitDiagram's header and choose Private Repos. It offers two ways in: signing in with GitHub, or a token.",
       },
       {
         name: "Grant read access to only what you need",

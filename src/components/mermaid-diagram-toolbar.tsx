@@ -3,7 +3,7 @@
 import { Minus, Plus, ScanSearch } from "lucide-react";
 
 const CONTROL =
-  "flex h-9 items-center justify-center rounded-sm transition-colors duration-150 hover:bg-[hsl(var(--canvas-coal-wash))] disabled:cursor-not-allowed disabled:opacity-[0.38]";
+  "flex h-9 items-center justify-center rounded-sm transition-colors duration-150 hover:bg-[hsl(var(--neo-subtle))] disabled:cursor-not-allowed disabled:opacity-[0.38]";
 
 interface MermaidDiagramToolbarProps {
   formattedZoom: string;
@@ -27,7 +27,7 @@ export function MermaidDiagramToolbar({
     >
       {/* --accent colors the workspace's focus outline; dark green would vanish
           on charcoal. */}
-      <div className="pointer-events-auto flex items-center gap-[3px] rounded-lg border border-[hsl(var(--canvas-coal-line))] bg-[hsl(var(--canvas-coal))] p-1.5 text-[hsl(var(--canvas-on-coal))] shadow-[var(--canvas-shadow-panel)] [--accent:hsl(var(--canvas-lime))]">
+      <div className="neo-panel coal pointer-events-auto flex items-center gap-[3px] p-1.5 [--accent:hsl(var(--canvas-lime))]">
         <button
           type="button"
           aria-label="Zoom out"
@@ -51,7 +51,7 @@ export function MermaidDiagramToolbar({
         </button>
         <span
           aria-hidden="true"
-          className="mx-1 h-5 w-px bg-[hsl(var(--canvas-coal-line))]"
+          className="mx-1 h-5 w-px bg-[hsl(var(--input))]"
         />
         <button
           type="button"
