@@ -70,7 +70,7 @@ export function ConfirmDialog({
         setError(null);
       }}
     >
-      <DialogContent className="neo-panel max-w-[calc(100%-2rem)] rounded-lg sm:max-w-md">
+      <DialogContent className="max-w-[calc(100%-2rem)] sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="text-xl font-bold">{title}</DialogTitle>
           <DialogDescription className="text-[hsl(var(--neo-soft-text))]">

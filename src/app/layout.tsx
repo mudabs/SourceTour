@@ -1,7 +1,7 @@
 import "~/styles/globals.css";
 
 import { GeistSans } from "geist/font/sans";
-import { Newsreader } from "next/font/google";
+import { DM_Sans, Space_Grotesk } from "next/font/google";
 import { type Metadata } from "next";
 import { Header } from "~/components/header";
 import { Footer } from "~/components/footer";
@@ -65,10 +65,14 @@ export const metadata: Metadata = {
   },
 };
 
-// Serif display face for headings (editorial theme).
-const display = Newsreader({
+const display = Space_Grotesk({
   subsets: ["latin"],
   variable: "--font-display",
+  display: "swap",
+});
+const body = DM_Sans({
+  subsets: ["latin"],
+  variable: "--font-body",
   display: "swap",
 });
 
@@ -79,7 +83,8 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${GeistSans.variable} ${display.variable}`}
+      // Geist stays for diagrams only (mermaid-config.ts).
+      className={`${display.variable} ${body.variable} ${GeistSans.variable}`}
     >
       <head>
         {/* Before any chunk loads: reload once if one fails (see chunk-reload.ts). */}

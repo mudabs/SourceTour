@@ -14,7 +14,7 @@ import {
 import { captureAnalyticsEvent } from "~/lib/analytics-client";
 
 const CHIP_CLASS =
-  "h-9 rounded-full border border-[hsl(var(--border))] bg-[hsl(var(--neo-subtle))] px-3.5 text-sm font-medium text-[hsl(var(--foreground))] hover:border-[hsl(var(--neo-button))] hover:text-[hsl(var(--neo-link))] sm:h-9 sm:px-4 dark:border-[hsl(var(--border))] dark:bg-[hsl(var(--neo-subtle))] dark:text-[hsl(var(--foreground))]";
+  "h-9 rounded-full border border-[hsl(var(--border))] bg-[hsl(var(--neo-subtle))] px-3.5 text-sm font-medium text-[hsl(var(--foreground))] hover:border-[hsl(var(--neo-link))] hover:text-[hsl(var(--neo-link))] sm:h-9 sm:px-4 dark:border-[hsl(var(--border))] dark:bg-[hsl(var(--neo-subtle))] dark:text-[hsl(var(--foreground))]";
 
 /**
  * The home page's repository form, with example repositories and, once this

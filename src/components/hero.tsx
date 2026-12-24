@@ -8,7 +8,9 @@ const Hero = () => {
       </p>
       <h1 className="text-[clamp(2.4rem,8vw,4.25rem)] leading-[1.04] font-medium tracking-tight text-[hsl(var(--foreground))]">
         See how any codebase{" "}
-        <em className="text-[hsl(var(--neo-link))]">fits together</em>
+        <em className="text-[hsl(var(--neo-link))] not-italic">
+          fits together
+        </em>
       </h1>
     </div>
   );

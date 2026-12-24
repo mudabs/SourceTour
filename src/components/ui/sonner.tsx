@@ -15,7 +15,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
       toastOptions={{
         classNames: {
           toast:
-            "toast !bg-[hsl(var(--neo-panel))] !text-[hsl(var(--foreground))] !shadow-sm dark:!shadow-sm !border !border-[hsl(var(--border))] !rounded-md !p-3 !flex !items-center !justify-between !gap-4",
+            "toast !font-sans !bg-[hsl(var(--neo-panel))] !text-[hsl(var(--foreground))] !shadow-sm dark:!shadow-sm !border !border-[hsl(var(--border))] !rounded-md !p-3 !flex !items-center !justify-between !gap-4",
           title: "font-bold text-base m-0",
           description:
             "text-muted-foreground dark:!text-[hsl(var(--muted-foreground))]",

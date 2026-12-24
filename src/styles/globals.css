@@ -2,58 +2,74 @@
 @config "../../tailwind.config.ts";
 @layer base {
   :root {
-    /* SourceTour editorial theme: warm paper, ink text, one teal accent, thin rules. */
-    --background: 43 45% 96%;
-    --foreground: 40 6% 10%;
-    --popover: 45 100% 99%;
-    --popover-foreground: 40 6% 10%;
-    --primary: 40 6% 10%;
-    --primary-foreground: 45 100% 99%;
-    --muted-foreground: 40 8% 39%;
-    --accent: 42 30% 92%;
-    --accent-foreground: 40 6% 10%;
-    --border: 41 22% 85%;
-    --input: 41 18% 78%;
-    --ring: 175 77% 26%;
-    --radius: 0.375rem;
-    --neo-panel: 45 100% 99%;
-    --neo-panel-muted: 45 60% 98%;
-    --neo-button: 175 77% 26%;
-    --neo-button-hover: 175 76% 21%;
-    --neo-button-text: 45 100% 99%;
-    --neo-subtle: 42 30% 92%;
-    --neo-subtle-muted: 45 100% 99%;
-    --neo-link: 175 77% 26%;
-    --neo-link-hover: 175 76% 19%;
-    --neo-soft-text: 40 8% 39%;
-    --neo-input-bg: 45 100% 99%;
+    /* Canvas (SourceTour 2.0): HSL channels, so `hsl(var(--x) / alpha)` works.
+       Lime is a fill only; `mark` is its readable partner for text, borders
+       and focus outlines on the current theme's surfaces. */
+    --canvas-lime: 132.6 77.1% 50.4%; /* #1fe248 */
+    --canvas-lime-hover: 132.4 77.4% 58.4%;
+    --canvas-on-lime: 142.9 42.9% 9.6%; /* #0e2316 */
+    --canvas-ground: 80 23% 95%; /* #f3f5ef */
+    --canvas-dot: 90 10% 84.3%; /* #d7dbd3 */
+    --canvas-panel: 0 0% 100%;
+    --canvas-raised: 75 25% 97%;
+    --canvas-wash: 100 14.3% 91.8%;
+    --canvas-text: 190 12.5% 9.4%; /* #151a1b */
+    --canvas-quiet: 138 5.3% 36.9%; /* #59635c */
+    --canvas-line: 110 9% 87%; /* #dce1db */
+    --canvas-line-strong: 114 9% 78%;
+    --canvas-mark: 141.8 74.4% 26.1%; /* #117435 */
+    --canvas-mark-hover: 142.5 75% 18.8%;
+    /* Charcoal controls look the same in both themes. */
+    --canvas-coal: 218.2 14.7% 14.7%; /* #20242b */
+    --canvas-coal-line: 212.3 10.4% 24.5%;
+    --canvas-coal-wash: 214.3 12.1% 22.7%;
+    --canvas-on-coal: 225 28.6% 97.3%; /* #f6f7fa */
+    --canvas-radius-panel: 11px;
+    --canvas-radius-dialog: 18px;
+    --canvas-radius-control: 7px;
+    --canvas-grid: 19px;
+    --canvas-shadow-panel: 0 1px 1px #0d10120d, 0 5px 13px #0b0e1312;
+    --canvas-shadow-dialog: 0 18px 80px #03081040;
+
+    /* The names existing components use, pointed at Canvas. */
+    --background: var(--canvas-ground);
+    --foreground: var(--canvas-text);
+    --popover: var(--canvas-panel);
+    --popover-foreground: var(--canvas-text);
+    --primary: var(--canvas-text);
+    --primary-foreground: var(--canvas-panel);
+    --muted-foreground: var(--canvas-quiet);
+    --accent: var(--canvas-wash);
+    --accent-foreground: var(--canvas-text);
+    --border: var(--canvas-line);
+    --input: var(--canvas-line-strong);
+    --ring: var(--canvas-mark);
+    --neo-panel: var(--canvas-panel);
+    --neo-panel-muted: var(--canvas-raised);
+    --neo-button: var(--canvas-lime);
+    --neo-button-hover: var(--canvas-lime-hover);
+    --neo-button-text: var(--canvas-on-lime);
+    --neo-subtle: var(--canvas-wash);
+    --neo-subtle-muted: var(--canvas-panel);
+    --neo-link: var(--canvas-mark);
+    --neo-link-hover: var(--canvas-mark-hover);
+    --neo-soft-text: var(--canvas-quiet);
+    --neo-input-bg: var(--canvas-panel);
     --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
     --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   }
   .dark {
-    --background: 40 7% 8%;
-    --foreground: 42 26% 90%;
-    --popover: 45 7% 11%;
-    --popover-foreground: 42 26% 90%;
-    --primary: 42 26% 90%;
-    --primary-foreground: 40 7% 8%;
-    --muted-foreground: 41 7% 61%;
-    --accent: 43 7% 16%;
-    --accent-foreground: 42 26% 90%;
-    --border: 43 7% 20%;
-    --input: 43 7% 26%;
-    --ring: 172 55% 52%;
-    --neo-panel: 45 7% 11%;
-    --neo-panel-muted: 45 7% 10%;
-    --neo-button: 172 55% 52%;
-    --neo-button-hover: 171 65% 62%;
-    --neo-button-text: 40 7% 8%;
-    --neo-subtle: 43 7% 16%;
-    --neo-subtle-muted: 45 7% 11%;
-    --neo-link: 172 55% 58%;
-    --neo-link-hover: 171 70% 70%;
-    --neo-soft-text: 41 10% 68%;
-    --neo-input-bg: 40 7% 9%;
+    --canvas-ground: 217.5 15.4% 10.2%; /* #16191e */
+    --canvas-dot: 218 10% 21%; /* #30343b */
+    --canvas-panel: 218.2 13.9% 15.5%; /* #22262d */
+    --canvas-raised: 218 13% 12%;
+    --canvas-wash: 216.9 11.9% 21.4%;
+    --canvas-text: 220 15.8% 96.3%; /* #f4f5f7 */
+    --canvas-quiet: 215 12% 70%; /* #a9b1bc */
+    --canvas-line: 218 9% 24%; /* #383c43 */
+    --canvas-line-strong: 214.3 8.5% 32.2%;
+    --canvas-mark: var(--canvas-lime);
+    --canvas-mark-hover: var(--canvas-lime-hover);
   }
 }
 @layer base {
@@ -65,7 +81,19 @@
   }
   body {
     background-color: hsl(var(--background));
+    /* The Canvas grid: decoration only, under everything. */
+    background-image: radial-gradient(
+      circle,
+      hsl(var(--canvas-dot)) 0.9px,
+      transparent 1px
+    );
+    background-position: top center;
+    background-size: var(--canvas-grid) var(--canvas-grid);
     color: hsl(var(--foreground));
+  }
+  :focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 3px;
   }
 
   .dark body.legacy-gradient {
@@ -95,45 +123,44 @@
     animation: loading-ellipsis 1.35s steps(3, end) infinite;
   }
 
+  /* The !important rules below beat the utilities of the shared Button and
+     Input components, which these classes restyle. */
   .neo-panel {
-    border: 3px solid #000 !important;
-    background: linear-gradient(
-      165deg,
-      hsl(var(--neo-panel)) 0%,
-      hsl(var(--neo-panel-muted)) 100%
-    ) !important;
-    box-shadow: 8px 8px 0 0 #000 !important;
+    border: 1px solid hsl(var(--border));
+    border-radius: var(--canvas-radius-panel);
+    background: hsl(var(--neo-panel));
+    box-shadow: var(--canvas-shadow-panel);
     color: hsl(var(--foreground));
   }
 
-  .neo-button {
-    border: 3px solid #000 !important;
-    background: hsl(var(--neo-button)) !important;
-    color: #000 !important;
-    box-shadow: 4px 4px 0 0 #000 !important;
-    transition:
-      transform 160ms var(--ease-out),
-      background-color 160ms ease;
-  }
-
-  .neo-button-muted {
-    border: 3px solid #000 !important;
-    background: hsl(var(--neo-subtle-muted)) !important;
-    color: #000 !important;
-    box-shadow: 4px 4px 0 0 #000 !important;
-    transition:
-      transform 160ms var(--ease-out),
-      background-color 160ms ease;
-  }
-
+  .neo-button,
+  .neo-button-muted,
   .browse-muted-button {
-    border: 3px solid #000 !important;
-    background: hsl(var(--background)) !important;
-    color: #000 !important;
-    box-shadow: 4px 4px 0 0 #000 !important;
+    border: 1px solid transparent !important;
+    letter-spacing: -0.012em;
     transition:
       transform 160ms var(--ease-out),
       background-color 160ms ease;
+  }
+
+  .neo-button {
+    background: hsl(var(--neo-button)) !important;
+    color: hsl(var(--neo-button-text)) !important;
+    font-weight: 700 !important;
+  }
+
+  .neo-button-muted,
+  .browse-muted-button {
+    border-color: hsl(var(--border)) !important;
+    background: hsl(var(--neo-panel)) !important;
+    color: hsl(var(--foreground)) !important;
+  }
+
+  .neo-button:disabled,
+  .neo-button-muted:disabled,
+  .browse-muted-button:disabled {
+    cursor: not-allowed;
+    opacity: 0.38;
   }
 
   .neo-lift {
@@ -141,18 +168,15 @@
   }
 
   .neo-input {
-    border: 3px solid #000 !important;
-    box-shadow: 4px 4px 0 0 #000 !important;
-    color: hsl(var(--foreground));
-    outline: none !important;
-  }
-
-  .browse-controls .neo-input:focus-visible {
-    background: hsl(var(--neo-panel-muted)) !important;
-  }
-
-  .dark .neo-input {
+    border: 1px solid hsl(var(--input)) !important;
     background: hsl(var(--neo-input-bg)) !important;
+    color: hsl(var(--foreground));
+  }
+
+  .neo-input:focus-visible {
+    border-color: hsl(var(--ring)) !important;
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 1px;
   }
 
   .neo-link {
@@ -160,48 +184,18 @@
     transition: color 160ms ease;
   }
 
-  .dark .neo-panel,
-  .dark .neo-input {
-    border-color: black !important;
-    box-shadow: 8px 8px 0 0 #0d0a19 !important;
-  }
-
-  .dark .neo-button,
-  .dark .neo-button-muted {
-    border-color: #1a0d30 !important;
-    box-shadow: 4px 4px 0 0 #0d0a19 !important;
-    color: #0d0a19 !important;
-  }
-
-  .dark .browse-muted-button {
-    border-color: #1a0d30 !important;
-    background: hsl(var(--neo-panel-muted)) !important;
-    box-shadow: 4px 4px 0 0 #0d0a19 !important;
-    color: hsl(var(--foreground)) !important;
-  }
-
   @media (hover: hover) and (pointer: fine) {
     .neo-button:hover:not(:disabled) {
       background: hsl(var(--neo-button-hover)) !important;
-      transform: translate(-2px, -2px);
     }
 
-    .neo-button-muted:hover:not(:disabled) {
-      background: hsl(var(--neo-subtle)) !important;
-      transform: translate(-2px, -2px);
-    }
-
+    .neo-button-muted:hover:not(:disabled),
     .browse-muted-button:hover:not(:disabled) {
-      background: hsl(var(--neo-panel)) !important;
-      transform: translate(-2px, -2px);
+      background: hsl(var(--neo-subtle)) !important;
     }
 
     .neo-link:hover {
       color: hsl(var(--neo-link-hover));
-    }
-
-    .dark .browse-muted-button:hover:not(:disabled) {
-      background: hsl(var(--neo-panel)) !important;
     }
 
     .neo-lift:hover {
@@ -212,39 +206,15 @@
   .neo-button:active:not(:disabled),
   .neo-button-muted:active:not(:disabled),
   .browse-muted-button:active:not(:disabled) {
-    transform: translate(1px, 1px) scale(0.97);
+    transform: translateY(1px);
     transition-duration: 120ms;
   }
 
-  /* Scale the hard shadows down with the viewport: 8px/4px offsets are
-     proportionate on desktop but read as bulk on a ~400px screen. */
   @media (max-width: 39.9375rem) {
-    .neo-panel {
-      box-shadow: 5px 5px 0 0 #000 !important;
-    }
-
-    .neo-input,
-    .neo-button,
-    .neo-button-muted,
-    .browse-muted-button {
-      box-shadow: 3px 3px 0 0 #000 !important;
-    }
-
-    .dark .neo-panel,
-    .dark .neo-input {
-      box-shadow: 5px 5px 0 0 #0d0a19 !important;
-    }
-
-    .dark .neo-button,
-    .dark .neo-button-muted,
-    .dark .browse-muted-button {
-      box-shadow: 3px 3px 0 0 #0d0a19 !important;
-    }
-
     .neo-panel.home-main-card {
-      border: 0 !important;
+      border: 0;
       background: transparent !important;
-      box-shadow: none !important;
+      box-shadow: none;
     }
   }
 
@@ -408,8 +378,8 @@
 .star-reminder-toast [data-button],
 .star-reminder-toast button {
   background: hsl(var(--neo-button)) !important;
-  color: #000 !important;
-  border: 2px solid #000 !important;
+  color: hsl(var(--neo-button-text)) !important;
+  border: 1px solid transparent !important;
   cursor: pointer !important;
 }
 
@@ -466,7 +436,7 @@
   }
 }
 
-/* "NEW" badge for explainer videos: a small ink-bordered pill with a slow shine.
+/* "NEW" badge for explainer videos: a small pill with a slow shine.
    The shine is a wide gradient layer that slides across behind the text; only
    its transform animates, so it runs on the compositor without repainting. */
 @layer components {
@@ -479,12 +449,10 @@
     align-items: center;
     height: 18px;
     padding: 0 6px;
-    border: 2px solid #000;
     border-radius: 999px;
     --new-badge-fill: hsl(var(--neo-button));
     background-color: var(--new-badge-fill);
-    box-shadow: 2px 2px 0 #000;
-    color: #000;
+    color: hsl(var(--neo-button-text));
     font-size: 10px;
     font-weight: 800;
     letter-spacing: 0.08em;
@@ -502,18 +470,17 @@
       110deg,
       var(--new-badge-fill) 0%,
       var(--new-badge-fill) 38%,
-      #fbcfe8 48%,
-      #fde68a 52%,
+      hsl(var(--neo-button) / 0.35) 50%,
       var(--new-badge-fill) 62%,
       var(--new-badge-fill) 100%
     );
     pointer-events: none;
     animation: new-badge-shine 3.2s ease-in-out infinite;
   }
-  /* Inside a purple button, a lighter purple so the badge never matches it. */
+  /* On a lime button, a pale lime so the badge never matches it. */
   .neo-button .new-badge,
   .new-badge-light {
-    --new-badge-fill: hsl(270 100% 92%);
+    --new-badge-fill: hsl(132 80% 88%);
   }
 }
 
@@ -642,77 +609,20 @@
   }
 }
 
-/* SourceTour editorial overrides: replaces the inherited thick borders and hard offset shadows with thin rules. */
-@layer components {
-  .neo-panel,
-  .dark .neo-panel {
-    border: 1px solid hsl(var(--border)) !important;
-    border-radius: 0.5rem !important;
-    background: hsl(var(--neo-panel)) !important;
-    box-shadow: 0 1px 0 hsl(var(--border) / 0.6) !important;
-  }
-
-  .neo-button,
-  .dark .neo-button {
-    border: 1px solid transparent !important;
-    border-radius: 0.375rem !important;
-    background: hsl(var(--neo-button)) !important;
-    color: hsl(var(--neo-button-text)) !important;
-    box-shadow: none !important;
-    font-weight: 600;
-  }
-
-  .neo-button-muted,
-  .browse-muted-button,
-  .dark .neo-button-muted,
-  .dark .browse-muted-button {
-    border: 1px solid hsl(var(--input)) !important;
-    border-radius: 0.375rem !important;
-    background: transparent !important;
-    color: hsl(var(--foreground)) !important;
-    box-shadow: none !important;
-  }
-
-  .neo-input,
-  .dark .neo-input {
-    border: 1px solid hsl(var(--input)) !important;
-    border-radius: 0.375rem !important;
-    background: hsl(var(--neo-input-bg)) !important;
-    box-shadow: none !important;
-  }
-
-  .neo-input:focus-visible {
-    border-color: hsl(var(--ring)) !important;
-    box-shadow: 0 0 0 3px hsl(var(--ring) / 0.18) !important;
-  }
-
-  @media (hover: hover) and (pointer: fine) {
-    .neo-button:hover:not(:disabled),
-    .dark .neo-button:hover:not(:disabled) {
-      background: hsl(var(--neo-button-hover)) !important;
-      transform: none;
-    }
-
-    .neo-button-muted:hover:not(:disabled),
-    .browse-muted-button:hover:not(:disabled),
-    .dark .neo-button-muted:hover:not(:disabled),
-    .dark .browse-muted-button:hover:not(:disabled) {
-      background: hsl(var(--neo-subtle)) !important;
-      transform: none;
-    }
-  }
-}
-
-/* Serif display type for headings; body text stays sans. */
+/* Space Grotesk for headings; everything else uses DM Sans. */
 @layer base {
   h1,
   h2,
   h3 {
-    font-family: var(--font-display), Georgia, "Times New Roman", serif;
-    letter-spacing: -0.01em;
+    font-family: var(--font-display), "Segoe UI", sans-serif;
+    font-weight: 650;
+    letter-spacing: -0.05em;
+  }
+  h3 {
+    letter-spacing: -0.025em;
   }
   ::selection {
-    background: hsl(var(--neo-button) / 0.22);
+    background: hsl(var(--neo-button) / 0.3);
   }
 }
 
@@ -730,6 +640,6 @@ svg g.node.rd-story-focus rect,
 svg g.node.rd-story-focus path,
 svg g.node.rd-story-focus polygon,
 svg g.node.rd-story-focus circle {
-  stroke: hsl(var(--neo-button)) !important;
+  stroke: hsl(var(--neo-link)) !important;
   stroke-width: 2.5px !important;
 }

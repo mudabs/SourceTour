@@ -125,7 +125,7 @@ export default async function BrowsePage({ searchParams }: BrowsePageProps) {
           <BrowseCatalogWithInitialData initialQuery={initialQuery} />
         </Suspense>
 
-        <p className="mt-7 text-center text-[13px] leading-[1.9] text-[#6d5282] dark:text-neutral-400">
+        <p className="mt-7 text-center text-[13px] leading-[1.9] text-[hsl(var(--neo-soft-text))]">
           Guides:{" "}
           {GUIDES.map(([href, label], index) => (
             <span key={href}>
