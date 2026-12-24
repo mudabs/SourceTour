@@ -104,7 +104,7 @@ export function HeaderClient({ starCount }: HeaderClientProps) {
       className={cn(
         "flex items-center justify-between gap-3",
         repository
-          ? "px-[18px] pt-[17px] max-sm:gap-1.5 max-sm:px-2.5 max-sm:pt-2.5"
+          ? "px-[18px] pt-[17px] max-lg:px-3 max-lg:pt-3 max-sm:gap-1.5 max-sm:px-2.5 max-sm:pt-2.5"
           : "px-[26px] pt-[22px] max-sm:px-[15px] max-sm:pt-3.5",
       )}
     >
@@ -143,7 +143,7 @@ export function HeaderClient({ starCount }: HeaderClientProps) {
             onClick={closeAfterChoice}
             className={cn(
               MENU,
-              "top-[75px] left-[18px] w-80 max-sm:top-16 max-sm:left-2.5",
+              "top-[75px] left-[18px] w-80 max-lg:top-[70px] max-lg:left-3 max-sm:top-16 max-sm:left-2.5",
             )}
           >
             <p className="px-3 py-2 text-sm font-semibold break-words">
@@ -195,7 +195,7 @@ export function HeaderClient({ starCount }: HeaderClientProps) {
             </>
           )}
           <ThemeToggle />
-          {/* Reserved: the workspace shell (#57) puts Index and Take tour here. */}
+          {/* Reserved for the workspace: Index (#62) and Take tour (#63). */}
           <div id="workspace-actions" className="contents" />
           <button
             ref={menuButtonRef}
@@ -216,7 +216,7 @@ export function HeaderClient({ starCount }: HeaderClientProps) {
             MENU,
             "w-60",
             repository
-              ? "top-[75px] right-[18px] max-sm:top-16 max-sm:right-2.5"
+              ? "top-[75px] right-[18px] max-lg:top-[70px] max-lg:right-3 max-sm:top-16 max-sm:right-2.5"
               : "top-20 right-[26px] max-sm:top-[72px] max-sm:right-[15px]",
           )}
         >

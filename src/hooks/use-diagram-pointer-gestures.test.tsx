@@ -98,15 +98,6 @@ describe("diagram pointer gestures", () => {
     pointer("Up", 1, 10, 10, node);
     expect(click().preventDefault).not.toHaveBeenCalled();
   });
-  it("does not start a drag from the toolbar or its zoom label", () => {
-    const { pointer, panBy } = setup();
-    const toolbar = document.createElement("div");
-    toolbar.dataset.diagramToolbar = "";
-    const label = toolbar.appendChild(document.createElement("span"));
-    pointer("Down", 1, 10, 10, label);
-    pointer("Move", 1, 50, 20, label);
-    expect(panBy).not.toHaveBeenCalled();
-  });
   it("rebases a pinch when one of three fingers leaves without a scale jump", () => {
     const { pointer, pinchTo } = setup();
     pointer("Down", 1, 100, 100, undefined, "touch");

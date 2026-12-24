@@ -374,12 +374,12 @@ describe("MermaidChart", () => {
       name: "Show details for User",
     });
     await waitFor(() => {
-      expect(screen.getByText("100%")).toBeInTheDocument();
+      expect(screen.getByText("552%")).toBeInTheDocument();
     });
 
     fireEvent.keyDown(user, { key: "+" });
     await waitFor(() => {
-      expect(screen.queryByText("100%")).not.toBeInTheDocument();
+      expect(screen.queryByText("552%")).not.toBeInTheDocument();
     });
   });
 
@@ -389,7 +389,7 @@ describe("MermaidChart", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText("100%")).toBeInTheDocument();
+      expect(screen.getByText("552%")).toBeInTheDocument();
     });
 
     expect(
@@ -403,6 +403,13 @@ describe("MermaidChart", () => {
     });
     expect(container.querySelector(".select-none")).toBeInTheDocument();
     expect(container.querySelector(".touch-none")).toBeInTheDocument();
+  });
+
+  it("keeps the zoom dock out of the area that drags the drawing", async () => {
+    render(<MermaidChart chart="flowchart TD\nA-->B" zoomingEnabled />);
+    expect(
+      screen.getByRole("region", { name: "Interactive diagram viewer" }),
+    ).not.toContainElement(screen.getByLabelText("Zoom in"));
   });
 
   it("does not recompile the chart when interactive zoom is toggled", async () => {
@@ -441,7 +448,7 @@ describe("MermaidChart", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText("100%")).toBeInTheDocument();
+      expect(screen.getByText("552%")).toBeInTheDocument();
     });
 
     const mermaid = container.querySelector(".mermaid");
@@ -455,7 +462,7 @@ describe("MermaidChart", () => {
     fireEvent.click(zoomInButton);
 
     await waitFor(() => {
-      expect(screen.getByText("150%")).toBeInTheDocument();
+      expect(screen.getByText("828%")).toBeInTheDocument();
     });
 
     const initialTransform = (mermaid as HTMLDivElement).style.transform;
@@ -557,7 +564,7 @@ describe("MermaidChart", () => {
     render(<MermaidChart chart="flowchart TD\nA-->B" zoomingEnabled />);
 
     await waitFor(() => {
-      expect(screen.getByText("100%")).toBeInTheDocument();
+      expect(screen.getByText("552%")).toBeInTheDocument();
     });
     const zoomInButton = screen.getByLabelText("Zoom in");
 
@@ -568,7 +575,7 @@ describe("MermaidChart", () => {
     fireEvent.click(zoomInButton);
 
     await waitFor(() => {
-      expect(screen.getByText("150%")).toBeInTheDocument();
+      expect(screen.getByText("828%")).toBeInTheDocument();
     });
   });
 
@@ -581,19 +588,17 @@ describe("MermaidChart", () => {
     const { container } = render(
       <MermaidChart chart="flowchart TD\nA-->B" zoomingEnabled />,
     );
-    const fitScale = (1000 - 48) / 4000;
-    const readable = Math.round((0.75 / fitScale) * 100);
 
     await waitFor(() => {
-      expect(screen.getByText(`${readable}%`)).toBeInTheDocument();
+      expect(screen.getByText("75%")).toBeInTheDocument();
     });
     const mermaid = container.querySelector(".mermaid") as HTMLDivElement;
     expect(mermaid.style.transform).toContain("scale(0.75)");
-    expect(mermaid.style.transform).toContain("-1000px, 64px");
+    expect(mermaid.style.transform).toContain("-1000px, 16px");
 
     fireEvent.click(screen.getByRole("button", { name: /fit/i }));
     await waitFor(() => {
-      expect(screen.getByText("100%")).toBeInTheDocument();
+      expect(screen.getByText("24%")).toBeInTheDocument();
     });
   });
 
@@ -605,7 +610,7 @@ describe("MermaidChart", () => {
       container.querySelector<HTMLDivElement>(".mermaid")!.style.transform;
     await waitFor(() => expect(screen.getByLabelText("Zoom in")).toBeEnabled());
     fireEvent.click(screen.getByLabelText("Zoom in"));
-    await waitFor(() => expect(screen.getByText("150%")).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText("828%")).toBeInTheDocument());
     const zoomed = view();
 
     try {
@@ -615,11 +620,11 @@ describe("MermaidChart", () => {
       await waitFor(() =>
         expect(screen.getByLabelText("Zoom in")).toBeEnabled(),
       );
-      expect(screen.getByText("150%")).toBeInTheDocument();
+      expect(screen.getByText("828%")).toBeInTheDocument();
       expect(view()).toBe(zoomed);
 
       rerender(<MermaidChart chart="flowchart TD\nA-->C" zoomingEnabled />);
-      await waitFor(() => expect(screen.getByText("100%")).toBeInTheDocument());
+      await waitFor(() => expect(screen.getByText("552%")).toBeInTheDocument());
     } finally {
       theme.current = "light";
     }
@@ -631,7 +636,7 @@ describe("MermaidChart", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText("100%")).toBeInTheDocument();
+      expect(screen.getByText("552%")).toBeInTheDocument();
     });
 
     const zoomInButton = screen.getByLabelText("Zoom in");
@@ -643,7 +648,7 @@ describe("MermaidChart", () => {
     fireEvent.click(zoomInButton);
 
     await waitFor(() => {
-      expect(screen.getByText("150%")).toBeInTheDocument();
+      expect(screen.getByText("828%")).toBeInTheDocument();
     });
 
     const fitButton = screen.getByRole("button", { name: /fit/i });
@@ -655,7 +660,7 @@ describe("MermaidChart", () => {
     fireEvent.click(fitButton);
 
     await waitFor(() => {
-      expect(screen.getByText("100%")).toBeInTheDocument();
+      expect(screen.getByText("552%")).toBeInTheDocument();
     });
 
     const mermaid = container.querySelector(".mermaid");

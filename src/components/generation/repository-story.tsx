@@ -9,7 +9,6 @@ import {
   X,
 } from "lucide-react";
 
-import { revealLinkedView } from "~/features/diagram/view-link";
 import styles from "./story.module.css";
 
 interface StoryEvidence {
@@ -68,11 +67,17 @@ export function RepositoryStory({
   repository,
   getSvg,
   enabled,
+  open,
+  onOpen,
   startTour = false,
 }: {
   repository: string;
   getSvg: () => SVGSVGElement | null;
   enabled: boolean;
+  /** Whether the panel this sits in is showing. */
+  open: boolean;
+  /** A part of the diagram was clicked. */
+  onOpen: () => void;
   /** Open the tour as soon as there is a story. */
   startTour?: boolean;
 }) {
@@ -87,7 +92,6 @@ export function RepositoryStory({
   } | null>(null);
   const [owner, repo] = repository.split("/");
   const partPanel = useRef<HTMLDivElement>(null);
-  const panel = useRef<HTMLElement>(null);
 
   const request = useCallback(
     async (action: "read" | "generate") => {
@@ -124,12 +128,10 @@ export function RepositoryStory({
   }, [enabled, phase, request]);
 
   useEffect(() => {
-    if (!startTour || (phase !== "ready" && phase !== "missing")) return;
-    revealLinkedView(panel.current);
-    if (!story) return;
+    if (!startTour || !story) return;
     setPart(null);
     setStep(0);
-  }, [startTour, phase, story]);
+  }, [startTour, story]);
 
   const generate = async () => {
     setPhase("generating");
@@ -152,7 +154,7 @@ export function RepositoryStory({
   // Highlight the parts the current step talks about; dim the rest.
   useEffect(() => {
     const svg = getSvg();
-    if (!svg) return;
+    if (!svg || !open) return;
     svg
       .querySelectorAll(`.${FOCUS}`)
       .forEach((element) => element.classList.remove(FOCUS));
@@ -173,9 +175,10 @@ export function RepositoryStory({
         .forEach((element) => element.classList.remove(FOCUS));
       svg.classList.remove(DIMMED);
     };
-  }, [getSvg, step, part, story]);
+  }, [getSvg, open, step, part, story]);
 
   // With a story, clicking a part explains it first; the panel links to the code.
+  // Not in the capture phase: the viewer stops the click that ends a drag there.
   useEffect(() => {
     if (!story) return;
     const onClick = (event: MouseEvent) => {
@@ -186,7 +189,6 @@ export function RepositoryStory({
       const id = node ? NODE_ID.exec(node.id)?.[1] : undefined;
       if (!node || !id) return;
       event.preventDefault();
-      event.stopPropagation();
       const anchor = node.closest("a");
       const href =
         anchor?.getAttribute("href") ??
@@ -196,10 +198,11 @@ export function RepositoryStory({
       const text = node.textContent?.replace(/\s+/g, " ").trim() ?? "";
       // Box text is the label, then the file in brackets.
       setPart({ id, label: text.replace(/\s*\[[^\]]*\]\s*$/, "") || id, href });
+      onOpen();
     };
-    document.addEventListener("click", onClick, true);
-    return () => document.removeEventListener("click", onClick, true);
-  }, [getSvg, story]);
+    document.addEventListener("click", onClick);
+    return () => document.removeEventListener("click", onClick);
+  }, [getSvg, onOpen, story]);
 
   // Bring a newly opened part's explanation into view once.
   useEffect(() => {
@@ -210,11 +213,13 @@ export function RepositoryStory({
       });
   }, [part]);
 
-  if (!enabled || phase === "idle" || phase === "loading") return null;
+  if (!enabled) return null;
+  if (phase === "idle" || phase === "loading")
+    return <p className={styles.muted}>Loading the story…</p>;
 
   if (!story) {
     return (
-      <section ref={panel} className={styles.card} aria-label="Story">
+      <section className={styles.card} aria-label="Story">
         <div className={styles.cardHeader}>
           <BookOpen aria-hidden size={18} />
           <h2>The story behind this diagram</h2>
@@ -240,7 +245,7 @@ export function RepositoryStory({
   const current = step !== null ? story.steps[step] : null;
   const explained = part ? story.parts[part.id] : undefined;
   return (
-    <section ref={panel} className={styles.card} aria-label="Story">
+    <section className={styles.card} aria-label="Story">
       <div className={styles.cardHeader}>
         <BookOpen aria-hidden size={18} />
         <h2>The story</h2>

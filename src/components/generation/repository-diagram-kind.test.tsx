@@ -125,7 +125,11 @@ describe("diagram types on the repository page", () => {
       await screen.findByRole("button", { name: "Make the Test diagram" }),
     );
     const chart = await screen.findByTestId(`chart-${record.mermaid}`);
-    // The card says what the type shows and what this diagram found.
+    // The panel says what the type shows and what this diagram found.
+    expect(screen.getByText(record.summary)).not.toBeVisible();
+    const details = screen.getByRole("button", { name: "Details" });
+    await waitFor(() => expect(details).toBeEnabled());
+    fireEvent.click(details);
     expect(screen.getByText("What the test diagram shows.")).toBeVisible();
     expect(screen.getByText(record.summary)).toBeVisible();
     expect(chart.parentElement).toHaveAttribute("data-diagram-visible", "true");
@@ -179,11 +183,17 @@ describe("diagram types on the repository page", () => {
         },
       },
     ];
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
     openKind();
     fireEvent.click(
       await screen.findByRole("button", { name: "Make the Test diagram" }),
     );
-    const details = await screen.findByRole("region", { name: "Details" });
+    await screen.findByTestId(/chart-erDiagram/);
+    const toggle = screen.getByRole("button", { name: "Details" });
+    await waitFor(() => expect(toggle).toBeEnabled());
+    fireEvent.click(toggle);
+    const details = screen.getByRole("region", { name: "Details" });
     const user = screen.getByRole("button", { name: "User" });
     expect(user).toHaveAttribute("aria-expanded", "false");
     expect(screen.queryByText("id: String (PK)")).toBeNull();
@@ -198,9 +208,11 @@ describe("diagram types on the repository page", () => {
       "https://github.com/acme/demo/blob/main/prisma/schema.prisma",
     );
 
-    // Selecting another element in the diagram opens it in the list instead, scrolled into view.
-    const scrollIntoView = vi.fn();
-    Element.prototype.scrollIntoView = scrollIntoView;
+    // Selecting another element in the diagram opens it in the list instead,
+    // scrolled into view, also when the panel was closed.
+    fireEvent.click(screen.getByRole("button", { name: "Close panel" }));
+    expect(details).not.toBeVisible();
+    expect(toggle).toHaveFocus();
     fireEvent.click(
       screen.getByRole("button", { name: "Chart: Show details for Post" }),
     );
@@ -247,6 +259,7 @@ describe("diagram types on the repository page", () => {
     replies = [{ status: "ready", stale: false, record }];
     openKind();
     await screen.findByTestId(`chart-${record.mermaid}`);
+    fireEvent.click(screen.getByRole("button", { name: "Details" }));
     expect(screen.queryByRole("region", { name: "Details" })).toBeNull();
   });
 
@@ -363,7 +376,11 @@ describe("diagram types on the repository page", () => {
     );
     expect(screen.queryByTestId(`chart-${record.mermaid}`)).toBeNull();
     expect(screen.getByTestId("chart-map").closest("[hidden]")).toBeNull();
-    expect(screen.queryByRole("group", { name: "Diagram type" })).toBeNull();
+    // The list stays in place, but a run always shows the map.
+    expect(
+      screen.getByRole("button", { name: "Architecture map" }),
+    ).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Test diagram" })).toBeDisabled();
   });
 
   it("marks a type built from an older map as stale", async () => {

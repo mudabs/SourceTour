@@ -26,8 +26,9 @@ import { useDiagramPointerGestures } from "~/hooks/use-diagram-pointer-gestures"
 import { useDiagramWheelGestures } from "~/hooks/use-diagram-wheel-gestures";
 
 const ZOOM_LABEL_UPDATE_INTERVAL_MS = 100;
-// A diagram opened readable starts below the zoom toolbar (12px + 40px tall).
-const READABLE_TOP_INSET = 64;
+// A diagram opened readable starts just under the title.
+const READABLE_TOP_INSET = 16;
+const SELECTION_MARGIN = 12;
 
 interface UseMermaidViewportOptions {
   fitPadding: number;
@@ -39,7 +40,7 @@ interface UseMermaidViewportOptions {
 
 function formatZoom(viewState: ViewState | null) {
   if (!viewState) return "100%";
-  return `${Math.round((viewState.scale / viewState.fitScale) * 100)}%`;
+  return `${Math.round(viewState.scale * 100)}%`;
 }
 
 function applyViewState(
@@ -626,6 +627,25 @@ export function useMermaidViewport({
           return;
         const previous = previousBounds;
         previousBounds = bounds;
+        // A panel opening for a selected part must not push that part away.
+        const keepSelectionVisible = () => {
+          const target = diagramRef.current
+            ?.querySelector('.rd-story-focus, [aria-pressed="true"]')
+            ?.getBoundingClientRect();
+          if (!target) return;
+          const view = getViewportBounds(containerElement);
+          const shift = (
+            start: number,
+            size: number,
+            from: number,
+            room: number,
+          ) =>
+            Math.min(0, from + room - SELECTION_MARGIN - start - size) ||
+            Math.max(0, from + SELECTION_MARGIN - start);
+          const x = shift(target.left, target.width, view.left, view.width);
+          const y = shift(target.top, target.height, view.top, view.height);
+          if (x || y) panBy(x, y);
+        };
         const current = viewStateRef.current;
         if (zoomingEnabled && userInteractedRef.current && current) {
           resetInteractionState();
@@ -647,10 +667,12 @@ export function useMermaidViewport({
             nextY: bounds.height / 2 - centerY * scale,
           });
           commitViewState({ ...current, ...position, fitScale, scale });
+          keepSelectionVisible();
           return;
         }
         if (zoomingEnabled || fitToContainer) {
           fitDiagram();
+          if (zoomingEnabled) keepSelectionVisible();
         } else {
           scaleDiagramForReading();
         }
@@ -677,6 +699,7 @@ export function useMermaidViewport({
     fitDiagram,
     fitPadding,
     fitToContainer,
+    panBy,
     renderVersion,
     resetInteractionState,
     scaleDiagramForReading,

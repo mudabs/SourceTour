@@ -15,7 +15,7 @@ It takes about two minutes and writes to `tmp/canvas-states/` (ignored by git):
 - `index.html`: every state side by side. Open it in a browser.
 - `<state>.png`: the app.
 - `<state>.layout.png`: the app with the diagram hidden.
-- `hashes.txt`: one line per state. Two runs of the same code on the same computer give the same file. Fonts are drawn differently on other systems, so do not compare hashes between computers.
+- `hashes.txt`: one line per state. Two runs of the same code on the same computer give the same file. (Two light states have been seen to differ between runs by one shade in some 160 pixels around the buttons beside the title, which changes a hash but nothing you can see.) Fonts are drawn differently on other systems, so do not compare hashes between computers.
 
 | Option                           | Effect                                                        |
 | -------------------------------- | ------------------------------------------------------------- |
@@ -46,13 +46,13 @@ The public repository is `/canvas-sample/atlas`, the private one `/canvas-sample
 | `selected`        | 1024 × 761 | dark  | `12-source`        | Click the Basket part                    | `select-diagram_hook`        |
 | `selected-tablet` | 736 × 755  | dark  | None               | Click the Basket part                    | `select-diagram_hook`        |
 | `selected-phone`  | 390 × 780  | dark  | None               | Click the Basket part                    | `select-diagram_hook`        |
-| `tour`            | 1024 × 761 | dark  | `13-tour`          | Start the tour, Next                     | `tour`, `next`               |
-| `tour-tablet`     | 736 × 755  | dark  | None               | Start the tour, Next                     | `tour`, `next`               |
-| `tour-phone`      | 390 × 775  | dark  | `15-phone-tour`    | Start the tour, Next                     | `tour`, `next`               |
+| `tour`            | 1024 × 761 | dark  | `13-tour`          | Story, Start the tour, Next              | `tour`, `next`               |
+| `tour-tablet`     | 736 × 755  | dark  | None               | Story, Start the tour, Next              | `tour`, `next`               |
+| `tour-phone`      | 390 × 775  | dark  | `15-phone-tour`    | Story, Start the tour, Next              | `tour`, `next`               |
 | `classes`         | 1024 × 761 | dark  | `21-classes`       | Class diagram, 20 types                  | `type-class`                 |
 | `classes-light`   | 1024 × 761 | light | `28-classes-light` | Class diagram, 20 types                  | `type-class`                 |
 | `sequence`        | 1024 × 761 | dark  | `25-sequence`      | Sequence, 4 messages                     | `type-sequence`              |
-| `message`         | 1024 × 761 | dark  | `30-message`       | Sequence, message 2                      | `type-sequence`, `select-m2` |
+| `message`         | 1024 × 761 | dark  | `30-message`       | Sequence, Details, message 2             | `type-sequence`, `select-m2` |
 | `stale`           | 1024 × 761 | dark  | None               | File dependencies made from an older map | None                         |
 | `unavailable`     | 1024 × 761 | dark  | None               | Entity relationships                     | None                         |
 | `failure`         | 1024 × 761 | dark  | None               | A repository whose generation fails      | None                         |
@@ -71,19 +71,19 @@ Each state waits for its content, then for the fonts, then until two pictures in
 
 ## Known gaps
 
-Recorded on 2026-12-23 at the `canvas` commit `7bbdf19`, before any of these pictures counts as accepted. The issue that closes a gap should remove its row.
+Recorded on 2026-12-23 at the `canvas` commit `7bbdf19` and updated with the workspace shell (#57). The issue that closes a gap should remove its row.
 
-| Area                     | Design                                             | App today                                                                                                          |
-| ------------------------ | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| Diagram list             | Grouped sidebar at 1024 and 736 px, open or folded | Rows of buttons above the diagram                                                                                  |
-| Phone diagram list       | Drawer                                             | Full-width buttons that push the diagram off the first screen. `drawer-phone` shows this                           |
-| Workspace                | Diagram fills the screen under the header          | Page scrolls: toolbar, buttons, story card, then the diagram                                                       |
-| Diagram controls         | Zoom, Fit map and Focus always at the bottom       | Zoom has to be switched on. No Focus                                                                               |
-| Title and section picker | Diagram name, counts and a section menu            | None                                                                                                               |
-| Selected part            | Outlined, with a panel at the bottom               | The others are dimmed, with a panel above the diagram. The page scrolls to the panel, so the header is out of view |
-| Tour                     | Panel at the bottom, End tour in the header        | Step inside the story card. The part it describes can be off screen                                                |
-| Sequence message         | Numbered buttons and a highlighted message         | A list under the diagram. The message is not highlighted                                                           |
-| Header                   | Index and Take tour                                | Menu. Index and Take tour are not built                                                                            |
+| Area               | Design                                                                     | App today                                                                              |
+| ------------------ | -------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| Diagram list       | Grouped sidebar at 1024 and 736 px, open or folded, with icons and a count | A plain list in the sidebar's place                                                    |
+| Phone diagram list | Drawer                                                                     | One row to swipe. `drawer-phone` shows this                                            |
+| Diagram controls   | Zoom, Fit map and Focus                                                    | No Focus                                                                               |
+| Section picker     | A menu beside the title                                                    | None. Story, Info, Export and Regenerate are there, as icons below 1024 px             |
+| Title              | Counts for every type                                                      | Counts for the architecture map only                                                   |
+| Selected part      | Outlined, with a compact panel                                             | The others are dimmed. The panel holds the whole story card                            |
+| Tour               | Compact panel, End tour in the header                                      | Step inside the story card, opened with Story. The part it describes can be off screen |
+| Sequence message   | Numbered buttons and a highlighted message                                 | A list under Details. The message is not highlighted                                   |
+| Header             | Index and Take tour                                                        | Menu. Index and Take tour are not built                                                |
 
 ## Why the records cannot reach the live site
 

@@ -236,7 +236,7 @@ describe("viewport geometry and motion", () => {
     const { result, diagramElement } = setupInteractiveViewport();
     act(() => result.current.stepZoom(1.18));
     expect(readView(diagramElement).scale).toBeCloseTo(5.52 * 1.18);
-    expect(result.current.formattedZoom).toBe("118%");
+    expect(result.current.formattedZoom).toBe("651%");
   });
   it("preserves the content at the center while resizing a zoomed canvas", () => {
     let resize = () => {};
@@ -268,5 +268,43 @@ describe("viewport geometry and motion", () => {
     expect((200 - after.y) / after.scale).toBeCloseTo(
       (300 - before.y) / before.scale,
     );
+  });
+  it("keeps the selected part in view when a panel takes some of the room", () => {
+    let resize = () => {};
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(callback: () => void) {
+          resize = callback;
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    vi.stubGlobal("matchMedia", () => ({ matches: true }));
+    vi.stubGlobal("requestAnimationFrame", (draw: () => void) => {
+      draw();
+      return 1;
+    });
+    const { result, layer, diagramElement } = setupInteractiveViewport();
+    act(() => result.current.stepZoom(3));
+    // A part near the bottom of the drawing, 10 by 10 at (50, 70).
+    const part = diagramElement.querySelector("rect")!;
+    part.setAttribute("aria-pressed", "true");
+    const place = () => {
+      const view = readView(diagramElement);
+      return new DOMRect(
+        view.x + 50 * view.scale,
+        view.y + 70 * view.scale,
+        10 * view.scale,
+        10 * view.scale,
+      );
+    };
+    part.getBoundingClientRect = place;
+    layer.getBoundingClientRect = () => ({ ...CONTAINER_BOUNDS, height: 300 });
+    expect(place().bottom).toBeGreaterThan(300);
+    act(() => resize());
+    expect(place().top).toBeGreaterThanOrEqual(0);
+    expect(place().bottom).toBeLessThanOrEqual(300);
   });
 });

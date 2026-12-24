@@ -2,7 +2,6 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import {
-  ChevronDown,
   Code2,
   Copy,
   Download,
@@ -19,6 +18,7 @@ import { captureAnalyticsEvent } from "~/lib/analytics-client";
 import { TooltipProvider } from "~/components/ui/tooltip";
 import { ExportAction } from "./export-action";
 import styles from "./workspace.module.css";
+import shell from "./shell.module.css";
 
 export function DiagramExport({
   repository,
@@ -77,11 +77,12 @@ export function DiagramExport({
   }, [open]);
 
   return (
-    <div className={styles.exportControl} ref={container}>
+    <div ref={container}>
       <button
         ref={trigger}
         type="button"
-        className={styles.actionButton}
+        className={shell.action}
+        title="Export"
         disabled={disabled}
         aria-expanded={open}
         aria-controls={id}
@@ -90,8 +91,8 @@ export function DiagramExport({
           setOpen(!open);
         }}
       >
-        <Download size={13} aria-hidden="true" /> Export{" "}
-        <ChevronDown size={12} aria-hidden="true" />
+        <Download size={15} aria-hidden="true" />
+        <span className={shell.label}>Export</span>
       </button>
       <div
         id={id}
