@@ -25,7 +25,9 @@ export function MermaidDiagramToolbar({
       data-diagram-toolbar
       className="pointer-events-none absolute top-3 right-3 z-10"
     >
-      <div className="pointer-events-auto flex items-center gap-[3px] rounded-lg border border-[hsl(var(--canvas-coal-line))] bg-[hsl(var(--canvas-coal))] p-1.5 text-[hsl(var(--canvas-on-coal))] shadow-[var(--canvas-shadow-panel)] [&_button:focus-visible]:outline-[hsl(var(--canvas-lime))]">
+      {/* --accent colors the workspace's focus outline; dark green would vanish
+          on charcoal. */}
+      <div className="pointer-events-auto flex items-center gap-[3px] rounded-lg border border-[hsl(var(--canvas-coal-line))] bg-[hsl(var(--canvas-coal))] p-1.5 text-[hsl(var(--canvas-on-coal))] shadow-[var(--canvas-shadow-panel)] [--accent:hsl(var(--canvas-lime))]">
         <button
           type="button"
           aria-label="Zoom out"
