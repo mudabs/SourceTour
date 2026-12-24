@@ -35,7 +35,7 @@ function Section({
 }) {
   return (
     <section className="mt-10">
-      <h2 className="text-2xl font-medium">{heading}</h2>
+      <h2 className="text-2xl">{heading}</h2>
       <div className="mt-3 space-y-3 leading-relaxed">{children}</div>
     </section>
   );
@@ -44,10 +44,10 @@ function Section({
 export default function SelfHostPage() {
   return (
     <main className="container mx-auto max-w-2xl px-6 py-12 text-[hsl(var(--foreground))]">
-      <p className="text-xs font-semibold tracking-[0.2em] text-[hsl(var(--muted-foreground))] uppercase">
+      <p className="font-mono text-[11px] font-semibold tracking-[0.07em] text-[hsl(var(--neo-soft-text))] uppercase">
         Self-host
       </p>
-      <h1 className="mt-2 text-4xl font-medium">Run {SITE_NAME} yourself</h1>
+      <h1 className="mt-2 text-4xl">Run {SITE_NAME} yourself</h1>
       <p className="mt-4 text-lg leading-relaxed text-[hsl(var(--muted-foreground))]">
         {SITE_NAME} is open source. Run it on your own machine or server and
         your code, keys and diagrams stay in accounts you control. It is one

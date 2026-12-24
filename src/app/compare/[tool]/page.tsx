@@ -51,7 +51,7 @@ export default async function ComparePageView({ params }: Props) {
   if (!page) notFound();
   const path = comparePath(page.slug);
   return (
-    <main className="container mx-auto max-w-2xl px-6 py-12 text-black dark:text-neutral-100">
+    <main className="container mx-auto max-w-2xl px-6 py-12">
       <JsonLd
         data={compareJsonLd({
           path,
@@ -71,8 +71,8 @@ export default async function ComparePageView({ params }: Props) {
         })}
       />
       <article>
-        <h1 className="text-3xl font-bold text-balance">{page.title}</h1>
-        <p className="mt-2 text-sm text-neutral-600 dark:text-neutral-400">
+        <h1 className="text-3xl text-balance">{page.title}</h1>
+        <p className="mt-2 text-sm text-[hsl(var(--neo-soft-text))]">
           Written by GitDiagram. Facts about {page.tool} checked against its own
           docs on <time dateTime={COMPARE_CHECKED}>{checkedDate()}</time> (
           <a href="#sources" className="hover:underline">
@@ -168,7 +168,7 @@ export default async function ComparePageView({ params }: Props) {
         <ArticleSection id="questions" heading="Questions">
           {page.questions.map(({ question, answer }) => (
             <div key={question} className="mt-5">
-              <h3 className="font-semibold">{question}</h3>
+              <h3>{question}</h3>
               <p className="mt-1 leading-relaxed">{richText(answer)}</p>
             </div>
           ))}

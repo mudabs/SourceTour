@@ -9,9 +9,10 @@
   width: 100%;
   aspect-ratio: 16 / 9;
   overflow: hidden;
-  border: 2px solid var(--edge);
-  border-radius: 10px;
-  box-shadow: 4px 4px 0 var(--hard-shadow);
+  border: 1px solid var(--edge);
+  border-radius: var(--canvas-radius-panel);
+  box-shadow: var(--canvas-shadow-panel);
+  /* The films' own ground. */
   background: #f2e8ff;
 }
 /* Fullscreen keeps the controls: the player and its bar go full-window together. */
@@ -24,7 +25,7 @@
   padding: max(12px, env(safe-area-inset-top))
     max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom))
     max(12px, env(safe-area-inset-left));
-  background: #0b0810;
+  background: hsl(var(--canvas-coal));
 }
 .shell[data-expanded="true"] {
   position: fixed;
@@ -62,7 +63,7 @@
 }
 .shell:fullscreen .time,
 .shell[data-expanded="true"] .time {
-  color: #eee3f7;
+  color: hsl(var(--canvas-on-coal));
 }
 
 /* The frame is the player's size; the stage scales itself inside it. */
@@ -114,11 +115,10 @@
   width: max-content;
   margin-inline: auto;
   padding: 5px 11px;
-  border: 2px solid #17111f;
   border-radius: 999px;
-  background: #bd85fb;
-  box-shadow: 2px 2px 0 #17111f;
-  color: #17111f;
+  background: hsl(var(--neo-button));
+  box-shadow: var(--canvas-shadow-panel);
+  color: hsl(var(--neo-button-text));
   font-size: 12px;
   font-weight: 750;
   font-variant-numeric: tabular-nums;
@@ -136,11 +136,10 @@
   justify-content: center;
   width: 84px;
   height: 84px;
-  border: 3px solid #17111f;
   border-radius: 50%;
-  background: #bd85fb;
-  box-shadow: 4px 4px 0 #17111f;
-  color: #17111f;
+  background: hsl(var(--neo-button));
+  box-shadow: var(--canvas-shadow-panel);
+  color: hsl(var(--neo-button-text));
   transition: transform 160ms var(--ease-out);
 }
 .surface:hover .bigPlay {
@@ -164,9 +163,8 @@
   width: 44px;
   height: 44px;
   flex-shrink: 0;
-  border: 2px solid var(--edge);
-  border-radius: 6px;
-  box-shadow: 3px 3px 0 var(--hard-shadow);
+  border: 1px solid var(--edge);
+  border-radius: var(--canvas-radius-control);
   color: var(--ink);
   background: var(--surface);
 }
@@ -252,6 +250,9 @@
 .error {
   font-size: 13px;
   color: #b3263a;
+}
+:global(.dark) .error {
+  color: #fca5a5;
 }
 
 @media (max-width: 640px) {
@@ -485,11 +486,9 @@
   transition: stroke-dasharray 300ms var(--ease-out, ease-out);
 }
 .rowDone {
-  border: 2px solid var(--edge);
   border-radius: 6px;
-  background: var(--accent);
-  color: var(--ink);
-  box-shadow: 2px 2px 0 var(--hard-shadow);
+  background: hsl(var(--neo-button));
+  color: hsl(var(--neo-button-text));
   animation: pop-in 300ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)) both;
 }
 

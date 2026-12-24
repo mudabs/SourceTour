@@ -9,7 +9,7 @@ const loadMermaidChart = () => import("~/components/mermaid-diagram");
 const MermaidChart = dynamic(loadMermaidChart, {
   ssr: false,
   loading: () => (
-    <div className="flex h-[248px] items-center justify-center px-6 text-center text-xs font-semibold tracking-[0.18em] text-[hsl(var(--neo-soft-text))] uppercase dark:text-neutral-300">
+    <div className="flex h-[248px] items-center justify-center px-6 text-center font-mono text-[11px] font-semibold tracking-[0.07em] text-[hsl(var(--neo-soft-text))] uppercase">
       Rendering preview
     </div>
   ),
@@ -34,10 +34,10 @@ export function BrowseDiagramPreview({
       data-testid="mermaid-preview"
       className="neo-panel w-[360px] overflow-hidden rounded-lg"
     >
-      <div className="border-b border-[hsl(var(--border))] bg-[hsl(var(--neo-panel-muted))] px-4 py-3 text-[11px] font-semibold tracking-[0.18em] uppercase dark:border-[#0d0a19] dark:bg-[hsl(var(--neo-panel-muted))]">
+      <div className="border-b border-[hsl(var(--border))] bg-[hsl(var(--neo-panel-muted))] px-4 py-3 font-mono text-[11px] font-semibold tracking-[0.07em] text-[hsl(var(--neo-soft-text))] uppercase">
         Preview
       </div>
-      <div className="border-b border-[hsl(var(--border))]/10 px-4 py-2 text-sm font-semibold break-all dark:border-white/10">
+      <div className="border-b px-4 py-2 text-sm font-semibold break-all">
         {repoLabel}
       </div>
 
@@ -48,7 +48,7 @@ export function BrowseDiagramPreview({
         </div>
       ) : status === "error" || !chart ? (
         <div
-          className={`flex items-center justify-center px-6 text-center text-sm text-[hsl(var(--neo-soft-text))] dark:text-neutral-300 ${PREVIEW_BODY_CLASS}`}
+          className={`flex items-center justify-center px-6 text-center text-sm text-[hsl(var(--neo-soft-text))] ${PREVIEW_BODY_CLASS}`}
         >
           Preview unavailable.
         </div>

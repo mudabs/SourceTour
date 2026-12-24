@@ -113,10 +113,10 @@ export default async function BrowsePage({ searchParams }: BrowsePageProps) {
       <div className="mx-auto max-w-6xl">
         <section className="mb-5 max-w-3xl sm:mb-8">
           <BrowseTabs active="diagrams" />
-          <h1 className="text-4xl leading-[1.05] font-bold tracking-tight text-balance sm:text-5xl">
+          <h1 className="text-4xl leading-[1.05] text-balance sm:text-5xl">
             Browse diagrams
           </h1>
-          <p className="mt-3 max-w-[34rem] text-base leading-relaxed text-pretty text-[hsl(var(--neo-soft-text))] sm:leading-normal dark:text-neutral-300">
+          <p className="mt-3 max-w-[34rem] text-base leading-relaxed text-pretty text-[hsl(var(--neo-soft-text))] sm:leading-normal">
             Explore public repositories, one diagram at a time.
           </p>
         </section>

@@ -51,7 +51,7 @@ function ToolLink({ href, children }: { href: string; children: string }) {
 
 export default function BestCodebaseVisualizationToolsPage() {
   return (
-    <main className="container mx-auto max-w-2xl px-6 py-12 text-black dark:text-neutral-100">
+    <main className="container mx-auto max-w-2xl px-6 py-12">
       <JsonLd
         data={compareJsonLd({
           path: ROUNDUP_PATH,
@@ -70,13 +70,13 @@ export default function BestCodebaseVisualizationToolsPage() {
         })}
       />
       <article>
-        <h1 className="text-3xl font-bold text-balance">{ROUNDUP_TITLE}</h1>
-        <p className="mt-2 text-sm text-neutral-600 dark:text-neutral-400">
+        <h1 className="text-3xl text-balance">{ROUNDUP_TITLE}</h1>
+        <p className="mt-2 text-sm text-[hsl(var(--neo-soft-text))]">
           Written by GitDiagram. Checked against each tool&apos;s own docs on{" "}
           <time dateTime={COMPARE_CHECKED}>{checkedDate()}</time>.
         </p>
         <p className="mt-6 leading-relaxed">{richText(ROUNDUP_VERDICT)}</p>
-        <p className="mt-3 text-sm leading-relaxed text-neutral-600 dark:text-neutral-400">
+        <p className="mt-3 text-sm leading-relaxed text-[hsl(var(--neo-soft-text))]">
           {ROUNDUP_DISCLOSURE}
         </p>
 
@@ -127,7 +127,7 @@ export default function BestCodebaseVisualizationToolsPage() {
               {richText(tool.bestFor)}.
             </p>
             <p className="mt-3 leading-relaxed">{richText(tool.text)}</p>
-            <p className="mt-3 text-sm leading-relaxed text-neutral-600 dark:text-neutral-400">
+            <p className="mt-3 text-sm leading-relaxed text-[hsl(var(--neo-soft-text))]">
               Price: {richText(tool.price)}.{" "}
               {tool.compare ? (
                 <Link
@@ -154,7 +154,7 @@ export default function BestCodebaseVisualizationToolsPage() {
         <ArticleSection id="questions" heading="Questions">
           {ROUNDUP_QUESTIONS.map(({ question, answer }) => (
             <div key={question} className="mt-5">
-              <h3 className="font-semibold">{question}</h3>
+              <h3>{question}</h3>
               <p className="mt-1 leading-relaxed">{richText(answer)}</p>
             </div>
           ))}

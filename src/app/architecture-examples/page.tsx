@@ -36,11 +36,11 @@ export const metadata: Metadata = {
 };
 
 const linkClass = "neo-link font-semibold hover:underline";
-const softText = "text-[hsl(var(--neo-soft-text))] dark:text-neutral-400";
+const softText = "text-[hsl(var(--neo-soft-text))]";
 
 function HubList({ hubs }: { hubs: HubSummary[] }) {
   return (
-    <ul className="neo-panel mt-4 divide-y divide-black/15 overflow-hidden rounded-lg dark:divide-white/10">
+    <ul className="neo-panel mt-4 divide-y overflow-hidden rounded-lg">
       {hubs.map((hub) => (
         <li key={hub.slug} className="p-4">
           <p className="flex flex-wrap items-baseline gap-x-3">
@@ -79,9 +79,9 @@ export default async function ArchitectureExamplesPage() {
   const kinds = index.hubs.filter((hub) => hub.kind === "type");
   const largest = Math.max(...index.hubs.map((hub) => hub.total));
   return (
-    <main className="container mx-auto max-w-3xl px-4 py-10 text-black sm:px-6 sm:py-12 dark:text-neutral-100">
+    <main className="container mx-auto max-w-3xl px-4 py-10 sm:px-6 sm:py-12">
       <JsonLd data={hubsIndexJsonLd(index)} />
-      <h1 className="text-3xl font-bold text-balance">{HUBS_TITLE}</h1>
+      <h1 className="text-3xl text-balance">{HUBS_TITLE}</h1>
       <p className="mt-4 leading-relaxed">
         Real architecture diagrams of open-source projects on GitHub, grouped by
         language and by kind of project. Each hub lists up to{" "}
@@ -91,14 +91,14 @@ export default async function ArchitectureExamplesPage() {
         web UI, and which files they are built around.
       </p>
       <section aria-labelledby="by-language" className="mt-10">
-        <h2 id="by-language" className="text-xl font-semibold">
+        <h2 id="by-language" className="text-xl">
           By language
         </h2>
         <HubList hubs={languages} />
       </section>
       {kinds.length > 0 && (
         <section aria-labelledby="by-kind" className="mt-10">
-          <h2 id="by-kind" className="text-xl font-semibold">
+          <h2 id="by-kind" className="text-xl">
             By kind of project
           </h2>
           <HubList hubs={kinds} />

@@ -13,10 +13,8 @@ export default function NotFound() {
   return (
     <main className="px-4 pt-5 pb-8 sm:px-8 sm:py-10">
       <div className="neo-panel mx-auto max-w-2xl rounded-lg px-5 py-8 text-center sm:p-10">
-        <h1 className="text-2xl font-bold sm:text-3xl">
-          This page does not exist
-        </h1>
-        <p className="mt-4 text-base text-[hsl(var(--neo-soft-text))] dark:text-neutral-300">
+        <h1 className="text-2xl sm:text-3xl">This page does not exist</h1>
+        <p className="mt-4 text-base text-[hsl(var(--neo-soft-text))]">
           A diagram lives at gitdiagram.com/owner/repo, the same path as the
           repository on GitHub.
         </p>

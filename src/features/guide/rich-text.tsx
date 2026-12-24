@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 
 const linkClass = "neo-link font-medium hover:underline";
 const codeClass =
-  "rounded bg-black/[0.06] px-1 py-px font-mono text-[0.88em] dark:bg-white/10";
+  "rounded bg-[hsl(var(--neo-subtle))] px-1 py-px font-mono text-[0.88em]";
 
 export function richText(text: string): ReactNode[] {
   return Array.from(

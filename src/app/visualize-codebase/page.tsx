@@ -80,11 +80,11 @@ function guideJsonLd(videos: boolean) {
 export default function VisualizeCodebasePage() {
   const sections = guideSections({ videos: VIDEOS_ENABLED });
   return (
-    <main className="container mx-auto max-w-2xl px-6 py-12 text-black dark:text-neutral-100">
+    <main className="container mx-auto max-w-2xl px-6 py-12">
       <JsonLd data={guideJsonLd(VIDEOS_ENABLED)} />
       <article>
-        <h1 className="text-3xl font-bold text-balance">{GUIDE_TITLE}</h1>
-        <p className="mt-2 text-sm text-neutral-600 dark:text-neutral-400">
+        <h1 className="text-3xl text-balance">{GUIDE_TITLE}</h1>
+        <p className="mt-2 text-sm text-[hsl(var(--neo-soft-text))]">
           Updated{" "}
           <time dateTime={GUIDE_UPDATED}>
             {new Date(GUIDE_UPDATED).toLocaleDateString("en-US", {
@@ -103,7 +103,7 @@ export default function VisualizeCodebasePage() {
             aria-labelledby={`${section.id}-title`}
             className="mt-10 scroll-mt-8"
           >
-            <h2 id={`${section.id}-title`} className="text-xl font-semibold">
+            <h2 id={`${section.id}-title`} className="text-xl">
               {section.heading}
             </h2>
             {section.paragraphs.map((paragraph) => (
@@ -130,12 +130,12 @@ export default function VisualizeCodebasePage() {
           aria-labelledby="questions-title"
           className="mt-10 scroll-mt-8"
         >
-          <h2 id="questions-title" className="text-xl font-semibold">
+          <h2 id="questions-title" className="text-xl">
             Questions
           </h2>
           {GUIDE_QUESTIONS.map(({ question, answer }) => (
             <div key={question} className="mt-5">
-              <h3 className="font-semibold">{question}</h3>
+              <h3>{question}</h3>
               <p className="mt-1 leading-relaxed">{richText(answer)}</p>
             </div>
           ))}
