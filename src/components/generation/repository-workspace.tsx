@@ -17,6 +17,7 @@ import {
 import { NO_STORED_MAP } from "~/features/diagram/view-link";
 import { useViewLink } from "~/hooks/use-view-link";
 import { GenerationAuditPanel } from "~/components/generation-audit-panel";
+import { DiagramSidebar } from "./diagram-sidebar";
 import { loadDiagramRenderer } from "./load-diagram-renderer";
 import { GenerationActivity } from "./generation-activity";
 import { DiagramMetadata } from "./diagram-metadata";
@@ -166,29 +167,17 @@ export function RepositoryWorkspace({
       data-live-run={state.startedAt !== undefined}
     >
       {navVisible && (
-        <div className={`neo-panel ${styles.nav}`}>
-          <p className={styles.navTitle}>Diagrams</p>
-          <div className={styles.kinds} role="group" aria-label="Diagram type">
-            {[null, ...kinds].map((option) => (
-              <button
-                key={option?.id ?? "map"}
-                type="button"
-                className={styles.kind}
-                disabled={!kindsReady}
-                aria-pressed={kind?.id === option?.id}
-                onClick={() => {
-                  if (option?.id === kind?.id) return;
-                  clearLinkedView();
-                  setKindDiagram(null);
-                  setPanel(null);
-                  setKind(option);
-                }}
-              >
-                {option?.label ?? "Architecture map"}
-              </button>
-            ))}
-          </div>
-        </div>
+        <DiagramSidebar
+          kinds={kinds}
+          selected={kind}
+          disabled={!kindsReady}
+          onSelect={(option) => {
+            clearLinkedView();
+            setKindDiagram(null);
+            setPanel(null);
+            setKind(option);
+          }}
+        />
       )}
       <div className={styles.board}>
         <div className={styles.heading}>

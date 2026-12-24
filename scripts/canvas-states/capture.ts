@@ -99,6 +99,11 @@ const kind =
     if (drawn) await page.waitForSelector(MAP);
     await settled(page);
   };
+const rail: Steps = async (page) => {
+  await map(page);
+  await page.locator('[aria-label="Collapse diagrams"]').click();
+  await page.mouse.move(600, 400);
+};
 const message: Steps = async (page) => {
   await kind("Sequence")(page);
   await clickButton(page, "Details");
@@ -146,6 +151,7 @@ export const STATES: readonly CanvasState[] = [
   repo("map", "01-workspace", DESKTOP, map, []),
   repo("map-light", "03-light", DESKTOP, map, [], { theme: "light" }),
   repo("map-tablet", "05-tablet", TABLET, map, []),
+  repo("rail", "06-rail", [1024, 722], rail, ["toggle"]),
   repo("map-phone", "08-phone", [390, 650], map, []),
   repo("drawer-phone", "07-picker", PHONE, map, ["toggle"]),
   repo("selected", "12-source", DESKTOP, selected, ["select-diagram_hook"]),
@@ -161,6 +167,14 @@ export const STATES: readonly CanvasState[] = [
     DESKTOP,
     kind("Class diagram"),
     ["type-class"],
+    { theme: "light" },
+  ),
+  repo(
+    "entities-tablet",
+    "29-tablet-entities",
+    TABLET,
+    kind("Entity relationships", false),
+    ["type-erd"],
     { theme: "light" },
   ),
   repo("sequence", "25-sequence", DESKTOP, kind("Sequence"), ["type-sequence"]),

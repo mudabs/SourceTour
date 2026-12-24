@@ -1,0 +1,251 @@
+/* The repository page's diagram list (diagram-sidebar.tsx). --nav is its open
+   width, set by the shell. */
+.nav {
+  display: flex;
+  flex-direction: column;
+  width: var(--nav);
+  min-height: 0;
+  padding: 9px 0 0;
+}
+.top {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 9px;
+  min-height: 40px;
+  margin-inline: 9px;
+  padding: 0 4px 7px 8px;
+  border-bottom: 1px solid var(--line);
+}
+.title {
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 1.2;
+  letter-spacing: -0.035em;
+}
+.count {
+  padding: 0 6px;
+  border-radius: 6px;
+  background: var(--wash);
+  color: var(--muted);
+  font: 600 11px/19px var(--font-mono);
+}
+/* 32px to the eye; ::after makes the target 44px. */
+.toggle {
+  position: relative;
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin-left: auto;
+  border-radius: 6px;
+}
+.toggle::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+}
+.groups {
+  min-height: 0;
+  padding: 0 9px 9px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding-top: 6px;
+}
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.fold {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  padding: 0 9px;
+  border-radius: 6px;
+  color: var(--muted);
+  font: 600 11px/1.2 var(--font-mono);
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+.fold svg {
+  margin-left: auto;
+  transition: transform 150ms ease;
+}
+.fold[aria-expanded="false"] svg {
+  transform: rotate(-90deg);
+}
+/* The folded group that holds the diagram on the stage. */
+.fold:has(.current) {
+  color: var(--accent);
+}
+.current {
+  order: -1;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.row {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 11px;
+  min-height: 34px;
+  padding: 0 10px;
+  border-radius: 7px;
+  font-size: 14px;
+  font-weight: 520;
+  letter-spacing: -0.018em;
+  text-align: left;
+  white-space: nowrap;
+  transition: background-color 150ms ease;
+}
+.row svg {
+  flex-shrink: 0;
+  width: 17px;
+  height: 17px;
+  color: var(--muted);
+}
+.row[aria-pressed="true"] {
+  background: hsl(var(--neo-button));
+  color: hsl(var(--neo-button-text));
+  font-weight: 700;
+}
+.row[aria-pressed="true"] svg {
+  color: inherit;
+}
+.row .check {
+  width: 15px;
+  height: 15px;
+  margin-left: auto;
+}
+.tip {
+  padding: 5px 9px;
+  font-size: 13px;
+}
+/* Inside a scrolling list an outer outline would be cut off. */
+.nav .row:focus-visible,
+.nav .fold:focus-visible {
+  outline-offset: -3px;
+}
+.nav .row[aria-pressed="true"]:focus-visible {
+  outline-color: hsl(var(--neo-button-text));
+}
+@media (hover: hover) and (pointer: fine) {
+  .row:not([aria-pressed="true"]):hover:not(:disabled),
+  .fold:hover,
+  .toggle:hover {
+    background: var(--wash);
+  }
+}
+/* "Entity relationships" and its check on one line at 209px. */
+@media (max-width: 1023px) {
+  .row {
+    gap: 8px;
+    padding-inline: 8px;
+    font-size: 13.5px;
+  }
+}
+@media (min-width: 701px) {
+  .group[data-folded="true"] .rows {
+    display: none;
+  }
+  .nav[data-rail="true"] {
+    width: 57px;
+  }
+  .nav[data-rail="true"] .title,
+  .nav[data-rail="true"] .count,
+  .nav[data-rail="true"] .fold,
+  .nav[data-rail="true"] .check {
+    display: none;
+  }
+  .nav[data-rail="true"] .top {
+    justify-content: center;
+    margin-inline: 8px;
+    padding-inline: 0;
+  }
+  .nav[data-rail="true"] .toggle {
+    margin: 0;
+  }
+  .nav[data-rail="true"] .groups {
+    padding-inline: 8px;
+    scrollbar-width: none;
+  }
+  .nav[data-rail="true"] .group {
+    padding-top: 9px;
+  }
+  .nav[data-rail="true"] .group + .group {
+    margin-top: 9px;
+    border-top: 1px solid var(--line);
+  }
+  .nav[data-rail="true"] .rows {
+    display: flex;
+  }
+  .nav[data-rail="true"] .row {
+    justify-content: center;
+    min-height: 37px;
+    padding: 0;
+  }
+  .nav[data-rail="true"] .row svg {
+    width: 19px;
+    height: 19px;
+  }
+  .nav[data-rail="true"] .label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+@media (pointer: coarse) {
+  .nav .row,
+  .fold {
+    min-height: 44px;
+  }
+}
+/* Phones: one row to swipe, until its drawer (#59). */
+@media (max-width: 700px) {
+  .nav {
+    width: auto;
+    padding: 3px;
+  }
+  .top,
+  .fold,
+  .row svg {
+    display: none;
+  }
+  .groups {
+    display: flex;
+    gap: 1px;
+    padding: 0;
+    overflow: auto hidden;
+    scrollbar-width: none;
+  }
+  .group {
+    flex-shrink: 0;
+    padding: 0;
+  }
+  .rows {
+    flex-direction: row;
+  }
+  .row {
+    padding-inline: 10px;
+    font-size: 14px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .row,
+  .fold svg {
+    transition: none;
+  }
+}

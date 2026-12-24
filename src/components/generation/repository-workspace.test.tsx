@@ -405,17 +405,20 @@ describe("repository generation workspace", () => {
     finish("old");
     const chart = screen.getByTestId("chart-old");
     const requests = fetchMock.mock.calls.length;
+    const expanded = () =>
+      screen
+        .queryAllByRole("button", { expanded: true })
+        .filter((button) => !button.closest("nav"))
+        .map((button) => button.textContent);
     for (const name of ["Info", "Video", "Story"]) {
       fireEvent.click(screen.getByRole("button", { name }));
-      expect(
-        screen
-          .getAllByRole("button", { expanded: true })
-          .map((button) => button.textContent),
-      ).toEqual([name]);
+      expect(expanded()).toEqual([name]);
     }
     fireEvent.click(screen.getByRole("button", { name: "Close panel" }));
-    expect(screen.queryByRole("button", { expanded: true })).toBeNull();
+    expect(expanded()).toEqual([]);
     expect(screen.getByRole("button", { name: "Story" })).toHaveFocus();
+    for (const name of ["System", "Collapse diagrams", "Expand diagrams"])
+      fireEvent.click(screen.getByRole("button", { name }));
     expect(screen.getByTestId("chart-old")).toBe(chart);
     expect(props.onRegenerate).not.toHaveBeenCalled();
     expect(fetchMock).toHaveBeenCalledTimes(requests);
