@@ -13,6 +13,9 @@ import type { DiagramKindOption } from "~/features/diagram/kinds";
 import { groupDiagrams, type DiagramGroup } from "./diagram-groups";
 import styles from "./sidebar.module.css";
 
+/** Where sidebar.module.css shows the drawer instead of the sidebar. */
+const PHONE = "(max-width: 700px)";
+
 interface ListProps {
   groups: readonly DiagramGroup[];
   folded: readonly string[];
@@ -153,10 +156,11 @@ export function DiagramSidebar({
   const [folded, setFolded] = useState<readonly string[]>([]);
   const id = useId();
   const drawer = useRef<HTMLDivElement>(null);
+  const railToggle = useRef<HTMLButtonElement>(null);
   // A screen that grows past the phone width has the sidebar again.
   useEffect(() => {
     if (!drawerOpen) return;
-    const phone = window.matchMedia("(max-width: 700px)");
+    const phone = window.matchMedia(PHONE);
     const check = () => {
       if (!phone.matches) onDrawerClose();
     };
@@ -187,6 +191,7 @@ export function DiagramSidebar({
           <Tooltip>
             <TooltipTrigger asChild>
               <button
+                ref={railToggle}
                 type="button"
                 className={styles.toggle}
                 aria-label={railLabel}
@@ -217,6 +222,12 @@ export function DiagramSidebar({
           if (!row) return;
           event.preventDefault();
           row.focus();
+        }}
+        onCloseAutoFocus={(event) => {
+          // The button that opened it is hidden on a wider screen.
+          if (window.matchMedia(PHONE).matches) return;
+          event.preventDefault();
+          railToggle.current?.focus({ preventScroll: true });
         }}
       >
         <div className={styles.top}>

@@ -488,7 +488,7 @@ describe("repository generation workspace", () => {
       await waitFor(() => expect(trigger()).toHaveFocus());
     });
 
-    it("closes when the sidebar comes back, and shares its folded groups", () => {
+    it("closes when the sidebar comes back, and shares its folded groups", async () => {
       open();
       fireEvent.click(row("Data"));
       phone = false;
@@ -496,6 +496,11 @@ describe("repository generation workspace", () => {
       expect(drawer()).toBeNull();
       expect(document.body).not.toHaveAttribute("data-scroll-locked");
       expect(document.body.style.pointerEvents).not.toBe("none");
+      await waitFor(() =>
+        expect(
+          screen.getByRole("button", { name: "Collapse diagrams" }),
+        ).toHaveFocus(),
+      );
       expect(screen.getByRole("button", { name: "Data" })).toHaveAttribute(
         "aria-expanded",
         "false",
