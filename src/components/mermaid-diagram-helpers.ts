@@ -363,9 +363,12 @@ export function getSections(
   const groups = [
     ...svgElement.querySelectorAll<SVGGElement>("g.cluster"),
   ].flatMap((element) => {
-    const label = element
-      .querySelector(".cluster-label")
-      ?.textContent?.replace(/\s+/g, " ")
+    const name = element.querySelector(".cluster-label");
+    const lines = name?.querySelectorAll(".text-outer-tspan");
+    const label = (lines?.length ? [...lines] : [name])
+      .map((line) => line?.textContent ?? "")
+      .join(" ")
+      .replace(/\s+/g, " ")
       .trim();
     const area = getDrawnArea(
       svgElement,

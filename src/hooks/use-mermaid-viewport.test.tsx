@@ -313,7 +313,7 @@ describe("viewport geometry and motion", () => {
 /** A 1000 by 4000 drawing with two sections, or with the clusters given. */
 const SECTIONS = `
   <g class="cluster"><rect data-area="100 200 300 400" /><g class="cluster-label">Web  app</g></g>
-  <g class="cluster"><rect data-area="500 3000 400 300" /><g class="cluster-label">Storage</g></g>`;
+  <g class="cluster"><rect data-area="500 3000 400 300" /><g class="cluster-label"><text><tspan class="text-outer-tspan">Storage</tspan><tspan class="text-outer-tspan">[Data]</tspan></text></g></g>`;
 
 function setupDrawing({
   views,
@@ -414,7 +414,7 @@ describe("sections and the overview", () => {
     const { result, middle } = setupDrawing();
     expect(result.current.sections.map(({ label }) => label)).toEqual([
       "Web app",
-      "Storage",
+      "Storage [Data]",
     ]);
     act(() => result.current.showSection(1));
     expect(middle()).toEqual([689, 3150, 1.22]);
@@ -450,7 +450,7 @@ describe("sections and the overview", () => {
     });
     expect(result.current.sections.map(({ label }) => label)).toEqual([
       "Web app",
-      "Storage",
+      "Storage [Data]",
     ]);
   });
 

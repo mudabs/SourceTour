@@ -23,6 +23,7 @@ function overviewOf(svgElement: SVGSVGElement) {
 
 /** Where the view is in the drawing, and the way to its other sections. */
 export function MermaidDiagramNavigator({
+  chartRef,
   diagramRef,
   frameRef,
   isPanZoomReady,
@@ -33,6 +34,8 @@ export function MermaidDiagramNavigator({
   onPoint,
   onSection,
 }: {
+  /** The drawing with its controls: using those leaves the navigator open. */
+  chartRef: RefObject<HTMLElement | null>;
   diagramRef: RefObject<HTMLDivElement | null>;
   frameRef: RefObject<HTMLElement | null>;
   isPanZoomReady: boolean;
@@ -72,22 +75,25 @@ export function MermaidDiagramNavigator({
 
   useEffect(() => {
     if (!open) return;
-    // It stays while the drawing is dragged or zoomed, and shows where that leads.
-    const outside = (event: PointerEvent) => {
-      const viewer = container.current?.parentElement;
-      if (event.target instanceof Node && !viewer?.contains(event.target))
+    const outside = (event: Event) => {
+      if (
+        event.target instanceof Node &&
+        !chartRef.current?.contains(event.target)
+      )
         setOpen(false);
     };
     const escape = (event: KeyboardEvent) => {
       if (event.key === "Escape") close();
     };
     document.addEventListener("pointerdown", outside);
+    document.addEventListener("focusin", outside);
     document.addEventListener("keydown", escape);
     return () => {
       document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("focusin", outside);
       document.removeEventListener("keydown", escape);
     };
-  }, [open]);
+  }, [chartRef, open]);
 
   return (
     <div ref={container} className={styles.navigator}>
@@ -137,12 +143,13 @@ export function MermaidDiagramNavigator({
                 aria-label="Go to a place in the overview"
                 onClick={(event) => {
                   const box = event.currentTarget.getBoundingClientRect();
-                  // A key press has no place: it goes to the middle.
-                  const pressed = event.detail === 0;
-                  onPoint(
-                    pressed ? 0.5 : (event.clientX - box.left) / box.width,
-                    pressed ? 0.5 : (event.clientY - box.top) / box.height,
-                  );
+                  // A key press has no place: it shows the whole drawing.
+                  if (event.detail === 0) onFit();
+                  else
+                    onPoint(
+                      (event.clientX - box.left) / box.width,
+                      (event.clientY - box.top) / box.height,
+                    );
                   moved();
                 }}
               >

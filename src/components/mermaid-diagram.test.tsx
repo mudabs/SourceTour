@@ -671,8 +671,20 @@ describe("MermaidChart", () => {
       await waitFor(() =>
         expect(trigger).toHaveAccessibleName("Navigator: Web app"),
       );
+      // Pressed with a key, the overview shows the whole drawing.
+      fireEvent.click(
+        screen.getByRole("button", { name: "Go to a place in the overview" }),
+      );
+      await waitFor(() =>
+        expect(trigger).toHaveAccessibleName("Navigator: Overview"),
+      );
       expect(renderMock).toHaveBeenCalledTimes(1);
 
+      // Using the dock or the drawing leaves it open.
+      fireEvent.pointerDown(screen.getByRole("button", { name: "Zoom in" }));
+      fireEvent.pointerDown(
+        screen.getByLabelText("Interactive diagram viewer"),
+      );
       section.focus();
       fireEvent.keyDown(section, { key: "Escape" });
       expect(section).not.toBeInTheDocument();
@@ -680,6 +692,9 @@ describe("MermaidChart", () => {
 
       fireEvent.click(trigger);
       fireEvent.pointerDown(document.body);
+      expect(trigger).toHaveAttribute("aria-expanded", "false");
+      fireEvent.click(trigger);
+      fireEvent.focusIn(document.body);
       expect(trigger).toHaveAttribute("aria-expanded", "false");
     } finally {
       vi.restoreAllMocks();

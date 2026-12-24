@@ -276,6 +276,7 @@ const MermaidChart = ({
       >
         {zoomingEnabled && (
           <MermaidDiagramNavigator
+            chartRef={containerRef}
             diagramRef={diagramRef}
             frameRef={frameRef}
             isPanZoomReady={isPanZoomReady}

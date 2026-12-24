@@ -45,11 +45,12 @@ The public repository is `/canvas-sample/atlas`, the private one `/canvas-sample
 | `map-phone`       | 390 × 650  | dark  | `08-phone`           | Public repository                        | None                         |
 | `drawer-phone`    | 390 × 780  | dark  | `07-picker`          | Show all diagrams                        | `toggle`                     |
 | `chosen-phone`    | 390 × 780  | dark  | None                 | Show all diagrams, Class diagram         | `toggle`, `type-class`       |
-| `section`         | 1024 × 761 | dark  | None                 | Navigator, Order service                 | `jump-1`                     |
+| `section`         | 1024 × 761 | dark  | None                 | Navigator, Order service                 | `navigator`, `jump-1`        |
 | `sections`        | 1024 × 761 | dark  | `09-sections`        | Navigator, Order service, still open     | `navigator`                  |
 | `sections-tablet` | 736 × 755  | light | None                 | Navigator, Order service, still open     | `navigator`                  |
 | `sections-phone`  | 390 × 780  | dark  | None                 | Navigator, Order service, opened again   | `navigator`                  |
 | `fit`             | 1024 × 761 | dark  | `10-fit`             | Fit map                                  | `fit`                        |
+| `containers`      | 1024 × 761 | dark  | `17-containers`      | C4 containers                            | `type-containers`            |
 | `selected`        | 1024 × 761 | dark  | `12-source`          | Click the Basket part                    | `select-diagram_hook`        |
 | `selected-tablet` | 736 × 755  | dark  | None                 | Click the Basket part                    | `select-diagram_hook`        |
 | `selected-phone`  | 390 × 780  | dark  | None                 | Click the Basket part                    | `select-diagram_hook`        |
