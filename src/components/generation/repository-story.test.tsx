@@ -50,6 +50,7 @@ it("explains a clicked part, and marks it only while the panel is open", async (
     fireEvent.click(node());
     expect(onOpen).toHaveBeenCalled();
   });
+  expect(onOpen).toHaveBeenCalledOnce();
   expect(node()).not.toHaveClass("rd-story-focus");
   rerender(view(true, onOpen));
   expect(screen.getByRole("dialog", { name: "About Basket" })).toBeVisible();
