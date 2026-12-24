@@ -17,44 +17,7 @@
   line-height: 1.5;
 }
 .shell[data-nav="true"] {
-  grid-template-columns: var(--nav) minmax(0, 1fr);
-}
-.nav {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  padding: 0 9px 9px;
-}
-.navTitle {
-  flex-shrink: 0;
-  margin: 0 0 8px;
-  padding: 14px 9px 13px;
-  border-bottom: 1px solid var(--line);
-  font-size: 15px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-}
-.kinds {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  min-height: 0;
-  overflow-y: auto;
-}
-.kind {
-  flex-shrink: 0;
-  min-height: 34px;
-  padding: 0 10px;
-  border-radius: 7px;
-  font-size: 14px;
-  font-weight: 550;
-  text-align: left;
-  white-space: nowrap;
-  transition: background-color 150ms ease;
-}
-.kind[aria-pressed="true"] {
-  background: hsl(var(--neo-button));
-  color: hsl(var(--neo-button-text));
+  grid-template-columns: auto minmax(0, 1fr);
 }
 .board {
   position: relative;
@@ -246,23 +209,10 @@
   cursor: not-allowed;
   opacity: 0.38;
 }
-/* Inside a scrolling list an outer outline would be cut off. */
-.kinds .kind:focus-visible {
-  outline-offset: -3px;
-}
-.kinds .kind[aria-pressed="true"]:focus-visible {
-  outline-color: hsl(var(--neo-button-text));
-}
 @media (hover: hover) and (pointer: fine) {
-  .kind:not([aria-pressed="true"]):hover:not(:disabled),
   .toolbar .action:hover:not(:disabled),
   .close:hover {
     background: var(--wash);
-  }
-}
-@media (pointer: coarse) {
-  .kind {
-    min-height: 44px;
   }
 }
 @media (max-width: 1023px) {
@@ -280,7 +230,7 @@
     font-size: 12px;
   }
 }
-/* Phones: the list becomes one row to swipe, until its drawer (#59). */
+/* Phones: the list is one row above the drawing (sidebar.module.css). */
 @media (max-width: 700px) {
   .shell,
   .shell[data-nav="true"] {
@@ -290,17 +240,6 @@
   }
   .shell[data-nav="true"] {
     grid-template-rows: auto minmax(0, 1fr);
-  }
-  .nav {
-    padding: 3px;
-  }
-  .navTitle {
-    display: none;
-  }
-  .kinds {
-    flex-direction: row;
-    overflow: auto hidden;
-    scrollbar-width: none;
   }
   .heading {
     gap: 8px;
@@ -329,7 +268,6 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .layer,
-  .kind,
   .toolbar .action {
     transition: none;
   }

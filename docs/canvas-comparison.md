@@ -33,30 +33,32 @@ If a run was killed and the next one says the port is in use, stop the leftover 
 
 The public repository is `/canvas-sample/atlas`, the private one `/canvas-sample/vault` and the failing one `/canvas-sample/broken`. All three are invented and open only inside the script's browser. All sizes are CSS pixels at device pixel ratio 1. "Prototype controls" are the `data-c` values to click in `Canvas.html`, in order.
 
-| State             | Size       | Theme | Design PNG         | In the app                               | Prototype controls           |
-| ----------------- | ---------- | ----- | ------------------ | ---------------------------------------- | ---------------------------- |
-| `home`            | 1024 × 710 | dark  | `02-home`          | `/`                                      | `home`                       |
-| `home-light`      | 1024 × 710 | light | `04-home-light`    | `/`                                      | `home`                       |
-| `home-phone`      | 390 × 735  | dark  | `14-home-phone`    | `/`                                      | `home`                       |
-| `map`             | 1024 × 761 | dark  | `01-workspace`     | Public repository                        | None: the sidebar is open    |
-| `map-light`       | 1024 × 761 | light | `03-light`         | Public repository                        | None                         |
-| `map-tablet`      | 736 × 755  | dark  | `05-tablet`        | Public repository                        | None: the sidebar is open    |
-| `map-phone`       | 390 × 650  | dark  | `08-phone`         | Public repository                        | None                         |
-| `drawer-phone`    | 390 × 780  | dark  | `07-picker`        | Public repository                        | `toggle`                     |
-| `selected`        | 1024 × 761 | dark  | `12-source`        | Click the Basket part                    | `select-diagram_hook`        |
-| `selected-tablet` | 736 × 755  | dark  | None               | Click the Basket part                    | `select-diagram_hook`        |
-| `selected-phone`  | 390 × 780  | dark  | None               | Click the Basket part                    | `select-diagram_hook`        |
-| `tour`            | 1024 × 761 | dark  | `13-tour`          | Story, Start the tour, Next              | `tour`, `next`               |
-| `tour-tablet`     | 736 × 755  | dark  | None               | Story, Start the tour, Next              | `tour`, `next`               |
-| `tour-phone`      | 390 × 775  | dark  | `15-phone-tour`    | Story, Start the tour, Next              | `tour`, `next`               |
-| `classes`         | 1024 × 761 | dark  | `21-classes`       | Class diagram, 20 types                  | `type-class`                 |
-| `classes-light`   | 1024 × 761 | light | `28-classes-light` | Class diagram, 20 types                  | `type-class`                 |
-| `sequence`        | 1024 × 761 | dark  | `25-sequence`      | Sequence, 4 messages                     | `type-sequence`              |
-| `message`         | 1024 × 761 | dark  | `30-message`       | Sequence, Details, message 2             | `type-sequence`, `select-m2` |
-| `stale`           | 1024 × 761 | dark  | None               | File dependencies made from an older map | None                         |
-| `unavailable`     | 1024 × 761 | dark  | None               | Entity relationships                     | None                         |
-| `failure`         | 1024 × 761 | dark  | None               | A repository whose generation fails      | None                         |
-| `private`         | 1024 × 761 | dark  | None               | An invented private repository           | None                         |
+| State             | Size       | Theme | Design PNG           | In the app                               | Prototype controls           |
+| ----------------- | ---------- | ----- | -------------------- | ---------------------------------------- | ---------------------------- |
+| `home`            | 1024 × 710 | dark  | `02-home`            | `/`                                      | `home`                       |
+| `home-light`      | 1024 × 710 | light | `04-home-light`      | `/`                                      | `home`                       |
+| `home-phone`      | 390 × 735  | dark  | `14-home-phone`      | `/`                                      | `home`                       |
+| `map`             | 1024 × 761 | dark  | `01-workspace`       | Public repository                        | None: the sidebar is open    |
+| `map-light`       | 1024 × 761 | light | `03-light`           | Public repository                        | None                         |
+| `map-tablet`      | 736 × 755  | dark  | `05-tablet`          | Public repository                        | None: the sidebar is open    |
+| `rail`            | 1024 × 722 | dark  | `06-rail`            | Collapse diagrams                        | `toggle`                     |
+| `map-phone`       | 390 × 650  | dark  | `08-phone`           | Public repository                        | None                         |
+| `drawer-phone`    | 390 × 780  | dark  | `07-picker`          | Public repository                        | `toggle`                     |
+| `selected`        | 1024 × 761 | dark  | `12-source`          | Click the Basket part                    | `select-diagram_hook`        |
+| `selected-tablet` | 736 × 755  | dark  | None                 | Click the Basket part                    | `select-diagram_hook`        |
+| `selected-phone`  | 390 × 780  | dark  | None                 | Click the Basket part                    | `select-diagram_hook`        |
+| `tour`            | 1024 × 761 | dark  | `13-tour`            | Story, Start the tour, Next              | `tour`, `next`               |
+| `tour-tablet`     | 736 × 755  | dark  | None                 | Story, Start the tour, Next              | `tour`, `next`               |
+| `tour-phone`      | 390 × 775  | dark  | `15-phone-tour`      | Story, Start the tour, Next              | `tour`, `next`               |
+| `classes`         | 1024 × 761 | dark  | `21-classes`         | Class diagram, 20 types                  | `type-class`                 |
+| `classes-light`   | 1024 × 761 | light | `28-classes-light`   | Class diagram, 20 types                  | `type-class`                 |
+| `entities-tablet` | 736 × 755  | light | `29-tablet-entities` | Entity relationships, not made yet       | `type-erd`                   |
+| `sequence`        | 1024 × 761 | dark  | `25-sequence`        | Sequence, 4 messages                     | `type-sequence`              |
+| `message`         | 1024 × 761 | dark  | `30-message`         | Sequence, Details, message 2             | `type-sequence`, `select-m2` |
+| `stale`           | 1024 × 761 | dark  | None                 | File dependencies made from an older map | None                         |
+| `unavailable`     | 1024 × 761 | dark  | None                 | Entity relationships                     | None                         |
+| `failure`         | 1024 × 761 | dark  | None                 | A repository whose generation fails      | None                         |
+| `private`         | 1024 × 761 | dark  | None                 | An invented private repository           | None                         |
 
 Each state waits for its content, then for the fonts, then until two pictures in a row are identical.
 
@@ -71,19 +73,18 @@ Each state waits for its content, then for the fonts, then until two pictures in
 
 ## Known gaps
 
-Recorded on 2026-12-23 at the `canvas` commit `7bbdf19` and updated with the workspace shell (#57). The issue that closes a gap should remove its row.
+Recorded on 2026-12-23 at the `canvas` commit `7bbdf19` and updated with the workspace shell (#57) and the grouped sidebar (#58). The issue that closes a gap should remove its row.
 
-| Area               | Design                                                                     | App today                                                                              |
-| ------------------ | -------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| Diagram list       | Grouped sidebar at 1024 and 736 px, open or folded, with icons and a count | A plain list in the sidebar's place                                                    |
-| Phone diagram list | Drawer                                                                     | One row to swipe. `drawer-phone` shows this                                            |
-| Diagram controls   | Zoom, Fit map and Focus                                                    | No Focus                                                                               |
-| Section picker     | A menu beside the title                                                    | None. Story, Info, Export and Regenerate are there, as icons below 1024 px             |
-| Title              | Counts for every type                                                      | Counts for the architecture map only                                                   |
-| Selected part      | Outlined, with a compact panel                                             | The others are dimmed. The panel holds the whole story card                            |
-| Tour               | Compact panel, End tour in the header                                      | Step inside the story card, opened with Story. The part it describes can be off screen |
-| Sequence message   | Numbered buttons and a highlighted message                                 | A list under Details. The message is not highlighted                                   |
-| Header             | Index and Take tour                                                        | Menu. Index and Take tour are not built                                                |
+| Area               | Design                                     | App today                                                                              |
+| ------------------ | ------------------------------------------ | -------------------------------------------------------------------------------------- |
+| Phone diagram list | Drawer                                     | One row to swipe. `drawer-phone` shows this                                            |
+| Diagram controls   | Zoom, Fit map and Focus                    | No Focus                                                                               |
+| Section picker     | A menu beside the title                    | None. Story, Info, Export and Regenerate are there, as icons below 1024 px             |
+| Title              | Counts for every type                      | Counts for the architecture map only                                                   |
+| Selected part      | Outlined, with a compact panel             | The others are dimmed. The panel holds the whole story card                            |
+| Tour               | Compact panel, End tour in the header      | Step inside the story card, opened with Story. The part it describes can be off screen |
+| Sequence message   | Numbered buttons and a highlighted message | A list under Details. The message is not highlighted                                   |
+| Header             | Index and Take tour                        | Menu. Index and Take tour are not built                                                |
 
 ## Why the records cannot reach the live site
 
