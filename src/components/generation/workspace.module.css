@@ -438,6 +438,7 @@
 }
 .diagram {
   position: relative;
+  scroll-margin-top: 0.75rem;
   margin-top: 30px;
 }
 .diagram[data-opening="true"] {
