@@ -9,9 +9,9 @@ import type {
   DiagramKindResponse,
 } from "~/features/diagram/kinds";
 import { loadDiagramRenderer } from "./load-diagram-renderer";
-import { revealLinkedView } from "~/features/diagram/view-link";
+import { WorkspacePanel } from "./workspace-panel";
 import styles from "./story.module.css";
-import workspaceStyles from "./workspace.module.css";
+import shell from "./shell.module.css";
 
 const MermaidChart = dynamic(loadDiagramRenderer, { loading: () => null });
 
@@ -25,15 +25,19 @@ type View =
 export function RepositoryDiagramKind({
   repository,
   kind,
-  zooming,
-  linked = false,
+  detailId,
+  detailOpen,
+  onDetailOpen,
+  onDetailClose,
   onDiagram,
 }: {
   repository: string;
   kind: DiagramKindOption;
-  zooming: boolean;
-  /** The address asked for this type, so it scrolls into view once. */
-  linked?: boolean;
+  /** The panel with what the type shows and the parts it lists. */
+  detailId: string;
+  detailOpen: boolean;
+  onDetailOpen: () => void;
+  onDetailClose: () => void;
   /** The Mermaid source being shown, for Export; null while there is none. */
   onDiagram: (mermaid: string | null) => void;
 }) {
@@ -100,22 +104,16 @@ export function RepositoryDiagramKind({
     [parts],
   );
   useEffect(() => setSelected(null), [parts]);
-  const selectFromDiagram = useCallback((id: string) => {
+  const selectFromDiagram = (id: string) => {
     setSelected(id);
-    document.getElementById(`part-${id}`)?.scrollIntoView({ block: "nearest" });
-  }, []);
-
-  const main = useRef<HTMLDivElement>(null);
-  const revealed = useRef(false);
-  const reveal = useCallback(() => {
-    if (!linked || revealed.current) return;
-    revealed.current = true;
-    revealLinkedView(main.current);
-  }, [linked]);
-  // A drawn diagram calls this itself, once the page is long enough to scroll.
+    onDetailOpen();
+  };
   useEffect(() => {
-    if (view.phase !== "loading" && view.phase !== "ready") reveal();
-  }, [view.phase, reveal]);
+    if (selected && detailOpen)
+      document
+        .getElementById(`part-${selected}`)
+        ?.scrollIntoView({ block: "nearest" });
+  }, [selected, detailOpen]);
 
   const generate = async () => {
     setView({ phase: "generating" });
@@ -165,132 +163,134 @@ export function RepositoryDiagramKind({
   );
 
   if (view.phase === "loading") {
-    return <p className={styles.muted}>Loading {kind.label}…</p>;
+    return (
+      <div className={shell.note}>
+        <p className={styles.muted}>Loading {kind.label}…</p>
+      </div>
+    );
   }
   if (view.phase !== "ready") {
     return (
-      <section ref={main} className={styles.card} aria-label={kind.label}>
-        <div className={styles.cardHeader}>
-          <h2>{kind.label}</h2>
-        </div>
-        <p className={styles.muted}>{kind.description}</p>
-        {view.phase === "unavailable" && view.story ? (
-          <>
-            <p className={styles.muted}>{view.reason}</p>
-            {makeButton(
-              `${view.story === "stale" ? "Remake" : "Make"} the story, then the ${kind.label}`,
-              true,
-            )}
-          </>
-        ) : view.phase === "unavailable" ? (
-          <p className={styles.muted}>
-            Not available for this repository. {view.reason}
-          </p>
-        ) : (
-          <>
-            {view.phase === "error" && (
-              <p className={styles.error}>{view.message}</p>
-            )}
-            {makeButton(`Make the ${kind.label}`)}
-          </>
-        )}
-      </section>
+      <div className={shell.note}>
+        <section className={styles.card} aria-label={kind.label}>
+          <div className={styles.cardHeader}>
+            <h2>{kind.label}</h2>
+          </div>
+          <p className={styles.muted}>{kind.description}</p>
+          {view.phase === "unavailable" && view.story ? (
+            <>
+              <p className={styles.muted}>{view.reason}</p>
+              {makeButton(
+                `${view.story === "stale" ? "Remake" : "Make"} the story, then the ${kind.label}`,
+                true,
+              )}
+            </>
+          ) : view.phase === "unavailable" ? (
+            <p className={styles.muted}>
+              Not available for this repository. {view.reason}
+            </p>
+          ) : (
+            <>
+              {view.phase === "error" && (
+                <p className={styles.error}>{view.message}</p>
+              )}
+              {makeButton(`Make the ${kind.label}`)}
+            </>
+          )}
+        </section>
+      </div>
     );
   }
 
   const { record, stale } = view;
   return (
     <>
-      <section className={styles.card} aria-label={kind.label}>
-        <div className={styles.cardHeader}>
-          <h2>{kind.label}</h2>
-          <span className={styles.ref} title={record.ref}>
-            at {record.ref.length === 40 ? record.ref.slice(0, 7) : record.ref}
-            {record.model ? ` · ${record.model}` : ""}
-          </span>
+      {stale && (
+        <div className={shell.notice}>
+          <p className={styles.muted}>
+            Made from an older architecture map. It may not match the map shown
+            now.
+          </p>
+          {makeButton("Make it again")}
         </div>
-        <p className={styles.muted}>{kind.description}</p>
-        {record.summary && <p className={styles.summary}>{record.summary}</p>}
-        {stale && (
-          <>
-            <p className={styles.muted}>
-              Made from an older architecture map. It may not match the map
-              shown now.
-            </p>
-            {makeButton("Make it again")}
-          </>
-        )}
-      </section>
-      <div
-        ref={main}
-        className={workspaceStyles.diagram}
-        data-zooming={zooming}
-      >
-        <div className={workspaceStyles.graphLayer} data-diagram-visible="true">
+      )}
+      <div className={shell.stage}>
+        <div className={shell.layer} data-diagram-visible="true">
           <MermaidChart
             chart={record.mermaid}
-            zoomingEnabled={zooming}
-            containerClassName={workspaceStyles.chart}
             selectable={selectable}
             selectedId={selected}
             onSelect={selectFromDiagram}
-            onRenderComplete={reveal}
           />
         </div>
       </div>
-      {parts && Object.keys(parts).length > 0 && (
-        <section
-          className={styles.card}
-          aria-label={kind.partsLabel ?? "Details"}
-        >
+      <WorkspacePanel id={detailId} open={detailOpen} onClose={onDetailClose}>
+        <section className={styles.card} aria-label={kind.label}>
           <div className={styles.cardHeader}>
-            <h2>{kind.partsLabel ?? "Details"}</h2>
+            <h2>{kind.label}</h2>
+            <span className={styles.ref} title={record.ref}>
+              at{" "}
+              {record.ref.length === 40 ? record.ref.slice(0, 7) : record.ref}
+              {record.model ? ` · ${record.model}` : ""}
+            </span>
           </div>
-          <p className={styles.muted}>
-            Select one
-            {kind.partsInDiagram === false ? "" : " in the diagram or"} below to
-            see what was read and the files it comes from.
-          </p>
-          <ul className={styles.partList}>
-            {Object.entries(parts).map(([id, part]) => (
-              <li key={id} id={`part-${id}`}>
-                <button
-                  type="button"
-                  className={styles.partButton}
-                  aria-expanded={selected === id}
-                  aria-controls={`part-${id}-details`}
-                  onClick={() => setSelected(selected === id ? null : id)}
-                >
-                  {part.title}
-                </button>
-                {selected === id && (
-                  <div id={`part-${id}-details`} className={styles.part}>
-                    <ul className={styles.partLines}>
-                      {part.lines.map((line, index) => (
-                        <li key={index}>{line}</li>
-                      ))}
-                    </ul>
-                    <ul className={styles.evidence} aria-label="Files">
-                      {(record.evidence[id] ?? []).map((item) => (
-                        <li key={item.path}>
-                          <a
-                            href={item.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                          >
-                            {item.path}
-                            <ExternalLink aria-hidden size={12} />
-                          </a>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-              </li>
-            ))}
-          </ul>
+          <p className={styles.muted}>{kind.description}</p>
+          {record.summary && <p className={styles.summary}>{record.summary}</p>}
         </section>
-      )}
+        {parts && Object.keys(parts).length > 0 && (
+          <section
+            className={styles.card}
+            aria-label={kind.partsLabel ?? "Details"}
+          >
+            <div className={styles.cardHeader}>
+              <h2>{kind.partsLabel ?? "Details"}</h2>
+            </div>
+            <p className={styles.muted}>
+              Select one
+              {kind.partsInDiagram === false ? "" : " in the diagram or"} below
+              to see what was read and the files it comes from.
+            </p>
+            <ul className={styles.partList}>
+              {Object.entries(parts).map(([id, part]) => (
+                <li key={id} id={`part-${id}`}>
+                  <button
+                    type="button"
+                    className={styles.partButton}
+                    aria-expanded={selected === id}
+                    aria-controls={`part-${id}-details`}
+                    onClick={() => setSelected(selected === id ? null : id)}
+                  >
+                    {part.title}
+                  </button>
+                  {selected === id && (
+                    <div id={`part-${id}-details`} className={styles.part}>
+                      <ul className={styles.partLines}>
+                        {part.lines.map((line, index) => (
+                          <li key={index}>{line}</li>
+                        ))}
+                      </ul>
+                      <ul className={styles.evidence} aria-label="Files">
+                        {(record.evidence[id] ?? []).map((item) => (
+                          <li key={item.path}>
+                            <a
+                              href={item.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                            >
+                              {item.path}
+                              <ExternalLink aria-hidden size={12} />
+                            </a>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+      </WorkspacePanel>
     </>
   );
 }

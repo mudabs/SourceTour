@@ -19,33 +19,6 @@
   font-size: 13px;
   line-height: 1.5;
 }
-.fold {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: 0fr;
-  opacity: 0;
-  transition:
-    grid-template-rows 360ms var(--ease-out),
-    opacity 180ms ease;
-}
-.fold[data-open="true"] {
-  grid-template-rows: 1fr;
-  opacity: 1;
-}
-.foldClip {
-  min-width: 0;
-  min-height: 0;
-  overflow: hidden;
-}
-.toolbarFold[data-open="true"] > .foldClip {
-  overflow: visible;
-}
-.work {
-  padding: 110px 5px 20px 0;
-}
-.workspace[data-has-diagram="true"] .work {
-  padding-top: 32px;
-}
 .source {
   width: min(100%, 630px);
   margin-inline: auto;
@@ -235,34 +208,6 @@
   border-top: 0;
   margin-top: 8px;
 }
-.resultToolbar {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 14px 20px;
-  width: 100%;
-  padding: 14px 5px 4px 0;
-}
-.repositoryTitle {
-  width: fit-content;
-  max-width: 100%;
-}
-.repositoryTitle a {
-  white-space: normal;
-  overflow-wrap: anywhere;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 4px;
-}
-.repositoryTitle svg {
-  flex-shrink: 0;
-}
-.actions {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-}
 .actionButton {
   display: inline-flex;
   align-items: center;
@@ -316,8 +261,7 @@
 }
 .resultActivity {
   width: min(100%, 720px);
-  margin: 30px auto 6px;
-  padding: 8px 0 12px;
+  margin-inline: auto;
 }
 .resultActivity .activityFacts {
   display: flex;
@@ -344,13 +288,6 @@
 }
 .resultActivity .excerpt > div {
   margin-top: 14px;
-}
-/* Only marks which toolbar column Export sits in; lays nothing out. */
-.exportSlot {
-  display: contents;
-}
-.exportControl {
-  position: relative;
 }
 .exportMenu {
   position: absolute;
@@ -436,38 +373,6 @@
 .exportTooltip[data-motion="false"] {
   transition: none;
 }
-.diagram {
-  position: relative;
-  scroll-margin-top: 0.75rem;
-  margin-top: 30px;
-}
-.diagram[data-opening="true"] {
-  min-height: 40vh;
-}
-.graphLayer {
-  opacity: 1;
-  transition: opacity 240ms ease;
-}
-.graphLayer[data-diagram-visible="false"] {
-  position: absolute;
-  inset: 0 0 auto;
-  opacity: 0;
-  pointer-events: none;
-}
-.chart {
-  width: 100%;
-  padding: 0;
-}
-.chart > div:last-child {
-  border-color: var(--line);
-  background: transparent;
-  border-radius: var(--canvas-radius-panel);
-}
-@media (pointer: coarse) {
-  .chart button {
-    min-height: 42px;
-  }
-}
 .recovery {
   margin: 18px 0 0 27px;
   display: flex;
@@ -518,9 +423,6 @@
   .workspace {
     padding: 20px 18px 32px;
   }
-  .work {
-    padding-top: 80px;
-  }
   .repositoryControl {
     gap: 9px;
     padding-left: 12px;
@@ -534,40 +436,11 @@
   .elapsed {
     font-size: 10px;
   }
-  .resultToolbar {
-    padding-top: 10px;
-  }
-  .resultActivity {
-    margin-top: 24px;
-  }
   .resultActivity .activityFacts {
     gap: 8px 18px;
   }
   .resultActivity .excerpt {
     font-size: 13px;
-  }
-  .actions {
-    width: 100%;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
-  }
-  .actionButton {
-    width: 100%;
-    padding-inline: 10px;
-  }
-  .exportMenu {
-    left: 0;
-    right: auto;
-    transform-origin: 55px top;
-  }
-  /* In the right column (after the Video button), open toward the left: the
-     hidden menu still takes up room, and hanging off the screen's edge makes
-     Safari zoom the whole page out. */
-  .exportSlot[data-column="right"] .exportMenu {
-    left: auto;
-    right: 0;
-    transform-origin: calc(100% - 55px) top;
   }
   .exportActionButton {
     padding-inline: 5px;
@@ -608,40 +481,4 @@
     box-shadow: none;
     transition-duration: 140ms;
   }
-}
-
-/* The Video toggle is new: three soft pulses when the page loads, then still. */
-@keyframes video-toggle-pulse {
-  0% {
-    box-shadow:
-      3px 3px 0 var(--hard-shadow),
-      0 0 0 0 hsl(var(--neo-button) / 0.55);
-  }
-  100% {
-    box-shadow:
-      3px 3px 0 var(--hard-shadow),
-      0 0 0 12px hsl(var(--neo-button) / 0);
-  }
-}
-.videoToggle[aria-expanded="false"] {
-  animation: video-toggle-pulse 1.6s ease-out 1s 3;
-}
-@media (prefers-reduced-motion: reduce) {
-  .videoToggle[aria-expanded="false"] {
-    animation: none;
-  }
-}
-.kinds {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-  padding: 10px 0 4px;
-}
-/* The diagram being shown, in the main button's color so it stands out in the list. */
-.kinds .actionButton[aria-pressed="true"],
-.kinds .actionButton[aria-pressed="true"]:hover {
-  border-color: hsl(var(--neo-button));
-  background: hsl(var(--neo-button));
-  color: hsl(var(--neo-button-text));
 }

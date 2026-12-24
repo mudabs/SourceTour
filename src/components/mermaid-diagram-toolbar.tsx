@@ -21,10 +21,9 @@ export function MermaidDiagramToolbar({
   onZoomOut,
 }: MermaidDiagramToolbarProps) {
   return (
-    <div
-      data-diagram-toolbar
-      className="pointer-events-none absolute top-3 right-3 z-10"
-    >
+    // At the bottom of the workspace's board (shell.module.css), under any open
+    // panel. The empty sides let a finger scroll the page.
+    <div className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center">
       {/* --accent colors the workspace's focus outline; dark green would vanish
           on charcoal. */}
       <div className="neo-panel coal pointer-events-auto flex items-center gap-[3px] p-1.5 [--accent:hsl(var(--canvas-lime))]">

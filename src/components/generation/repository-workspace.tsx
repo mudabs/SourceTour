@@ -14,7 +14,7 @@ import {
   DIAGRAM_KIND_OPTIONS,
   type DiagramKindOption,
 } from "~/features/diagram/kinds";
-import { NO_STORED_MAP, revealLinkedView } from "~/features/diagram/view-link";
+import { NO_STORED_MAP } from "~/features/diagram/view-link";
 import { useViewLink } from "~/hooks/use-view-link";
 import { GenerationAuditPanel } from "~/components/generation-audit-panel";
 import { loadDiagramRenderer } from "./load-diagram-renderer";
@@ -26,9 +26,14 @@ import { RepositoryToolbar } from "./repository-toolbar";
 import { RepositoryStory } from "./repository-story";
 import { RepositoryDiagramKind } from "./repository-diagram-kind";
 import { useDiagramPresentation } from "./use-diagram-presentation";
-import styles from "./workspace.module.css";
+import { WorkspacePanel } from "./workspace-panel";
+import theme from "./workspace.module.css";
+import styles from "./shell.module.css";
 
 const MermaidChart = dynamic(loadDiagramRenderer, { loading: () => null });
+
+const plural = (count: number, noun: string) =>
+  `${count} ${noun}${count === 1 ? "" : "s"}`;
 
 export function RepositoryWorkspace({
   repository,
@@ -80,9 +85,8 @@ export function RepositoryWorkspace({
     complete,
     fail,
   } = useDiagramPresentation(state, loading, lastGenerated, onRenderError);
-  const [zooming, setZooming] = useState(false);
-  const [showHistory, setShowHistory] = useState(false);
-  const [showVideo, setShowVideo] = useState(false);
+  // One panel at a time; the diagram stays on the stage behind it.
+  const [panel, setPanel] = useState<"detail" | "info" | "video" | null>(null);
   const [selectedKind, setKind] = useState<DiagramKindOption | null>(null);
   const [kindDiagram, setKindDiagram] = useState<string | null>(null);
   const [linkedView, clearLinkedView] = useViewLink();
@@ -90,27 +94,30 @@ export function RepositoryWorkspace({
     if (!linkedView) return;
     setKindDiagram(null);
     setKind(kinds.find((option) => option.id === linkedView) ?? null);
+    setPanel(linkedView === "tour" ? "detail" : null);
   }, [linkedView, kinds]);
   // Other types show only beside a drawn map; a run always shows the map.
-  const kindsVisible =
-    kinds.length > 0 && Boolean(presented) && ready && !active;
-  const kind = kindsVisible ? selectedKind : null;
-  const kindButtons = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    // The tour and the other types appear later, and scroll to themselves.
-    if (linkedView === "map" && kindsVisible)
-      revealLinkedView(kindButtons.current?.nextElementSibling);
-  }, [linkedView, kindsVisible]);
+  const kindsReady = Boolean(presented) && ready && !active;
+  const kind = kindsReady ? selectedKind : null;
+  const navVisible = kinds.length > 0 && (Boolean(presented) || opening);
+  const detailId = useId();
+  const infoId = useId();
   const videoId = useId();
-  const videoVisible = Boolean(video) && toolbarVisible && showVideo;
+  const toggle = (name: NonNullable<typeof panel>, id: string) => ({
+    id,
+    open: toolbarVisible && panel === name,
+    toggle: () => setPanel(panel === name ? null : name),
+  });
+  const infoPanel = toggle("info", infoId);
+  const videoPanel = toggle("video", videoId);
+  const closePanel = () => setPanel(null);
+  const openDetail = useCallback(() => setPanel("detail"), []);
   const workspace = useRef<HTMLElement>(null);
   const work = useRef<HTMLDivElement>(null);
   const regenerate = useRef<HTMLButtonElement>(null);
   const stop = useRef<HTMLButtonElement>(null);
   const focusRun = useRef(false);
   const focusResult = useRef(false);
-  const historyId = useId();
-  const historyVisible = toolbarVisible && showHistory;
   const getSvg = useCallback(
     () =>
       workspace.current?.querySelector<SVGSVGElement>(
@@ -133,7 +140,7 @@ export function RepositoryWorkspace({
   }, [active, toolbarVisible]);
   const regenerateDiagram = () => {
     focusRun.current = document.activeElement === regenerate.current;
-    setShowHistory(false);
+    setPanel(null);
     setKind(null);
     clearLinkedView();
     onRegenerate();
@@ -144,79 +151,179 @@ export function RepositoryWorkspace({
     );
     onCancel();
   };
+  const graph = presented?.state.graph;
   return (
     <section
       ref={workspace}
-      className={styles.workspace}
+      className={`${theme.controlsTheme} ${styles.shell}`}
       aria-label="Repository diagram"
       data-repository-workspace
-      data-ready={ready}
-      data-has-diagram={Boolean(presented)}
+      data-nav={navVisible}
       // The server-rendered readout under the workspace follows these
       // (readout.module.css): it waits for the stored diagram to be drawn and
       // steps aside once a new run starts on the page.
       data-opening={opening}
       data-live-run={state.startedAt !== undefined}
     >
-      <div
-        className={`${styles.fold} ${styles.toolbarFold}`}
-        data-open={toolbarVisible}
-        aria-hidden={!toolbarVisible}
-        inert={!toolbarVisible}
-      >
-        <div className={styles.foldClip}>
-          <RepositoryToolbar
-            repository={repository}
-            diagram={kind ? (kindDiagram ?? "") : result.diagram}
-            historyId={historyId}
-            historyVisible={historyVisible}
-            toggleHistory={() => setShowHistory((value) => !value)}
-            zooming={zooming}
-            toggleZoom={() => setZooming((value) => !value)}
-            onRegenerate={regenerateDiagram}
-            regenerateDisabled={regenerateDisabled}
-            regenerateRef={regenerate}
-            getSvg={getSvg}
-            pending={!presented}
-            exportDisabled={Boolean(kind) && !kindDiagram}
-            readme={kind ? undefined : readme}
-            video={
-              video
-                ? {
-                    id: videoId,
-                    open: videoVisible,
-                    toggle: () => setShowVideo((value) => !value),
-                  }
-                : undefined
-            }
-          />
-        </div>
-      </div>
-      {video && (
-        <div
-          id={videoId}
-          role="region"
-          aria-label="Explainer video"
-          className={styles.fold}
-          data-open={videoVisible}
-          aria-hidden={!videoVisible}
-          inert={!videoVisible}
-        >
-          {/* Mounted only while open, so closing it stops playback and frees
-              audio. A video being made keeps going (features/explainer/runs.ts). */}
-          <div className={styles.foldClip}>{videoVisible && video}</div>
+      {navVisible && (
+        <div className={`neo-panel ${styles.nav}`}>
+          <p className={styles.navTitle}>Diagrams</p>
+          <div className={styles.kinds} role="group" aria-label="Diagram type">
+            {[null, ...kinds].map((option) => (
+              <button
+                key={option?.id ?? "map"}
+                type="button"
+                className={styles.kind}
+                disabled={!kindsReady}
+                aria-pressed={kind?.id === option?.id}
+                onClick={() => {
+                  if (option?.id === kind?.id) return;
+                  clearLinkedView();
+                  setKindDiagram(null);
+                  setPanel(null);
+                  setKind(option);
+                }}
+              >
+                {option?.label ?? "Architecture map"}
+              </button>
+            ))}
+          </div>
         </div>
       )}
-      <div
-        ref={work}
-        className={styles.fold}
-        data-open={workVisible}
-        aria-hidden={!workVisible}
-        inert={!workVisible}
-      >
-        <div className={styles.foldClip}>
+      <div className={styles.board}>
+        <div className={styles.heading}>
+          <div className={styles.title}>
+            <h1>
+              <span className="sr-only">{repository}</span>{" "}
+              {kind?.label ?? "Architecture map"}
+            </h1>
+            {!kind && graph && (
+              <p className={styles.counts}>
+                {plural(graph.nodes.length, "component")} ·{" "}
+                {plural(graph.edges.length, "connection")}
+              </p>
+            )}
+          </div>
+          {toolbarVisible && (
+            <RepositoryToolbar
+              repository={repository}
+              diagram={kind ? (kindDiagram ?? "") : result.diagram}
+              detail={{
+                ...toggle("detail", detailId),
+                label: kind ? "Details" : "Story",
+                disabled: kind ? !kindDiagram : !kindsReady,
+              }}
+              info={infoPanel}
+              video={video ? videoPanel : undefined}
+              onRegenerate={regenerateDiagram}
+              regenerateDisabled={regenerateDisabled}
+              regenerateRef={regenerate}
+              getSvg={getSvg}
+              pending={!presented}
+              exportDisabled={Boolean(kind) && !kindDiagram}
+              readme={kind ? undefined : readme}
+            />
+          )}
+        </div>
+        <span className="sr-only" role="status">
+          {announcement}
+        </span>
+        <div
+          hidden={Boolean(kind)}
+          className={styles.stage}
+          data-empty={!presented && workVisible}
+          aria-busy={(active || opening) && !presented}
+        >
+          {layers.map((layer) => {
+            const visible = presented?.key === layer.key;
+            const candidate = candidateKey === layer.key;
+            return (
+              <div
+                key={layer.key}
+                className={styles.layer}
+                data-diagram-visible={visible && !kind}
+                aria-hidden={!visible}
+                inert={!visible}
+              >
+                <MermaidChart
+                  chart={layer.diagram}
+                  onRenderComplete={candidate ? complete : undefined}
+                  onRenderError={candidate ? fail : undefined}
+                />
+              </div>
+            );
+          })}
+        </div>
+        {kind ? (
+          <RepositoryDiagramKind
+            key={kind.id}
+            repository={repository}
+            kind={kind}
+            detailId={detailId}
+            detailOpen={panel === "detail"}
+            onDetailOpen={openDetail}
+            onDetailClose={closePanel}
+            onDiagram={setKindDiagram}
+          />
+        ) : (
+          <WorkspacePanel
+            id={detailId}
+            open={kindsReady && panel === "detail"}
+            onClose={closePanel}
+          >
+            <RepositoryStory
+              repository={repository}
+              getSvg={getSvg}
+              enabled={kindsReady}
+              open={panel === "detail"}
+              onOpen={openDetail}
+              startTour={linkedView === "tour"}
+            />
+          </WorkspacePanel>
+        )}
+        {video && (
+          <WorkspacePanel
+            id={videoId}
+            label="Explainer video"
+            large
+            open={videoPanel.open}
+            onClose={closePanel}
+          >
+            {/* Mounted only while open, so closing it stops playback and frees
+                audio. A video being made keeps going (features/explainer/runs.ts). */}
+            {videoPanel.open && video}
+          </WorkspacePanel>
+        )}
+        <WorkspacePanel
+          id={infoId}
+          label="Info"
+          open={infoPanel.open}
+          onClose={closePanel}
+        >
+          {presented && (
+            <div className={theme.resultActivity}>
+              <GenerationActivity
+                state={presented.state}
+                repository={repository}
+              />
+              <DiagramMetadata
+                lastGenerated={presented.lastGenerated}
+                cost={presented.state.costSummary}
+              />
+            </div>
+          )}
+          {infoPanel.open && info}
+        </WorkspacePanel>
+        <div
+          ref={work}
+          className={`neo-panel ${styles.work}`}
+          data-alone={!presented}
+          hidden={!workVisible}
+        >
           {hasGeneration && (
-            <div className={styles.work}>
+            <>
+              {/* Kept, hidden, when a run ends: Stop still has the focus that
+                  Regenerate takes over. */}
               {(!toolbarVisible || ready) && (
                 <RepositorySource
                   repository={repository}
@@ -239,117 +346,16 @@ export function RepositoryWorkspace({
                 hasPrevious={Boolean(presented && !ready)}
                 recovery={recovery}
               />
-            </div>
+              {failed && state.latestSessionAudit && (
+                <details className={theme.diagnostics}>
+                  <summary>Technical details</summary>
+                  <GenerationAuditPanel audit={state.latestSessionAudit} />
+                </details>
+              )}
+            </>
           )}
         </div>
       </div>
-      <div
-        id={historyId}
-        role="region"
-        aria-label="Info"
-        className={styles.fold}
-        data-open={historyVisible}
-        aria-hidden={!historyVisible}
-        inert={!historyVisible}
-      >
-        <div className={styles.foldClip}>
-          <div className={styles.resultActivity}>
-            {presented && (
-              <>
-                <GenerationActivity
-                  state={presented.state}
-                  repository={repository}
-                />
-                <DiagramMetadata
-                  lastGenerated={presented.lastGenerated}
-                  cost={presented.state.costSummary}
-                />
-              </>
-            )}
-            {historyVisible && info}
-          </div>
-        </div>
-      </div>
-      <span className="sr-only" role="status">
-        {announcement}
-      </span>
-      {kindsVisible && (
-        <div
-          ref={kindButtons}
-          className={styles.kinds}
-          role="group"
-          aria-label="Diagram type"
-        >
-          {[null, ...kinds].map((option) => (
-            <button
-              key={option?.id ?? "map"}
-              type="button"
-              className={styles.actionButton}
-              aria-pressed={kind?.id === option?.id}
-              onClick={() => {
-                if (option?.id === kind?.id) return;
-                clearLinkedView();
-                setKindDiagram(null);
-                setKind(option);
-              }}
-            >
-              {option?.label ?? "Architecture map"}
-            </button>
-          ))}
-        </div>
-      )}
-      {kind ? (
-        <RepositoryDiagramKind
-          key={kind.id}
-          repository={repository}
-          kind={kind}
-          zooming={zooming}
-          linked={linkedView === kind.id}
-          onDiagram={setKindDiagram}
-        />
-      ) : (
-        <RepositoryStory
-          repository={repository}
-          getSvg={getSvg}
-          enabled={Boolean(presented) && ready && !active}
-          startTour={linkedView === "tour"}
-        />
-      )}
-      <div
-        hidden={Boolean(kind)}
-        className={styles.diagram}
-        data-zooming={zooming}
-        data-opening={opening}
-        aria-busy={(active || opening) && !presented}
-      >
-        {layers.map((layer) => {
-          const visible = presented?.key === layer.key;
-          const candidate = candidateKey === layer.key;
-          return (
-            <div
-              key={layer.key}
-              className={styles.graphLayer}
-              data-diagram-visible={visible && !kind}
-              aria-hidden={!visible}
-              inert={!visible}
-            >
-              <MermaidChart
-                chart={layer.diagram}
-                zoomingEnabled={zooming && !kind}
-                containerClassName={styles.chart}
-                onRenderComplete={candidate ? complete : undefined}
-                onRenderError={candidate ? fail : undefined}
-              />
-            </div>
-          );
-        })}
-      </div>
-      {failed && state.latestSessionAudit && (
-        <details className={styles.diagnostics}>
-          <summary>Technical details</summary>
-          <GenerationAuditPanel audit={state.latestSessionAudit} />
-        </details>
-      )}
     </section>
   );
 }

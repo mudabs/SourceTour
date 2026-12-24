@@ -18,12 +18,3 @@ export function readViewLink(): string | null {
   const view = window.location.hash.slice(1);
   return VIEWS.has(view) ? view : null;
 }
-
-/** Scroll to the linked view if it starts below the screen, as it does on phones. */
-export function revealLinkedView(element: Element | null | undefined) {
-  if (
-    element &&
-    element.getBoundingClientRect().top > window.innerHeight * 0.75
-  )
-    element.scrollIntoView({ block: "start" });
-}

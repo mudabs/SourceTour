@@ -12,7 +12,6 @@ import { RepositoryWorkspace } from "./repository-workspace";
 const renders = new Map<
   string,
   {
-    zoomingEnabled: boolean;
     onRenderComplete?: () => void;
     onRenderError?: (message: string) => void;
   }
@@ -23,7 +22,6 @@ vi.mock("next/dynamic", () => ({
     () =>
     (props: {
       chart: string;
-      zoomingEnabled: boolean;
       onRenderComplete?: () => void;
       onRenderError?: (message: string) => void;
     }) => {
@@ -85,7 +83,10 @@ describe("repository generation workspace", () => {
   it("restores a saved diagram without replaying generation activity", () => {
     render(<RepositoryWorkspace {...props} state={cached} />);
     expect(
-      screen.getByRole("heading", { name: "acme/demo", level: 1 }),
+      screen.getByRole("heading", {
+        name: "acme/demo Architecture map",
+        level: 1,
+      }),
     ).toBeVisible();
     expect(screen.getByRole("button", { name: "Export" })).toBeDisabled();
     expect(screen.queryByText("Drawing your diagram")).not.toBeInTheDocument();
@@ -93,7 +94,6 @@ describe("repository generation workspace", () => {
     expect(screen.getByRole("status")).toHaveTextContent("Loading diagram");
     expect(screen.getByRole("status")).toHaveClass("sr-only");
     expect(screen.queryByText("Loading diagram…")).not.toBeInTheDocument();
-    expect(renders.get("old")?.zoomingEnabled).toBe(false);
     finish("old");
     expect(screen.getByRole("button", { name: "Export" })).toBeInTheDocument();
     expect(
@@ -106,10 +106,6 @@ describe("repository generation workspace", () => {
     expect(
       document.getElementById(activity.getAttribute("aria-controls")!),
     ).toHaveTextContent("12 source files read");
-    fireEvent.click(screen.getByRole("button", { name: "Enable zoom" }));
-    expect(renders.get("old")?.zoomingEnabled).toBe(true);
-    fireEvent.click(screen.getByRole("button", { name: "Exit zoom" }));
-    expect(renders.get("old")?.zoomingEnabled).toBe(false);
   });
   it("keeps saved generation time and cost in Info, including after a cancelled replacement", () => {
     const savedAt = new Date("2026-09-18T08:32:40Z");
@@ -173,18 +169,6 @@ describe("repository generation workspace", () => {
     expect(
       screen.queryByRole("button", { name: "Info" }),
     ).not.toBeInTheDocument();
-  });
-  it("presents the repository as a direct link without an edit control", () => {
-    render(<RepositoryWorkspace {...props} state={cached} />);
-    finish("old");
-    expect(screen.getByRole("link", { name: "acme/demo" })).toHaveAttribute(
-      "href",
-      "https://github.com/acme/demo",
-    );
-    expect(
-      screen.queryByRole("button", { name: "Change repository" }),
-    ).not.toBeInTheDocument();
-    visible("old");
   });
   it("keeps the previous result through streaming and waits for the replacement render", () => {
     const { rerender } = render(
@@ -377,25 +361,65 @@ describe("repository generation workspace", () => {
     fireEvent.click(toggle);
     expect(screen.queryByText("explainer panel")).not.toBeInTheDocument();
   });
-  it("marks which phone column Export sits in, for its menu's direction", () => {
-    const column = () =>
-      screen
-        .getByRole("button", { name: "Export" })
-        .closest("[data-column]")
-        ?.getAttribute("data-column");
-    const { rerender } = render(
-      <RepositoryWorkspace {...props} state={cached} />,
+  it("shows real counts, and leaves them out when the map has none", () => {
+    const node = (id: string) => ({
+      id,
+      label: id,
+      type: "component",
+      description: null,
+      groupId: null,
+      path: null,
+      shape: null,
+    });
+    const { unmount } = render(
+      <RepositoryWorkspace
+        {...props}
+        state={{
+          ...cached,
+          graph: {
+            groups: [],
+            nodes: [node("a"), node("b")],
+            edges: [{ from: "a", to: "b", label: null, description: null }],
+          } as never,
+        }}
+      />,
     );
     finish("old");
-    expect(column()).toBe("left");
-    rerender(
+    expect(screen.getByText("2 components · 1 connection")).toBeVisible();
+    unmount();
+    render(<RepositoryWorkspace {...props} state={cached} />);
+    finish("old");
+    expect(screen.queryByText(/components? ·/)).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Export" })).toBeEnabled();
+  });
+  it("opens one panel at a time beside the same drawing, and asks for nothing", () => {
+    const fetchMock = vi.fn(async () => Response.json({ status: "missing" }));
+    vi.stubGlobal("fetch", fetchMock);
+    render(
       <RepositoryWorkspace
         {...props}
         state={cached}
         video={<p>explainer panel</p>}
       />,
     );
-    expect(column()).toBe("right");
+    finish("old");
+    const chart = screen.getByTestId("chart-old");
+    const requests = fetchMock.mock.calls.length;
+    for (const name of ["Info", "Video", "Story"]) {
+      fireEvent.click(screen.getByRole("button", { name }));
+      expect(
+        screen
+          .getAllByRole("button", { expanded: true })
+          .map((button) => button.textContent),
+      ).toEqual([name]);
+    }
+    fireEvent.click(screen.getByRole("button", { name: "Close panel" }));
+    expect(screen.queryByRole("button", { expanded: true })).toBeNull();
+    expect(screen.getByRole("button", { name: "Story" })).toHaveFocus();
+    expect(screen.getByTestId("chart-old")).toBe(chart);
+    expect(props.onRegenerate).not.toHaveBeenCalled();
+    expect(fetchMock).toHaveBeenCalledTimes(requests);
+    vi.unstubAllGlobals();
   });
   it("retains example regeneration protection", () => {
     render(

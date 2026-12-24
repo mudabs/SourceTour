@@ -138,36 +138,6 @@ it.each([
   ).toBeEnabled();
 });
 
-it.each(["#map", "#class", "#tour"])(
-  "scrolls to the view for %s only when it starts off screen",
-  async (fragment) => {
-    const scroll = vi.fn();
-    Element.prototype.scrollIntoView = scroll;
-    const top = vi
-      .spyOn(Element.prototype, "getBoundingClientRect")
-      .mockReturnValue({ top: 100 } as DOMRect);
-    const settled = async () => {
-      if (fragment !== "#class")
-        return void (await screen.findByRole("region", { name: "Story" }));
-      await screen.findByTestId("chart-classDiagram");
-      // Drawn twice, as after a theme change.
-      act(() => drawn.get("classDiagram")?.());
-      act(() => drawn.get("classDiagram")?.());
-    };
-
-    open(fragment);
-    await settled();
-    expect(scroll).not.toHaveBeenCalled();
-
-    cleanup();
-    top.mockReturnValue({ top: 932 } as DOMRect);
-    open(fragment);
-    await settled();
-    expect(scroll).toHaveBeenCalledExactlyOnceWith({ block: "start" });
-    top.mockRestore();
-  },
-);
-
 it("lets the visitor choose another view and forgets the link", async () => {
   open("?from=x#class");
   await screen.findByTestId("chart-classDiagram");
@@ -192,9 +162,10 @@ it.each(["", "#map", "#nonsense", "#constructor"])(
   "shows the map for %s",
   async (fragment) => {
     open(fragment);
-    expect(
-      await screen.findByRole("button", { name: "Start the tour" }),
-    ).toBeVisible();
+    const story = await screen.findByText("A shop.");
+    expect(story).not.toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Story" }));
+    expect(story).toBeVisible();
     expect(pressed()).toEqual(["Architecture map"]);
   },
 );

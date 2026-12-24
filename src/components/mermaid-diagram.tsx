@@ -248,7 +248,8 @@ const MermaidChart = ({
       ref={containerRef}
       className={cn(
         "w-full p-4",
-        zoomingEnabled && "h-[70vh] max-h-[52rem] min-h-[22rem]",
+        // The viewer fills the room it is given; its dock sits below the drawing.
+        zoomingEnabled && "flex h-full min-h-0 flex-col p-0",
         containerClassName,
       )}
     >
@@ -262,13 +263,13 @@ const MermaidChart = ({
         {...(zoomingEnabled ? INTERACTIVE_VIEWER_PROPS : {})}
         onKeyDown={handleKeyDown}
         className={cn(
-          "relative h-full",
+          "relative",
           zoomingEnabled
-            ? "touch-none"
-            : "touch-pan-x touch-pan-y touch-pinch-zoom",
+            ? "min-h-0 flex-1 touch-none"
+            : "h-full touch-pan-x touch-pan-y touch-pinch-zoom",
           (zoomingEnabled || fitToContainer) && "overflow-hidden",
           zoomingEnabled &&
-            "cursor-grab rounded-xl border border-[hsl(var(--border))]/12 bg-white/30 select-none data-[dragging=true]:cursor-grabbing dark:border-white/12 dark:bg-white/[0.03] [&_*]:select-none",
+            "cursor-grab select-none focus-visible:-outline-offset-2 data-[dragging=true]:cursor-grabbing [&_*]:select-none",
         )}
         onClickCapture={handleClickCapture}
         onDragStart={handleDragStart}
@@ -278,15 +279,6 @@ const MermaidChart = ({
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
       >
-        {zoomingEnabled && (
-          <MermaidDiagramToolbar
-            formattedZoom={formattedZoom}
-            isPanZoomReady={isPanZoomReady}
-            onFit={() => fitDiagram(true, true)}
-            onZoomIn={() => stepZoom(ZOOM_STEP)}
-            onZoomOut={() => stepZoom(1 / ZOOM_STEP)}
-          />
-        )}
         <div
           ref={diagramRef}
           className={cn(
@@ -298,6 +290,15 @@ const MermaidChart = ({
           )}
         />
       </div>
+      {zoomingEnabled && (
+        <MermaidDiagramToolbar
+          formattedZoom={formattedZoom}
+          isPanZoomReady={isPanZoomReady}
+          onFit={() => fitDiagram(true, true)}
+          onZoomIn={() => stepZoom(ZOOM_STEP)}
+          onZoomOut={() => stepZoom(1 / ZOOM_STEP)}
+        />
+      )}
     </div>
   );
 };

@@ -405,6 +405,13 @@ describe("MermaidChart", () => {
     expect(container.querySelector(".touch-none")).toBeInTheDocument();
   });
 
+  it("keeps the zoom dock out of the area that drags the drawing", async () => {
+    render(<MermaidChart chart="flowchart TD\nA-->B" zoomingEnabled />);
+    expect(
+      screen.getByRole("region", { name: "Interactive diagram viewer" }),
+    ).not.toContainElement(screen.getByLabelText("Zoom in"));
+  });
+
   it("does not recompile the chart when interactive zoom is toggled", async () => {
     const onRenderComplete = vi.fn();
     const { rerender } = render(
@@ -589,7 +596,7 @@ describe("MermaidChart", () => {
     });
     const mermaid = container.querySelector(".mermaid") as HTMLDivElement;
     expect(mermaid.style.transform).toContain("scale(0.75)");
-    expect(mermaid.style.transform).toContain("-1000px, 64px");
+    expect(mermaid.style.transform).toContain("-1000px, 16px");
 
     fireEvent.click(screen.getByRole("button", { name: /fit/i }));
     await waitFor(() => {

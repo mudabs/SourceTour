@@ -98,11 +98,6 @@ export function useDiagramPointerGestures({
     (event: PointerEvent<HTMLDivElement>) => {
       if (!enabled || (event.pointerType !== "touch" && event.button !== 0))
         return;
-      if (
-        !(event.target instanceof Element) ||
-        event.target.closest("[data-diagram-toolbar]")
-      )
-        return;
       if (pointers.current.size === 0) suppressClick.current = false;
       onStart();
       pointers.current.set(event.pointerId, {
@@ -200,15 +195,7 @@ export function useDiagramPointerGestures({
 
   const handleClickCapture = useCallback(
     (event: MouseEvent<HTMLDivElement>) => {
-      if (
-        enabled &&
-        suppressClick.current &&
-        event.detail !== 0 &&
-        !(
-          event.target instanceof Element &&
-          event.target.closest("[data-diagram-toolbar]")
-        )
-      ) {
+      if (enabled && suppressClick.current && event.detail !== 0) {
         event.preventDefault();
         event.stopPropagation();
       }

@@ -74,7 +74,7 @@ const map: Steps = async (page) => {
   await page.waitForSelector(
     '[data-repository-workspace][data-opening="false"]',
   );
-  // The story card loads after the map and moves everything below it.
+  // The story loads after the map, in a closed panel.
   await page.waitForSelector('section[aria-label="Story"]');
   await settled(page);
 };
@@ -85,6 +85,7 @@ const selected: Steps = async (page) => {
 };
 const tour: Steps = async (page) => {
   await map(page);
+  await clickButton(page, "Story");
   await clickButton(page, "Start the tour");
   await clickButton(page, "Next");
   await page.waitForSelector("::-p-text(Step 2 of 3)");
@@ -96,9 +97,11 @@ const kind =
     await clickButton(page, label);
     await page.waitForSelector(`section[aria-label="${label}"]`);
     if (drawn) await page.waitForSelector(MAP);
+    await settled(page);
   };
 const message: Steps = async (page) => {
   await kind("Sequence")(page);
+  await clickButton(page, "Details");
   await page.locator("#part-m2 button").click();
   await page.waitForSelector("#part-m2-details");
 };

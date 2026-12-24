@@ -1,121 +1,116 @@
 "use client";
 
-import type { RefObject } from "react";
-import { ChevronDown, Clapperboard, RotateCcw, Scan } from "lucide-react";
-import { GitHubIcon } from "~/components/icons/github-icon";
+import type { ReactNode, RefObject } from "react";
+import { BookOpen, Clapperboard, Info, RotateCcw } from "lucide-react";
 import { DiagramExport } from "./diagram-export";
-import { NewBadge } from "~/components/new-badge";
-import styles from "./workspace.module.css";
+import styles from "./shell.module.css";
 
+export interface PanelToggle {
+  id: string;
+  open: boolean;
+  toggle: () => void;
+  disabled?: boolean;
+}
+
+function PanelButton({
+  label,
+  icon,
+  panel,
+  pending,
+}: {
+  label: string;
+  icon: ReactNode;
+  panel: PanelToggle;
+  pending: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      className={styles.action}
+      title={label}
+      disabled={pending || panel.disabled}
+      aria-expanded={panel.open}
+      aria-controls={panel.id}
+      onClick={panel.toggle}
+    >
+      {icon}
+      <span className={styles.label}>{label}</span>
+    </button>
+  );
+}
+
+/** What can be done with the diagram on the stage, in one compact group. */
 export function RepositoryToolbar({
   repository,
   diagram,
-  historyId,
-  historyVisible,
-  toggleHistory,
-  zooming,
-  toggleZoom,
+  detail,
+  info,
+  video,
   onRegenerate,
   regenerateDisabled,
   regenerateRef,
   getSvg,
   pending,
   exportDisabled = false,
-  video,
   readme,
 }: {
   repository: string;
   diagram: string;
-  historyId: string;
-  historyVisible: boolean;
-  toggleHistory: () => void;
-  zooming: boolean;
-  toggleZoom: () => void;
+  detail: PanelToggle & { label: string };
+  info: PanelToggle;
+  video?: PanelToggle;
   onRegenerate: () => void;
   regenerateDisabled: boolean;
   regenerateRef: RefObject<HTMLButtonElement | null>;
   getSvg: () => SVGSVGElement | null;
   pending: boolean;
   exportDisabled?: boolean;
-  video?: { id: string; open: boolean; toggle: () => void };
   readme?: { owner: string; repo: string };
 }) {
   return (
-    <div className={styles.resultToolbar}>
-      <h1 className={styles.repositoryTitle}>
-        <a
-          className={styles.actionButton}
-          href={`https://github.com/${repository}`}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <GitHubIcon width={15} height={15} aria-hidden="true" />
-          <span>{repository}</span>
-        </a>
-      </h1>
-      <div className={styles.actions}>
-        {video && (
-          <button
-            type="button"
-            className={`${styles.actionButton} ${styles.primary} ${styles.videoToggle}`}
-            aria-expanded={video.open}
-            aria-controls={video.id}
-            onClick={video.toggle}
-          >
-            <Clapperboard size={14} aria-hidden="true" />
-            Video
-            <NewBadge className="new-badge-light" />
-          </button>
-        )}
-        <button
-          type="button"
-          className={styles.actionButton}
-          disabled={pending}
-          aria-expanded={historyVisible}
-          aria-controls={historyId}
-          onClick={toggleHistory}
-        >
-          Info <ChevronDown size={12} aria-hidden="true" />
-        </button>
-        <button
-          type="button"
-          className={styles.actionButton}
-          disabled={pending}
-          aria-pressed={zooming}
-          onClick={toggleZoom}
-        >
-          <Scan size={14} aria-hidden="true" />
-          {zooming ? "Exit zoom" : "Enable zoom"}
-        </button>
-        {/* On phones the actions sit in two columns; Export lands in the right
-            one after the Video button, so its menu opens toward the left. */}
-        <div
-          className={styles.exportSlot}
-          data-column={video ? "right" : "left"}
-        >
-          <DiagramExport
-            repository={repository}
-            diagram={diagram}
-            getSvg={getSvg}
-            disabled={pending || exportDisabled}
-            readme={readme}
-          />
-        </div>
-        <button
-          ref={regenerateRef}
-          type="button"
-          className={`${styles.actionButton} ${styles.primary}`}
-          disabled={regenerateDisabled || pending}
-          title={
-            regenerateDisabled
-              ? "Regeneration is disabled for example repositories."
-              : undefined
-          }
-          onClick={onRegenerate}
-        >
-          <RotateCcw size={13} aria-hidden="true" /> Regenerate
-        </button>
-      </div>
+    <div className={`neo-panel ${styles.toolbar}`}>
+      <PanelButton
+        label={detail.label}
+        icon={<BookOpen size={15} aria-hidden="true" />}
+        panel={detail}
+        pending={pending}
+      />
+      {video && (
+        <PanelButton
+          label="Video"
+          icon={<Clapperboard size={15} aria-hidden="true" />}
+          panel={video}
+          pending={pending}
+        />
+      )}
+      <PanelButton
+        label="Info"
+        icon={<Info size={15} aria-hidden="true" />}
+        panel={info}
+        pending={pending}
+      />
+      <DiagramExport
+        repository={repository}
+        diagram={diagram}
+        getSvg={getSvg}
+        disabled={pending || exportDisabled}
+        readme={readme}
+      />
+      <button
+        ref={regenerateRef}
+        type="button"
+        className={styles.action}
+        disabled={regenerateDisabled || pending}
+        title={
+          regenerateDisabled
+            ? "Regeneration is disabled for example repositories."
+            : "Regenerate"
+        }
+        onClick={onRegenerate}
+      >
+        <RotateCcw size={15} aria-hidden="true" />
+        <span className={styles.label}>Regenerate</span>
+      </button>
     </div>
   );
 }
