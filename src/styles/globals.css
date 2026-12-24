@@ -222,14 +222,6 @@
     transition-duration: 120ms;
   }
 
-  @media (max-width: 39.9375rem) {
-    .neo-panel.home-main-card {
-      border: 0;
-      background: transparent !important;
-      box-shadow: none;
-    }
-  }
-
   .neo-lift:active {
     transform: translateY(1px) scale(0.97);
   }
@@ -473,63 +465,65 @@
   }
 }
 
-/* Homepage video banner: a soft violet-pink-amber glow that breathes behind
-   the pill. Only opacity and transform animate, so it stays on the GPU. */
+/* Homepage terrain (hero.tsx), placed as in Canvas: right of the entry form,
+   behind the headline on phones. */
 @layer components {
-  .promo-banner-glow {
+  .terrain {
+    --terrain-ground: hsl(var(--canvas-ground));
+    --terrain-line: #709548;
     position: absolute;
-    inset: -6px -12px -10px -10px;
+    /* 16px lower than Canvas: our header is wider and would cover a marker. */
+    inset: -20px -1.5% auto 39%;
+    height: 450px;
     z-index: -1;
-    border-radius: 999px;
-    background: linear-gradient(
-      100deg,
-      #a855f7 0%,
-      #ec4899 45%,
-      #f59e0b 80%,
-      #a855f7 100%
-    );
-    filter: blur(18px);
-    --promo-glow: 0.95;
-    opacity: var(--promo-glow);
     pointer-events: none;
-    animation: promo-banner-glow 3.2s ease-in-out infinite;
+    mask-image: linear-gradient(
+      90deg,
+      transparent 5%,
+      black 32%,
+      black 96%,
+      transparent 114%
+    );
   }
 
-  .dark .promo-banner-glow {
-    --promo-glow: 0.75;
+  .dark .terrain {
+    --terrain-line: hsl(var(--canvas-lime));
   }
 
-  .promo-banner-arrow {
-    display: inline-block;
-    transition: transform 200ms var(--ease-out);
+  .terrain svg {
+    position: absolute;
+    top: 1%;
+    right: 0;
+    width: 100%;
+    max-width: none;
+    height: 100%;
   }
 
-  @media (hover: hover) and (pointer: fine) {
-    .promo-banner:hover .promo-banner-glow {
-      --promo-glow: 1;
+  @media (max-width: 700px) {
+    .terrain {
+      inset: 0 0 auto 42%;
+      height: 402px;
     }
 
-    .promo-banner:hover .promo-banner-arrow {
-      transform: translateX(3px);
+    .terrain svg {
+      right: -22%;
+      width: 130%;
     }
   }
-}
 
-@keyframes promo-banner-glow {
-  0%,
-  100% {
-    transform: scale(0.94);
-    opacity: calc(var(--promo-glow) * 0.55);
-  }
-  50% {
-    transform: scale(1.04);
-    opacity: var(--promo-glow);
-  }
-}
+  @media (max-width: 570px) {
+    .terrain {
+      inset: 0 -5% auto 22%;
+      height: 320px;
+      mask-image: linear-gradient(to bottom, black 20%, transparent 78%);
+    }
 
-@media (prefers-reduced-motion: reduce) {
-  .promo-banner-glow {
-    animation: none;
+    .terrain svg {
+      top: 1%;
+      right: -6%;
+      width: 99%;
+      height: 65%;
+    }
   }
 }
 

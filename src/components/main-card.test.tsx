@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { use, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import MainCard from "~/components/main-card";
@@ -36,7 +37,7 @@ describe("MainCard", () => {
     fireEvent.change(input, {
       target: { value: "facebook/react" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Diagram" }));
+    fireEvent.click(screen.getByRole("button", { name: "Open" }));
 
     expect(push).toHaveBeenCalledWith("/facebook/react");
     expect(
@@ -53,13 +54,101 @@ describe("MainCard", () => {
       name: "GitHub repository",
     });
     fireEvent.change(input, { target: { value: "not-a-repository" } });
-    fireEvent.click(screen.getByRole("button", { name: "Diagram" }));
+    fireEvent.click(screen.getByRole("button", { name: "Open" }));
 
     expect(input).toHaveAttribute("aria-invalid", "true");
     expect(input).toHaveAccessibleDescription(
       "Please enter a valid GitHub repository URL or owner/repo",
     );
   });
+
+  it("explains an empty box on the page", () => {
+    render(<MainCard />);
+
+    const input = screen.getByRole("textbox", { name: "GitHub repository" });
+    fireEvent.click(screen.getByRole("button", { name: "Open" }));
+
+    expect(input).toHaveAccessibleDescription(
+      "Enter a GitHub repository, such as owner/repo or its URL",
+    );
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it.each(["https://gitlab.com/acme/demo", "acme", "acme/de%6Do"])(
+    "keeps %s for editing and drops the error once it changes",
+    (value) => {
+      render(<MainCard />);
+
+      const input = screen.getByRole("textbox", { name: "GitHub repository" });
+      fireEvent.change(input, { target: { value } });
+      fireEvent.submit(input.closest("form")!);
+
+      expect(screen.getByRole("alert")).toBeVisible();
+      expect(input).toHaveValue(value);
+      expect(push).not.toHaveBeenCalled();
+
+      fireEvent.change(input, { target: { value: "acme/demo" } });
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+      expect(input).toHaveAttribute("aria-invalid", "false");
+    },
+  );
+
+  it.each([
+    "vercel/next.js",
+    "vercel/next.js/",
+    "https://github.com/vercel/next.js/",
+    "https://github.com/vercel/next.js/tree/canary/docs?plain=1#top",
+  ])("opens %s only when submitted", (value) => {
+    render(<MainCard />);
+
+    const input = screen.getByRole("textbox", { name: "GitHub repository" });
+    fireEvent.change(input, { target: { value } });
+    expect(push).not.toHaveBeenCalled();
+
+    fireEvent.submit(input.closest("form")!);
+    expect(push).toHaveBeenCalledExactlyOnceWith("/vercel/next.js");
+  });
+
+  it("ignores a second submit while the repository opens", () => {
+    // The next page never arrives, so the navigation stays pending.
+    const nextPage = new Promise<null>(() => undefined);
+    function NextPage() {
+      return use(nextPage);
+    }
+    function App() {
+      const [opened, setOpened] = useState(false);
+      push.mockImplementation(() => setOpened(true));
+      return (
+        <>
+          <MainCard />
+          {opened && <NextPage />}
+        </>
+      );
+    }
+    render(<App />);
+
+    const input = screen.getByRole("textbox", { name: "GitHub repository" });
+    fireEvent.change(input, { target: { value: "acme/demo" } });
+    fireEvent.submit(input.closest("form")!);
+    fireEvent.submit(input.closest("form")!);
+
+    expect(push).toHaveBeenCalledOnce();
+  });
+
+  it.each([{ ctrlKey: true }, { metaKey: true }, { shiftKey: true }])(
+    "leaves an example click with %o to the browser",
+    (modifier) => {
+      render(<MainCard />);
+
+      const notPrevented = fireEvent.click(
+        screen.getByRole("link", { name: "Ollama" }),
+        modifier,
+      );
+
+      expect(notPrevented).toBe(true);
+      expect(push).not.toHaveBeenCalled();
+    },
+  );
 
   it("lets example repositories navigate without submitting the required input", () => {
     render(<MainCard />);
@@ -80,7 +169,7 @@ describe("MainCard", () => {
 
   it("shows no recent row to a first-time visitor", () => {
     render(<MainCard />);
-    expect(screen.queryByText("Recent:")).not.toBeInTheDocument();
+    expect(screen.queryByText("Recent")).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Clear recent diagrams" }),
     ).not.toBeInTheDocument();
@@ -109,6 +198,6 @@ describe("MainCard", () => {
     fireEvent.click(
       screen.getByRole("button", { name: "Clear recent diagrams" }),
     );
-    expect(screen.queryByText("Recent:")).not.toBeInTheDocument();
+    expect(screen.queryByText("Recent")).not.toBeInTheDocument();
   });
 });

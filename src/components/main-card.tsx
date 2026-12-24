@@ -1,9 +1,8 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, X } from "lucide-react";
-import { Input } from "~/components/ui/input";
+import { ArrowRight, BookMarked, X } from "lucide-react";
 import { Button, buttonClasses } from "~/components/ui/button";
 import { exampleRepos } from "~/lib/exampleRepos";
 import { parseGitHubRepoUrl } from "~/features/diagram/github-url";
@@ -14,7 +13,8 @@ import {
 import { captureAnalyticsEvent } from "~/lib/analytics-client";
 
 const CHIP_CLASS =
-  "h-9 rounded-full border border-[hsl(var(--border))] bg-[hsl(var(--neo-subtle))] px-3.5 text-sm font-medium text-[hsl(var(--foreground))] hover:border-[hsl(var(--neo-link))] hover:text-[hsl(var(--neo-link))] sm:h-9 sm:px-4 dark:border-[hsl(var(--border))] dark:bg-[hsl(var(--neo-subtle))] dark:text-[hsl(var(--foreground))]";
+  "relative h-9 rounded-full border border-[hsl(var(--border))] bg-[hsl(var(--neo-panel))] px-3.5 text-[13px] font-medium max-sm:px-2.5 text-[hsl(var(--foreground))] after:absolute after:-inset-y-1 after:inset-x-0 hover:border-[hsl(var(--neo-link))] hover:text-[hsl(var(--neo-link))]";
+const ROW_LABEL_CLASS = "shrink-0 text-[13px] text-[hsl(var(--neo-soft-text))]";
 
 /**
  * The home page's repository form, with example repositories and, once this
@@ -25,21 +25,28 @@ export default function MainCard() {
   const recent = useRecentDiagrams();
   const [error, setError] = useState("");
   const router = useRouter();
+  const [opening, startOpening] = useTransition();
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setError("");
+    if (opening) return;
 
     const parsed = parseGitHubRepoUrl(repoUrl);
     if (!parsed) {
-      setError("Please enter a valid GitHub repository URL or owner/repo");
+      setError(
+        repoUrl.trim()
+          ? "Please enter a valid GitHub repository URL or owner/repo"
+          : "Enter a GitHub repository, such as owner/repo or its URL",
+      );
       return;
     }
 
     const { username, repo } = parsed;
     const sanitizedUsername = encodeURIComponent(username);
     const sanitizedRepo = encodeURIComponent(repo);
-    router.push(`/${sanitizedUsername}/${sanitizedRepo}`);
+    startOpening(() => {
+      router.push(`/${sanitizedUsername}/${sanitizedRepo}`);
+    });
   };
 
   // Real links, so search engines follow them to the example diagrams; a
@@ -53,64 +60,63 @@ export default function MainCard() {
   };
 
   return (
-    <div className="neo-panel home-main-card relative w-full max-w-3xl rounded-lg !bg-[hsl(var(--neo-panel))] sm:p-8">
-      <form onSubmit={handleSubmit} className="space-y-3.5 sm:space-y-6">
-        <div className="flex gap-2.5 sm:gap-4">
-          <label htmlFor="repository-input" className="sr-only">
-            GitHub repository
+    <div className="w-full max-w-[487px]">
+      {/* noValidate: an empty box gets the message below, not the browser's. */}
+      <form onSubmit={handleSubmit} noValidate>
+        <div className="flex items-center rounded-[var(--canvas-radius-panel)] border border-[hsl(var(--input))] bg-[hsl(var(--neo-panel))] p-1.5 shadow-[0_3px_18px_#0001] has-[input:focus-visible]:border-[hsl(var(--ring))] has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-[hsl(var(--ring))]">
+          <label
+            htmlFor="repository-input"
+            className="flex h-[39px] shrink-0 cursor-text items-center pr-[9px] pl-2.5 max-[825px]:pl-[5px]"
+          >
+            <span className="sr-only">GitHub repository</span>
+            <BookMarked className="size-[18px]" aria-hidden="true" />
           </label>
-          <Input
+          <input
             id="repository-input"
             placeholder="owner/repo or GitHub URL"
-            className="neo-input h-14 min-w-0 flex-1 rounded-md px-4 py-0 text-base font-bold placeholder:text-base placeholder:font-normal placeholder:text-[hsl(var(--muted-foreground))] sm:h-10 sm:px-4 sm:py-6 sm:text-lg sm:placeholder:text-lg"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            className="h-[39px] min-w-0 flex-1 bg-transparent text-[15px] font-[550] tracking-[-0.01em] outline-none placeholder:font-normal placeholder:text-[hsl(var(--neo-soft-text))] max-[825px]:text-base"
             value={repoUrl}
-            onChange={(e) => setRepoUrl(e.target.value)}
+            onChange={(e) => {
+              setRepoUrl(e.target.value);
+              setError("");
+            }}
             aria-describedby={error ? "repository-input-error" : undefined}
             aria-invalid={Boolean(error)}
-            required
           />
           <Button
             type="submit"
-            className="neo-button size-14 shrink-0 p-0 text-base sm:h-10 sm:w-auto sm:p-6 sm:px-6 sm:text-lg [&_svg]:size-6"
+            className="neo-button relative ml-1.5 h-[39px] shrink-0 gap-2 rounded-[var(--canvas-radius-control)] px-4 text-sm after:absolute after:-inset-1 max-[825px]:px-[13px]"
           >
+            Open
             <ArrowRight
-              className="sm:hidden"
-              strokeWidth={2.75}
+              className="size-4 max-[388px]:hidden"
               aria-hidden="true"
             />
-            <span className="max-sm:sr-only">Diagram</span>
           </Button>
         </div>
 
         {error ? (
           <p
             id="repository-input-error"
-            className="status-message text-sm text-red-700 dark:text-red-300"
+            className="status-message mt-2.5 text-sm text-red-700 dark:text-red-300"
             role="alert"
           >
             {error}
           </p>
         ) : null}
 
-        <div className="space-y-4">
-          <div className="flex items-center gap-2.5 sm:block sm:space-y-3">
-            <div className="shrink-0 text-sm font-medium text-[hsl(var(--muted-foreground))] sm:text-base">
-              <span className="sm:hidden">Try:</span>
-              <span className="hidden sm:inline">
-                Try these example repositories:
-              </span>
-            </div>
-            <div className="flex flex-wrap gap-2">
+        <div className="mt-3.5 space-y-2.5">
+          <div className="flex items-baseline gap-3">
+            <span className={ROW_LABEL_CLASS}>Try</span>
+            <div className="flex flex-wrap gap-2 max-sm:gap-1.5">
               {Object.entries(exampleRepos).map(([name, path]) => (
                 <a
                   key={name}
                   href={path}
-                  className={buttonClasses(
-                    "outline",
-                    `${CHIP_CLASS} ${
-                      name === "SourceTour" ? "hidden sm:inline-flex" : ""
-                    }`,
-                  )}
+                  className={buttonClasses("outline", CHIP_CLASS)}
                   onClick={(e) => handleExampleClick(path, e)}
                 >
                   {name}
@@ -119,11 +125,8 @@ export default function MainCard() {
             </div>
           </div>
           {recent.length > 0 && (
-            <div className="flex items-center gap-2.5 sm:block sm:space-y-3">
-              <div className="shrink-0 text-sm font-medium text-[hsl(var(--muted-foreground))] sm:text-base">
-                <span className="sm:hidden">Recent:</span>
-                <span className="hidden sm:inline">Your recent diagrams:</span>
-              </div>
+            <div className="flex items-baseline gap-3">
+              <span className={ROW_LABEL_CLASS}>Recent</span>
               <div className="flex min-w-0 gap-2">
                 {recent.slice(0, 4).map((entry, index) => (
                   <Button
@@ -133,7 +136,7 @@ export default function MainCard() {
                     title={`${entry.owner}/${entry.repo}`}
                     aria-label={`${entry.owner}/${entry.repo}`}
                     // One line: two on phones, four on wider screens, long names cut short.
-                    className={`${CHIP_CLASS} max-w-[6.5rem] min-w-0 sm:max-w-[9rem] ${index >= 2 ? "hidden sm:inline-flex" : ""}`}
+                    className={`${CHIP_CLASS} max-w-[6.5rem] min-w-0 ${index >= 2 ? "hidden sm:inline-flex" : ""}`}
                     onClick={() => {
                       captureAnalyticsEvent("recent_diagram_clicked", {
                         repository: `${entry.owner}/${entry.repo}`,
@@ -150,7 +153,7 @@ export default function MainCard() {
                   variant="outline"
                   title="Clear recent diagrams"
                   aria-label="Clear recent diagrams"
-                  className="size-9 shrink-0 border-2 border-[hsl(var(--border))] bg-transparent p-0 text-black hover:bg-[hsl(var(--neo-subtle))] sm:size-10 dark:border-[hsl(var(--border))] dark:bg-transparent dark:text-[hsl(var(--foreground))] dark:hover:bg-[hsl(var(--neo-panel-muted))]"
+                  className="relative size-9 shrink-0 rounded-full border-0 bg-transparent p-0 text-[hsl(var(--neo-soft-text))] after:absolute after:-inset-1 hover:text-[hsl(var(--foreground))]"
                   onClick={clearRecentDiagrams}
                 >
                   <X aria-hidden="true" />

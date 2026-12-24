@@ -9,7 +9,8 @@ const GITHUB_URL_PATTERN =
   /^https?:\/\/(?:www\.)?github\.com\/([a-zA-Z0-9-_]+)\/([a-zA-Z0-9-_.]+)(?:[/?#].*)?$/i;
 const GITHUB_SSH_PATTERN =
   /^(?:ssh:\/\/)?git@github\.com[:/]([a-zA-Z0-9-_]+)\/([a-zA-Z0-9-_.]+)\/?$/i;
-const GITHUB_REPO_SHORTHAND_PATTERN = /^([a-zA-Z0-9-_]+)\/([a-zA-Z0-9-_.]+)$/;
+const GITHUB_REPO_SHORTHAND_PATTERN =
+  /^([a-zA-Z0-9-_]+)\/([a-zA-Z0-9-_.]+)\/?$/;
 
 const GIT_SUFFIX = ".git";
 

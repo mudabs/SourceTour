@@ -24,6 +24,14 @@ describe("parseGitHubRepoUrl", () => {
     });
   });
 
+  it("accepts owner/repo with a trailing slash", () => {
+    expect(parseGitHubRepoUrl("facebook/react/")).toEqual({
+      username: "facebook",
+      repo: "react",
+    });
+    expect(parseGitHubRepoUrl("facebook/react/issues")).toBeNull();
+  });
+
   it("strips a trailing .git from https clone urls", () => {
     expect(parseGitHubRepoUrl("https://github.com/vercel/next.js.git")).toEqual(
       {
