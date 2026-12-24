@@ -15,7 +15,7 @@ It takes about two minutes and writes to `tmp/canvas-states/` (ignored by git):
 - `index.html`: every state side by side. Open it in a browser.
 - `<state>.png`: the app.
 - `<state>.layout.png`: the app with the diagram hidden.
-- `hashes.txt`: one line per state. Two runs of the same code on the same computer give the same file. Fonts are drawn differently on other systems, so do not compare hashes between computers.
+- `hashes.txt`: one line per state. Two runs of the same code on the same computer give the same file. (In light mode a soft shadow can differ by one shade, which changes a hash but nothing you can see.) Fonts are drawn differently on other systems, so do not compare hashes between computers.
 
 | Option                           | Effect                                                        |
 | -------------------------------- | ------------------------------------------------------------- |
