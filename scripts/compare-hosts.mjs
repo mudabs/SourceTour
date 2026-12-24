@@ -35,7 +35,6 @@ const REQUESTS = [
   { path: "/browse", body: "html" },
   { path: "/videos", body: "html" },
   { path: "/reels", body: "html" },
-  { path: "/visualize-codebase", body: "html" },
   { path: "/privacy", body: "html" },
   { path: "/terms", body: "html" },
   { path: "/support", body: "html" },
@@ -55,7 +54,6 @@ const REQUESTS = [
   { path: "/sitemap.xml", body: "none" },
   { path: "/sitemap/0.xml", body: "size" },
   { path: "/llms.txt", body: "text" },
-  { path: "/llms-full.txt", body: "text" },
   { path: `${REPO}.md`, body: "text" },
   {
     path: REPO,

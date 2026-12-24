@@ -4,6 +4,10 @@ vi.mock("~/server/browse-index-cache", () => ({
   getCachedBrowsePage: async () => null,
 }));
 
+vi.mock("~/server/storage/architecture-hubs-read", () => ({
+  readArchitectureHubs: async () => null,
+}));
+
 import { generateMetadata } from "./page";
 
 const metadataFor = (params: Record<string, string>) =>

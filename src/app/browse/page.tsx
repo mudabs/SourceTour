@@ -3,6 +3,9 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { getCachedBrowsePage } from "~/server/browse-index-cache";
+import { readArchitectureHubs } from "~/server/storage/architecture-hubs-read";
+import { HUBS_TITLE } from "~/features/architecture-hubs/content";
+import { HUBS_PATH } from "~/features/architecture-hubs/hubs";
 import { BrowseCatalog } from "~/components/browse-catalog";
 import { BrowseTabs } from "~/components/browse-tabs";
 import { Skeleton } from "~/components/ui/skeleton";
@@ -51,17 +54,6 @@ export async function generateMetadata({
 
 export const dynamic = "force-dynamic";
 
-// The guide and comparison pages, reached from here and nowhere else in the
-// site's chrome (one quiet line under the catalog).
-const GUIDES: ReadonlyArray<readonly [string, string]> = [
-  ["/visualize-codebase", "How to visualize a codebase"],
-  ["/compare/deepwiki", "SourceTour vs DeepWiki"],
-  ["/compare/sourcegraph", "vs Sourcegraph"],
-  ["/compare/mermaid", "vs Mermaid"],
-  ["/best-codebase-visualization-tools", "all comparisons"],
-  ["/architecture-examples", "architecture examples"],
-];
-
 function firstSearchParam(value: string | string[] | undefined) {
   return Array.isArray(value) ? value[0] : value;
 }
@@ -100,6 +92,19 @@ async function BrowseCatalogWithInitialData({
   );
 }
 
+// Shown only once the examples exist: before the first daily build they are a 404.
+async function ArchitectureExamplesLink() {
+  const index = await readArchitectureHubs().catch(() => null);
+  if (!index?.hubs.length) return null;
+  return (
+    <p className="mt-7 text-center text-[13px] leading-[1.9]">
+      <Link href={HUBS_PATH} className="neo-link hover:underline">
+        {HUBS_TITLE}
+      </Link>
+    </p>
+  );
+}
+
 export default async function BrowsePage({ searchParams }: BrowsePageProps) {
   const params = await searchParams;
   const initialQuery: BrowseQuery = {
@@ -125,17 +130,9 @@ export default async function BrowsePage({ searchParams }: BrowsePageProps) {
           <BrowseCatalogWithInitialData initialQuery={initialQuery} />
         </Suspense>
 
-        <p className="mt-7 text-center text-[13px] leading-[1.9] text-[hsl(var(--neo-soft-text))]">
-          Guides:{" "}
-          {GUIDES.map(([href, label], index) => (
-            <span key={href}>
-              {index > 0 && " · "}
-              <Link href={href} className="neo-link hover:underline">
-                {label}
-              </Link>
-            </span>
-          ))}
-        </p>
+        <Suspense fallback={null}>
+          <ArchitectureExamplesLink />
+        </Suspense>
       </div>
     </main>
   );

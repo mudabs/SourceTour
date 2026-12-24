@@ -362,8 +362,8 @@ function DiagramPicture({
             letterSpacing: "-0.06em",
           }}
         >
-          <span style={{ display: "flex", color: "#111111" }}>Git</span>
-          <span style={{ display: "flex", color: brand }}>Diagram</span>
+          <span style={{ display: "flex", color: "#111111" }}>Source</span>
+          <span style={{ display: "flex", color: brand }}>Tour</span>
         </div>
       </div>
       <div

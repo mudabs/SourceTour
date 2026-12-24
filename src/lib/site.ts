@@ -4,6 +4,8 @@ export const SITE_NAME = "SourceTour";
 export const SITE_URL = (
   process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"
 ).replace(/\/+$/, "");
+// The address as people read and type it, without the scheme.
+export const SITE_HOST = SITE_URL.replace(/^https?:\/\//, "");
 // The source repository linked from the header. Set NEXT_PUBLIC_GITHUB_REPO_URL to your fork.
 export const GITHUB_REPO_URL =
   process.env.NEXT_PUBLIC_GITHUB_REPO_URL ||

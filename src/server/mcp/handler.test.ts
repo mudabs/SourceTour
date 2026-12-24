@@ -118,7 +118,7 @@ describe("MCP endpoint", () => {
           readOnlyHint: true,
           destructiveHint: false,
         });
-      expect(client.getServerVersion()).toMatchObject({ name: "gitdiagram" });
+      expect(client.getServerVersion()).toMatchObject({ name: "sourcetour" });
       await client.close();
     },
   );

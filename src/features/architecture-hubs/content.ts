@@ -1,5 +1,4 @@
-import { SITE_URL } from "~/lib/site";
-import { REPORT_PATH } from "~/features/architecture-report/content";
+import { SITE_NAME, SITE_URL } from "~/lib/site";
 import {
   HUBS_PATH,
   HUB_MAX_REPOSITORIES,
@@ -59,9 +58,9 @@ export function hubLead(hub: HubSummary): string {
   const who =
     hub.kind === "language"
       ? hub.total >= HUB_MAX_REPOSITORIES
-        ? `the ${count(hub.total)} most-starred open-source ${hub.name} repositories with a GitDiagram architecture diagram`
-        : `${count(hub.total)} open-source ${hub.name} repositories with a GitDiagram architecture diagram`
-      : `${count(hub.total)} open-source repositories with a GitDiagram architecture diagram where ${hub.rule}`;
+        ? `the ${count(hub.total)} most-starred open-source ${hub.name} repositories with a ${SITE_NAME} architecture diagram`
+        : `${count(hub.total)} open-source ${hub.name} repositories with a ${SITE_NAME} architecture diagram`
+      : `${count(hub.total)} open-source repositories with a ${SITE_NAME} architecture diagram where ${hub.rule}`;
   return `Interactive architecture diagrams of ${who}, most stars first. Each diagram shows the project's main components, how they connect, and links every part to its file on GitHub.`;
 }
 
@@ -116,11 +115,7 @@ export function hubFindings(hub: HubSummary): string[] {
   return sentences;
 }
 
-export const HUB_METHOD = `Counted over GitDiagram's stored diagrams of public repositories, from the names their components and groups carry and the files they link to; the rules are the ones in the [2026 open-source architecture report](${REPORT_PATH}). Stars are GitHub's when the diagram was last made. Rebuilt daily: hubs grow as more repositories' languages are known.`;
-
-/** The method note with its link absolute, for Markdown readers. */
-const markdownMethod = () =>
-  HUB_METHOD.replace(`](${REPORT_PATH})`, `](${SITE_URL}${REPORT_PATH})`);
+export const HUB_METHOD = `Counted over ${SITE_NAME}'s stored diagrams of public repositories, from the names their components and groups carry and the files they link to. A part named differently is missed. Stars are GitHub's when the diagram was last made. Rebuilt daily: hubs grow as more repositories' languages are known.`;
 
 export function hubItemPath(item: HubListItem): string {
   return repositoryPath(item.owner, item.repo);
@@ -148,7 +143,7 @@ export function hubMarkdown(hub: HubSummary, page: HubPage): string {
       : []),
     `More hubs: ${SITE_URL}${HUBS_PATH}`,
     "",
-    markdownMethod(),
+    HUB_METHOD,
   ];
   return lines.join("\n");
 }
@@ -173,7 +168,7 @@ export function hubJsonLd(hub: HubSummary, page: HubPage) {
         isPartOf: {
           "@type": "WebSite",
           "@id": `${SITE_URL}/#website`,
-          name: "GitDiagram",
+          name: SITE_NAME,
           url: SITE_URL,
         },
         mainEntity: { "@id": `${url}#list` },
@@ -264,6 +259,6 @@ export function hubsIndexMarkdown(index: HubIndex): string {
     "",
     ...section("type"),
     "",
-    markdownMethod(),
+    HUB_METHOD,
   ].join("\n");
 }

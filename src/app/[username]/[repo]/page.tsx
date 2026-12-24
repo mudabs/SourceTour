@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { permanentRedirect } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
+import { isRemovedArticlePath } from "~/lib/removed-articles";
 import { isPlaceholderRepo } from "~/lib/placeholder-repo";
 import { JsonLd } from "~/components/json-ld";
 import { RepositoryReadout } from "~/components/generation/repository-readout";
@@ -36,6 +37,7 @@ export async function generateMetadata({
   params,
 }: RepoPageProps): Promise<Metadata> {
   const { username, repo } = await params;
+  if (isRemovedArticlePath(`/${username}/${repo}`)) notFound();
   if (isPlaceholderRepo(username, repo)) return placeholderRepoMetadata;
   const repositoryPath = getRepoPagePath(username, repo);
   // The same cached read the page makes (deduplicated per request).
@@ -79,6 +81,7 @@ export async function generateMetadata({
 
 export default async function Repo({ params }: RepoPageProps) {
   const { username, repo } = await params;
+  if (isRemovedArticlePath(`/${username}/${repo}`)) notFound();
   if (username !== username.toLowerCase() || repo !== repo.toLowerCase()) {
     permanentRedirect(getRepoPagePath(username, repo));
   }

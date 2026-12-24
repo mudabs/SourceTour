@@ -28,7 +28,14 @@ const result = await build({
   legalComments: "none",
   entryNames: "[name]",
   chunkNames: "chunks/[name]-[hash]",
-  define: { "process.env.NODE_ENV": '"production"' },
+  define: {
+    "process.env": "{}",
+    "process.env.NODE_ENV": '"production"',
+    // The view opens links only on GitHub and this site (~/lib/site).
+    "process.env.NEXT_PUBLIC_SITE_URL": JSON.stringify(
+      process.env.NEXT_PUBLIC_SITE_URL ?? "",
+    ),
+  },
   metafile: true,
   logLevel: "warning",
 });

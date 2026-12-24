@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import MainCard from "~/components/main-card";
+import { SITE_HOST } from "~/lib/site";
 
 export const placeholderRepoMetadata: Metadata = {
   title: "Replace user/repo with a repository | SourceTour",
@@ -44,7 +45,7 @@ export function PlaceholderRepo({
               href="/fastapi/fastapi"
               className="font-mono text-[0.95em] font-semibold underline decoration-2 underline-offset-4"
             >
-              gitdiagram.com/fastapi/fastapi
+              {SITE_HOST}/fastapi/fastapi
             </Link>
           </p>
         </div>

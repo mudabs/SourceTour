@@ -5,23 +5,6 @@ import {
   getCachedBrowseIndexTotal,
 } from "~/server/browse-index-cache";
 import type { BrowseIndexEntry } from "~/features/browse/catalog";
-import {
-  COMPARE_CHECKED,
-  COMPARE_PAGES,
-  ROUNDUP_PATH,
-  comparePath,
-} from "~/features/compare/content";
-import {
-  REPORT_PATH,
-  REPORT_PUBLISHED,
-} from "~/features/architecture-report/content";
-import { POPULAR, POPULAR_PATH } from "~/features/popular-repos/content";
-import { GUIDE_UPDATED } from "~/features/guide/content";
-import {
-  SITUATIONS_CHECKED,
-  SITUATION_PAGES,
-  situationPath,
-} from "~/features/situations/content";
 import { HUBS_PATH, hubPath } from "~/features/architecture-hubs/hubs";
 import { readArchitectureHubs } from "~/server/storage/architecture-hubs-read";
 import { SITE_URL } from "~/lib/site";
@@ -122,42 +105,6 @@ function getStaticRoutes(latestBrowseUpdate: Date): MetadataRoute.Sitemap {
           },
         ]
       : []),
-    {
-      url: `${SITE_URL}/visualize-codebase`,
-      lastModified: new Date(GUIDE_UPDATED),
-      changeFrequency: "monthly",
-      priority: 0.8,
-    },
-    {
-      url: `${SITE_URL}${ROUNDUP_PATH}`,
-      lastModified: new Date(COMPARE_CHECKED),
-      changeFrequency: "monthly",
-      priority: 0.7,
-    },
-    ...COMPARE_PAGES.map((page) => ({
-      url: `${SITE_URL}${comparePath(page.slug)}`,
-      lastModified: new Date(COMPARE_CHECKED),
-      changeFrequency: "monthly" as const,
-      priority: 0.6,
-    })),
-    ...SITUATION_PAGES.map((page) => ({
-      url: `${SITE_URL}${situationPath(page.slug)}`,
-      lastModified: new Date(SITUATIONS_CHECKED),
-      changeFrequency: "monthly" as const,
-      priority: 0.6,
-    })),
-    {
-      url: `${SITE_URL}${REPORT_PATH}`,
-      lastModified: new Date(REPORT_PUBLISHED),
-      changeFrequency: "yearly",
-      priority: 0.7,
-    },
-    {
-      url: `${SITE_URL}${POPULAR_PATH}`,
-      lastModified: new Date(POPULAR.checked),
-      changeFrequency: "weekly",
-      priority: 0.8,
-    },
   ];
 }
 

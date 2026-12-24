@@ -5,7 +5,7 @@ import {
   WORKSPACE_DIRS,
   graphNames,
   topFolders,
-} from "~/features/architecture-report/traits";
+} from "./traits";
 
 // Architecture hubs (/architecture-examples/{hub}): lists of public diagrams
 // by GitHub language and by kind of project, with a short summary of what

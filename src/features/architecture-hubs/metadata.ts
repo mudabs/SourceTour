@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { articleMetadata } from "~/features/guide/article-metadata";
+import { articleMetadata } from "./article-metadata";
 import { hubDescription, hubTitle } from "./content";
 import { hubHeading, hubPath, type HubSummary } from "./hubs";
 

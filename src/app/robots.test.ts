@@ -119,7 +119,7 @@ describe("robots.txt", () => {
 
   it("lists every sitemap shard, video pages included", async () => {
     store.browse = Array.from({ length: 5 }, (_, index) => entry(index));
-    store.videos = Array.from({ length: 5 }, (_, index) => ({
+    store.videos = Array.from({ length: 25 }, (_, index) => ({
       owner: "acme",
       repo: `video-${index}`,
     }));
@@ -134,16 +134,16 @@ describe("robots.txt", () => {
 
   it("never reads the whole browse index", async () => {
     // It renders on the placed server, which the whole index can kill.
-    // 45 repositories and the 23 fixed pages make three pages of thirty.
+    // 45 repositories and the four fixed pages make two pages of thirty.
     store.browse = Array.from({ length: 45 }, (_, index) => entry(index));
-    expect((await robots()).sitemap).toHaveLength(4);
+    expect((await robots()).sitemap).toHaveLength(3);
     expect(store.wholeIndexReads).toBe(0);
   });
 
   it("does not list an empty shard when videos are off", async () => {
-    // Twenty-two fixed pages and eight repositories fill exactly one page of thirty.
+    // Two fixed pages and 28 repositories fill exactly one page of thirty.
     store.videosOn = false;
-    store.browse = Array.from({ length: 8 }, (_, index) => entry(index));
+    store.browse = Array.from({ length: 28 }, (_, index) => entry(index));
     expect(await generateSitemaps()).toHaveLength(1);
     store.videosOn = true;
     expect(await generateSitemaps()).toHaveLength(2);
@@ -159,7 +159,7 @@ describe("sitemap index", () => {
     expect(body).toContain("<sitemapindex");
     const locs = [...body.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
     expect(locs).toEqual(((await robots()).sitemap as string[]).slice(1));
-    expect(locs).toHaveLength(3);
+    expect(locs).toHaveLength(2);
     expect(store.wholeIndexReads).toBe(0);
   });
 });
@@ -170,7 +170,7 @@ describe("sitemap", () => {
       (route) => route.url,
     );
     expect(urls).toContain("https://gitdiagram.com/videos");
-    expect(urls).toContain("https://gitdiagram.com/visualize-codebase");
+    expect(urls).toHaveLength(4);
 
     store.videosOn = false;
     const without = (await sitemap({ id: Promise.resolve("0") })).map(

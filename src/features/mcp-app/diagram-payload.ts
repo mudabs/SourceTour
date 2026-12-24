@@ -3,6 +3,8 @@
 // result's `_meta`, which hosts give the view but never the model: the model
 // already reads the same diagram as text.
 
+import { SITE_URL } from "~/lib/site";
+
 export const DIAGRAM_META_KEY = "com.gitdiagram/diagram";
 
 export interface DiagramViewPayload {
@@ -10,7 +12,7 @@ export interface DiagramViewPayload {
   status: "found" | "missing";
   /** "owner/repo", as GitHub spells it when a diagram is stored. */
   repository: string;
-  /** The interactive diagram on gitdiagram.com. */
+  /** The interactive diagram on this site. */
   diagramUrl: string;
   githubUrl: string;
   stars: number | null;
@@ -19,7 +21,7 @@ export interface DiagramViewPayload {
 
 const MAX_MERMAID_LENGTH = 200_000;
 
-/** An https link on github.com or gitdiagram.com, the only places the view opens. */
+/** An https link on github.com or this site, the only places the view opens. */
 export function isOpenableUrl(value: unknown): value is string {
   if (typeof value !== "string") return false;
   try {
@@ -28,7 +30,8 @@ export function isOpenableUrl(value: unknown): value is string {
       url.protocol === "https:" &&
       !url.username &&
       !url.password &&
-      (url.hostname === "github.com" || url.hostname === "gitdiagram.com")
+      (url.hostname === "github.com" ||
+        url.hostname === new URL(SITE_URL).hostname)
     );
   } catch {
     return false;
