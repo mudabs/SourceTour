@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import dynamic from "next/dynamic";
+import * as Dialog from "@radix-ui/react-dialog";
 import type { DiagramStreamState } from "~/features/diagram/types";
 import {
   DIAGRAM_KIND_OPTIONS,
@@ -17,7 +18,7 @@ import {
 import { NO_STORED_MAP } from "~/features/diagram/view-link";
 import { useViewLink } from "~/hooks/use-view-link";
 import { GenerationAuditPanel } from "~/components/generation-audit-panel";
-import { DiagramSidebar } from "./diagram-sidebar";
+import { DiagramDrawerTrigger, DiagramSidebar } from "./diagram-sidebar";
 import { loadDiagramRenderer } from "./load-diagram-renderer";
 import { GenerationActivity } from "./generation-activity";
 import { DiagramMetadata } from "./diagram-metadata";
@@ -112,6 +113,8 @@ export function RepositoryWorkspace({
   const infoPanel = toggle("info", infoId);
   const videoPanel = toggle("video", videoId);
   const closePanel = () => setPanel(null);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const closeDrawer = useCallback(() => setDrawerOpen(false), []);
   const openDetail = useCallback(() => setPanel("detail"), []);
   const workspace = useRef<HTMLElement>(null);
   const work = useRef<HTMLDivElement>(null);
@@ -154,197 +157,209 @@ export function RepositoryWorkspace({
   };
   const graph = presented?.state.graph;
   return (
-    <section
-      ref={workspace}
-      className={`${theme.controlsTheme} ${styles.shell}`}
-      aria-label="Repository diagram"
-      data-repository-workspace
-      data-nav={navVisible}
-      // The server-rendered readout under the workspace follows these
-      // (readout.module.css): it waits for the stored diagram to be drawn and
-      // steps aside once a new run starts on the page.
-      data-opening={opening}
-      data-live-run={state.startedAt !== undefined}
+    <Dialog.Root
+      open={drawerOpen && navVisible}
+      onOpenChange={(open) => {
+        // Where the header ends now; the page cannot scroll while it is open.
+        workspace.current?.style.setProperty("--scrolled", `${scrollY}px`);
+        setDrawerOpen(open);
+      }}
     >
-      {navVisible && (
-        <DiagramSidebar
-          kinds={kinds}
-          selected={kind}
-          disabled={!kindsReady}
-          onSelect={(option) => {
-            clearLinkedView();
-            setKindDiagram(null);
-            setPanel(null);
-            setKind(option);
-          }}
-        />
-      )}
-      <div className={styles.board}>
-        <div className={styles.heading}>
-          <div className={styles.title}>
-            <h1>
-              <span className="sr-only">{repository}</span>{" "}
-              {kind?.label ?? "Architecture map"}
-            </h1>
-            {!kind && graph && (
-              <p className={styles.counts}>
-                {plural(graph.nodes.length, "component")} ·{" "}
-                {plural(graph.edges.length, "connection")}
-              </p>
+      <section
+        ref={workspace}
+        className={`${theme.controlsTheme} ${styles.shell}`}
+        aria-label="Repository diagram"
+        data-repository-workspace
+        data-nav={navVisible}
+        // The server-rendered readout under the workspace follows these
+        // (readout.module.css): it waits for the stored diagram to be drawn and
+        // steps aside once a new run starts on the page.
+        data-opening={opening}
+        data-live-run={state.startedAt !== undefined}
+      >
+        {navVisible && (
+          <DiagramSidebar
+            kinds={kinds}
+            selected={kind}
+            disabled={!kindsReady}
+            drawerOpen={drawerOpen}
+            onDrawerClose={closeDrawer}
+            onSelect={(option) => {
+              clearLinkedView();
+              setKindDiagram(null);
+              setPanel(null);
+              setKind(option);
+            }}
+          />
+        )}
+        <div className={styles.board}>
+          <div className={styles.heading}>
+            {navVisible && <DiagramDrawerTrigger />}
+            <div className={styles.title}>
+              <h1>
+                <span className="sr-only">{repository}</span>{" "}
+                {kind?.label ?? "Architecture map"}
+              </h1>
+              {!kind && graph && (
+                <p className={styles.counts}>
+                  {plural(graph.nodes.length, "component")} ·{" "}
+                  {plural(graph.edges.length, "connection")}
+                </p>
+              )}
+            </div>
+            {toolbarVisible && (
+              <RepositoryToolbar
+                repository={repository}
+                diagram={kind ? (kindDiagram ?? "") : result.diagram}
+                detail={{
+                  ...toggle("detail", detailId),
+                  label: kind ? "Details" : "Story",
+                  disabled: kind ? !kindDiagram : !kindsReady,
+                }}
+                info={infoPanel}
+                video={video ? videoPanel : undefined}
+                onRegenerate={regenerateDiagram}
+                regenerateDisabled={regenerateDisabled}
+                regenerateRef={regenerate}
+                getSvg={getSvg}
+                pending={!presented}
+                exportDisabled={Boolean(kind) && !kindDiagram}
+                readme={kind ? undefined : readme}
+              />
             )}
           </div>
-          {toolbarVisible && (
-            <RepositoryToolbar
+          <span className="sr-only" role="status">
+            {announcement}
+          </span>
+          <div
+            hidden={Boolean(kind)}
+            className={styles.stage}
+            data-empty={!presented && workVisible}
+            aria-busy={(active || opening) && !presented}
+          >
+            {layers.map((layer) => {
+              const visible = presented?.key === layer.key;
+              const candidate = candidateKey === layer.key;
+              return (
+                <div
+                  key={layer.key}
+                  className={styles.layer}
+                  data-diagram-visible={visible && !kind}
+                  aria-hidden={!visible}
+                  inert={!visible}
+                >
+                  <MermaidChart
+                    chart={layer.diagram}
+                    onRenderComplete={candidate ? complete : undefined}
+                    onRenderError={candidate ? fail : undefined}
+                  />
+                </div>
+              );
+            })}
+          </div>
+          {kind ? (
+            <RepositoryDiagramKind
+              key={kind.id}
               repository={repository}
-              diagram={kind ? (kindDiagram ?? "") : result.diagram}
-              detail={{
-                ...toggle("detail", detailId),
-                label: kind ? "Details" : "Story",
-                disabled: kind ? !kindDiagram : !kindsReady,
-              }}
-              info={infoPanel}
-              video={video ? videoPanel : undefined}
-              onRegenerate={regenerateDiagram}
-              regenerateDisabled={regenerateDisabled}
-              regenerateRef={regenerate}
-              getSvg={getSvg}
-              pending={!presented}
-              exportDisabled={Boolean(kind) && !kindDiagram}
-              readme={kind ? undefined : readme}
+              kind={kind}
+              detailId={detailId}
+              detailOpen={panel === "detail"}
+              onDetailOpen={openDetail}
+              onDetailClose={closePanel}
+              onDiagram={setKindDiagram}
             />
+          ) : (
+            <WorkspacePanel
+              id={detailId}
+              open={kindsReady && panel === "detail"}
+              onClose={closePanel}
+            >
+              <RepositoryStory
+                repository={repository}
+                getSvg={getSvg}
+                enabled={kindsReady}
+                open={panel === "detail"}
+                onOpen={openDetail}
+                startTour={linkedView === "tour"}
+              />
+            </WorkspacePanel>
           )}
-        </div>
-        <span className="sr-only" role="status">
-          {announcement}
-        </span>
-        <div
-          hidden={Boolean(kind)}
-          className={styles.stage}
-          data-empty={!presented && workVisible}
-          aria-busy={(active || opening) && !presented}
-        >
-          {layers.map((layer) => {
-            const visible = presented?.key === layer.key;
-            const candidate = candidateKey === layer.key;
-            return (
-              <div
-                key={layer.key}
-                className={styles.layer}
-                data-diagram-visible={visible && !kind}
-                aria-hidden={!visible}
-                inert={!visible}
-              >
-                <MermaidChart
-                  chart={layer.diagram}
-                  onRenderComplete={candidate ? complete : undefined}
-                  onRenderError={candidate ? fail : undefined}
+          {video && (
+            <WorkspacePanel
+              id={videoId}
+              label="Explainer video"
+              large
+              open={videoPanel.open}
+              onClose={closePanel}
+            >
+              {/* Mounted only while open, so closing it stops playback and frees
+                audio. A video being made keeps going (features/explainer/runs.ts). */}
+              {videoPanel.open && video}
+            </WorkspacePanel>
+          )}
+          <WorkspacePanel
+            id={infoId}
+            label="Info"
+            open={infoPanel.open}
+            onClose={closePanel}
+          >
+            {presented && (
+              <div className={theme.resultActivity}>
+                <GenerationActivity
+                  state={presented.state}
+                  repository={repository}
+                />
+                <DiagramMetadata
+                  lastGenerated={presented.lastGenerated}
+                  cost={presented.state.costSummary}
                 />
               </div>
-            );
-          })}
-        </div>
-        {kind ? (
-          <RepositoryDiagramKind
-            key={kind.id}
-            repository={repository}
-            kind={kind}
-            detailId={detailId}
-            detailOpen={panel === "detail"}
-            onDetailOpen={openDetail}
-            onDetailClose={closePanel}
-            onDiagram={setKindDiagram}
-          />
-        ) : (
-          <WorkspacePanel
-            id={detailId}
-            open={kindsReady && panel === "detail"}
-            onClose={closePanel}
-          >
-            <RepositoryStory
-              repository={repository}
-              getSvg={getSvg}
-              enabled={kindsReady}
-              open={panel === "detail"}
-              onOpen={openDetail}
-              startTour={linkedView === "tour"}
-            />
+            )}
+            {infoPanel.open && info}
           </WorkspacePanel>
-        )}
-        {video && (
-          <WorkspacePanel
-            id={videoId}
-            label="Explainer video"
-            large
-            open={videoPanel.open}
-            onClose={closePanel}
+          <div
+            ref={work}
+            className={`neo-panel ${styles.work}`}
+            data-alone={!presented}
+            hidden={!workVisible}
           >
-            {/* Mounted only while open, so closing it stops playback and frees
-                audio. A video being made keeps going (features/explainer/runs.ts). */}
-            {videoPanel.open && video}
-          </WorkspacePanel>
-        )}
-        <WorkspacePanel
-          id={infoId}
-          label="Info"
-          open={infoPanel.open}
-          onClose={closePanel}
-        >
-          {presented && (
-            <div className={theme.resultActivity}>
-              <GenerationActivity
-                state={presented.state}
-                repository={repository}
-              />
-              <DiagramMetadata
-                lastGenerated={presented.lastGenerated}
-                cost={presented.state.costSummary}
-              />
-            </div>
-          )}
-          {infoPanel.open && info}
-        </WorkspacePanel>
-        <div
-          ref={work}
-          className={`neo-panel ${styles.work}`}
-          data-alone={!presented}
-          hidden={!workVisible}
-        >
-          {hasGeneration && (
-            <>
-              {/* Kept, hidden, when a run ends: Stop still has the focus that
+            {hasGeneration && (
+              <>
+                {/* Kept, hidden, when a run ends: Stop still has the focus that
                   Regenerate takes over. */}
-              {(!toolbarVisible || ready) && (
-                <RepositorySource
-                  repository={repository}
+                {(!toolbarVisible || ready) && (
+                  <RepositorySource
+                    repository={repository}
+                    active={active}
+                    stopRef={stop}
+                    onCancel={cancelGeneration}
+                    onRetry={regenerateDiagram}
+                    retryLabel={
+                      state.errorCode === NO_STORED_MAP
+                        ? "Make the diagram"
+                        : undefined
+                    }
+                  />
+                )}
+                <GenerationFeedback
+                  key={state.startedAt ?? "stored"}
+                  state={state}
                   active={active}
-                  stopRef={stop}
-                  onCancel={cancelGeneration}
-                  onRetry={regenerateDiagram}
-                  retryLabel={
-                    state.errorCode === NO_STORED_MAP
-                      ? "Make the diagram"
-                      : undefined
-                  }
+                  renderFailed={renderFailed}
+                  hasPrevious={Boolean(presented && !ready)}
+                  recovery={recovery}
                 />
-              )}
-              <GenerationFeedback
-                key={state.startedAt ?? "stored"}
-                state={state}
-                active={active}
-                renderFailed={renderFailed}
-                hasPrevious={Boolean(presented && !ready)}
-                recovery={recovery}
-              />
-              {failed && state.latestSessionAudit && (
-                <details className={theme.diagnostics}>
-                  <summary>Technical details</summary>
-                  <GenerationAuditPanel audit={state.latestSessionAudit} />
-                </details>
-              )}
-            </>
-          )}
+                {failed && state.latestSessionAudit && (
+                  <details className={theme.diagnostics}>
+                    <summary>Technical details</summary>
+                    <GenerationAuditPanel audit={state.latestSessionAudit} />
+                  </details>
+                )}
+              </>
+            )}
+          </div>
         </div>
-      </div>
-    </section>
+      </section>
+    </Dialog.Root>
   );
 }

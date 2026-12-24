@@ -4,6 +4,8 @@ import {
   fireEvent,
   render,
   screen,
+  waitFor,
+  within,
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { DiagramStreamState } from "~/features/diagram/types";
@@ -423,6 +425,82 @@ describe("repository generation workspace", () => {
     expect(props.onRegenerate).not.toHaveBeenCalled();
     expect(fetchMock).toHaveBeenCalledTimes(requests);
     vi.unstubAllGlobals();
+  });
+  describe("phone drawer", () => {
+    let phone = true;
+    let cross = () => {};
+    const trigger = () =>
+      screen.getByRole("button", { name: "Show all diagrams" });
+    const drawer = () => screen.queryByRole("dialog", { name: "Diagrams" });
+    const row = (name: string) =>
+      within(drawer()!).getByRole("button", { name });
+    const open = () => {
+      phone = true;
+      vi.stubGlobal("matchMedia", () => ({
+        get matches() {
+          return phone;
+        },
+        addEventListener: (_: string, listener: () => void) =>
+          (cross = listener),
+        removeEventListener: () => (cross = () => {}),
+      }));
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async () => Response.json({ status: "missing" })),
+      );
+      render(<RepositoryWorkspace {...props} state={cached} />);
+      finish("old");
+      trigger().focus();
+      fireEvent.click(trigger());
+    };
+    afterEach(() => vi.unstubAllGlobals());
+
+    it("starts at the current type and hides the page behind it", () => {
+      open();
+      expect(row("Architecture map")).toHaveFocus();
+      expect(within(drawer()!).getAllByRole("button")).toHaveLength(18);
+      expect(
+        screen.getByTestId("chart-old").closest('[aria-hidden="true"]'),
+      ).not.toBeNull();
+    });
+
+    it("selects a type, closes and returns the focus", async () => {
+      open();
+      fireEvent.click(row("Sequence"));
+      expect(drawer()).toBeNull();
+      expect(
+        screen.getByRole("heading", { name: "acme/demo Sequence" }),
+      ).toBeVisible();
+      await waitFor(() => expect(trigger()).toHaveFocus());
+    });
+
+    it.each([
+      ["Escape", () => fireEvent.keyDown(drawer()!, { key: "Escape" })],
+      ["the close button", () => fireEvent.click(row("Close diagrams"))],
+      ["the current type", () => fireEvent.click(row("Architecture map"))],
+    ])("closes with %s and changes nothing", async (_, dismiss) => {
+      open();
+      const chart = screen.getByTestId("chart-old");
+      dismiss();
+      expect(drawer()).toBeNull();
+      expect(screen.getByTestId("chart-old")).toBe(chart);
+      visible("old");
+      await waitFor(() => expect(trigger()).toHaveFocus());
+    });
+
+    it("closes when the sidebar comes back, and shares its folded groups", () => {
+      open();
+      fireEvent.click(row("Data"));
+      phone = false;
+      act(() => cross());
+      expect(drawer()).toBeNull();
+      expect(document.body).not.toHaveAttribute("data-scroll-locked");
+      expect(document.body.style.pointerEvents).not.toBe("none");
+      expect(screen.getByRole("button", { name: "Data" })).toHaveAttribute(
+        "aria-expanded",
+        "false",
+      );
+    });
   });
   it("retains example regeneration protection", () => {
     render(

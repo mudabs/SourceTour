@@ -5,6 +5,7 @@ import {
   screen,
   within,
 } from "@testing-library/react";
+import * as Dialog from "@radix-ui/react-dialog";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   DIAGRAM_KIND_OPTIONS,
@@ -44,12 +45,16 @@ function show({
 } = {}) {
   const onSelect = vi.fn();
   render(
-    <DiagramSidebar
-      kinds={kinds}
-      selected={selected}
-      disabled={disabled}
-      onSelect={onSelect}
-    />,
+    <Dialog.Root>
+      <DiagramSidebar
+        kinds={kinds}
+        selected={selected}
+        disabled={disabled}
+        onSelect={onSelect}
+        drawerOpen={false}
+        onDrawerClose={vi.fn()}
+      />
+    </Dialog.Root>,
   );
   return onSelect;
 }

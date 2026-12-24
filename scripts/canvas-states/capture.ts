@@ -104,6 +104,21 @@ const rail: Steps = async (page) => {
   await page.locator('[aria-label="Collapse diagrams"]').click();
   await page.mouse.move(600, 400);
 };
+const drawer: Steps = async (page) => {
+  await map(page);
+  await page.locator('[aria-label="Show all diagrams"]').click();
+  await page.waitForSelector('[aria-label="Close diagrams"]');
+};
+const drawerChoice: Steps = async (page) => {
+  await drawer(page);
+  await page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>('[role="dialog"] button')]
+      .find((button) => button.textContent === "Class diagram")!
+      .click(),
+  );
+  await page.waitForSelector('section[aria-label="Class diagram"]');
+  await page.waitForSelector(MAP);
+};
 const message: Steps = async (page) => {
   await kind("Sequence")(page);
   await clickButton(page, "Details");
@@ -153,7 +168,8 @@ export const STATES: readonly CanvasState[] = [
   repo("map-tablet", "05-tablet", TABLET, map, []),
   repo("rail", "06-rail", [1024, 722], rail, ["toggle"]),
   repo("map-phone", "08-phone", [390, 650], map, []),
-  repo("drawer-phone", "07-picker", PHONE, map, ["toggle"]),
+  repo("drawer-phone", "07-picker", PHONE, drawer, ["toggle"]),
+  repo("chosen-phone", null, PHONE, drawerChoice, ["toggle", "type-class"]),
   repo("selected", "12-source", DESKTOP, selected, ["select-diagram_hook"]),
   repo("selected-tablet", null, TABLET, selected, ["select-diagram_hook"]),
   repo("selected-phone", null, PHONE, selected, ["select-diagram_hook"]),

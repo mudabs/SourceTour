@@ -230,24 +230,35 @@
     font-size: 12px;
   }
 }
-/* Phones: the list is one row above the drawing (sidebar.module.css). */
+/* Phones: the list is a drawer (sidebar.module.css). */
 @media (max-width: 700px) {
   .shell,
   .shell[data-nav="true"] {
     grid-template-columns: minmax(0, 1fr);
-    gap: 6px;
     padding-block: 8px 12px;
   }
-  .shell[data-nav="true"] {
-    grid-template-rows: auto minmax(0, 1fr);
-  }
+  /* The buttons take a line of their own before they reach the title. */
   .heading {
-    gap: 8px;
+    flex-wrap: wrap;
+    gap: 6px 8px;
     min-height: 52px;
-    padding-inline: 2px 0;
+    padding-inline: 0;
+  }
+  .title {
+    flex: 1 1 170px;
+    min-width: min-content;
+  }
+  .toolbar {
+    margin-left: auto;
   }
   .title h1 {
-    font-size: 21px;
+    font-size: 20px;
+  }
+  .counts {
+    overflow: hidden;
+    font-size: 11px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .toolbar {
     gap: 0;
