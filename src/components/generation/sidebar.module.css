@@ -50,7 +50,6 @@
   min-height: 0;
   padding: 0 9px 9px;
   overflow-y: auto;
-  overscroll-behavior: contain;
   scrollbar-width: thin;
 }
 .group {
@@ -89,6 +88,7 @@
   color: var(--accent);
 }
 .current {
+  order: -1;
   width: 6px;
   height: 6px;
   border-radius: 50%;
