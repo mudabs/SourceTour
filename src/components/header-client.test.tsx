@@ -122,17 +122,29 @@ describe("HeaderClient", () => {
     ).toBeInTheDocument();
   });
 
-  it("reopens the dialog with the reason after a GitHub sign-in that failed", async () => {
+  it("starts a sign-in that comes back to the repository page", async () => {
+    openRepository("acme", "widgets");
+    render(<HeaderClient starCount={stars} />);
+    fireEvent.click(menuItem("button", "Private Repos"));
+    expect(
+      await screen.findByRole("dialog", { name: "Private repos" }),
+    ).toHaveTextContent("/acme/widgets");
+  });
+
+  it.each([
+    ["with the reason after a GitHub sign-in that failed", "denied", "denied"],
+    ["after a GitHub sign-in that worked", "connected", ""],
+  ])("reopens the dialog %s", async (_name, result, reason) => {
     route.pathname = "/browse";
     window.history.replaceState(
       null,
       "",
-      "/browse?q=react&github=denied&github_from=menu",
+      `/browse?q=react&github=${result}&github_from=menu`,
     );
     render(<HeaderClient starCount={stars} />);
     expect(
       await screen.findByRole("dialog", { name: "Private repos" }),
-    ).toHaveTextContent("/browse denied");
+    ).toHaveTextContent(`/browse ${reason}`.trim());
     expect(window.location.search).toBe("?q=react");
   });
 });
