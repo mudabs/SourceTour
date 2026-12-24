@@ -45,7 +45,7 @@ export const metadata: Metadata = {
 
 const linkClass = "neo-link font-medium hover:underline";
 const codeClass =
-  "rounded bg-black/[0.06] px-1 py-px font-mono text-[0.85em] break-words dark:bg-white/10";
+  "rounded bg-[hsl(var(--neo-subtle))] px-1 py-px font-mono text-[0.85em] break-words";
 const SERIES = [
   "bg-[hsl(var(--neo-link))]",
   "bg-sky-400",
@@ -117,7 +117,7 @@ function Bar({
   return (
     <div className="grid grid-cols-[minmax(0,9rem)_1fr_3.5rem] items-center gap-2 text-sm sm:grid-cols-[minmax(0,13rem)_1fr_3.5rem]">
       <span className="truncate">{label}</span>
-      <span className="h-3 rounded-sm bg-black/[0.06] dark:bg-white/10">
+      <span className="h-3 rounded-sm bg-[hsl(var(--neo-subtle))]">
         <span
           className={`block h-3 rounded-sm ${color}`}
           style={{ width: `${Math.max(0.5, (value / max) * 100)}%` }}
@@ -145,15 +145,13 @@ function Chart({
   return (
     <figure
       aria-labelledby={`${id}-caption`}
-      className="mt-5 rounded-lg border-2 border-black bg-white p-4 dark:border-neutral-700 dark:bg-neutral-900"
+      className="neo-panel mt-5 rounded-lg p-4"
     >
       <figcaption id={`${id}-caption`} className="font-semibold">
         {title}
       </figcaption>
       <div className="mt-3 space-y-2">{children}</div>
-      <p className="mt-3 text-xs text-neutral-600 dark:text-neutral-400">
-        {note}
-      </p>
+      <p className="mt-3 text-xs text-[hsl(var(--neo-soft-text))]">{note}</p>
     </figure>
   );
 }
@@ -173,7 +171,7 @@ function Section({
       aria-labelledby={`${id}-title`}
       className="mt-12 scroll-mt-8"
     >
-      <h2 id={`${id}-title`} className="text-xl font-semibold">
+      <h2 id={`${id}-title`} className="text-xl">
         {title}
       </h2>
       {children}
@@ -254,14 +252,14 @@ export default function ArchitectureReportPage() {
   const r = REPORT;
   const traits = [...r.traits].sort((a, b) => b.share - a.share);
   return (
-    <main className="container mx-auto max-w-3xl px-4 py-12 text-black sm:px-6 dark:text-neutral-100">
+    <main className="container mx-auto max-w-3xl px-4 py-12 sm:px-6">
       <JsonLd data={reportJsonLd()} />
       <article>
         <p className="text-sm font-semibold tracking-wide text-[hsl(var(--neo-link))] uppercase">
           GitDiagram data report
         </p>
-        <h1 className="mt-2 text-3xl font-bold text-balance">{REPORT_TITLE}</h1>
-        <p className="mt-2 text-sm text-neutral-600 dark:text-neutral-400">
+        <h1 className="mt-2 text-3xl text-balance">{REPORT_TITLE}</h1>
+        <p className="mt-2 text-sm text-[hsl(var(--neo-soft-text))]">
           Published <time dateTime={REPORT_PUBLISHED}>November 9, 2026</time> ·
           from {r.sample.size.toLocaleString("en-US")} stored architecture
           diagrams ·{" "}
@@ -333,7 +331,7 @@ export default function ArchitectureReportPage() {
               <div key={era.era} className="space-y-1 pb-2">
                 <p className="text-sm font-medium">
                   {era.era}{" "}
-                  <span className="font-normal text-neutral-600 dark:text-neutral-400">
+                  <span className="font-normal text-[hsl(var(--neo-soft-text))]">
                     ({era.repositories} repositories)
                   </span>
                 </p>
@@ -392,13 +390,13 @@ export default function ArchitectureReportPage() {
             })}
             .
           </p>
-          <div className="mt-5 overflow-x-auto rounded-lg border-2 border-black dark:border-neutral-700">
-            <table className="w-full min-w-[36rem] bg-white text-sm tabular-nums dark:bg-neutral-900">
+          <div className="neo-panel mt-5 overflow-x-auto rounded-lg">
+            <table className="w-full min-w-[36rem] text-sm tabular-nums">
               <caption className="sr-only">
                 Share of diagrams with each part, by primary language
               </caption>
               <thead>
-                <tr className="border-b-2 border-black text-left dark:border-neutral-700">
+                <tr className="border-b text-left">
                   {[
                     "Language",
                     "Repos",
@@ -412,10 +410,7 @@ export default function ArchitectureReportPage() {
               </thead>
               <tbody>
                 {r.byLanguage.map((l) => (
-                  <tr
-                    key={l.language}
-                    className="border-b border-black/10 last:border-0 dark:border-white/10"
-                  >
+                  <tr key={l.language} className="border-b last:border-0">
                     <th scope="row" className="px-2 py-2 text-left font-medium">
                       {l.language}
                     </th>
@@ -463,10 +458,10 @@ export default function ArchitectureReportPage() {
               />
             ))}
           </Chart>
-          <h3 className="mt-8 font-semibold">
+          <h3 className="mt-8">
             The files diagrams point to most, by language
           </h3>
-          <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-400">
+          <p className="mt-1 text-sm text-[hsl(var(--neo-soft-text))]">
             The number of repositories whose diagram links a component to a file
             with that name (READMEs left out).
           </p>
@@ -493,7 +488,7 @@ export default function ArchitectureReportPage() {
             {r.topTen.map((repo) => (
               <li key={repo.url} className="leading-relaxed">
                 <RepoLink repository={repo.repository} url={repo.url} />{" "}
-                <span className="text-sm text-neutral-600 dark:text-neutral-400">
+                <span className="text-sm text-[hsl(var(--neo-soft-text))]">
                   {repo.stars.toLocaleString("en-US")} stars ·{" "}
                   {repo.language ?? "no primary language"} · {repo.components}{" "}
                   components

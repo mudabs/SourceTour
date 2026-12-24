@@ -93,12 +93,12 @@ function popularJsonLd() {
 
 export default function MostStarredRepositoriesPage() {
   return (
-    <main className="container mx-auto max-w-3xl px-4 py-12 text-black sm:px-6 dark:text-neutral-100">
+    <main className="container mx-auto max-w-3xl px-4 py-12 sm:px-6">
       <JsonLd data={popularJsonLd()} />
       <article>
-        <h1 className="text-3xl font-bold text-balance">{POPULAR_TITLE}</h1>
+        <h1 className="text-3xl text-balance">{POPULAR_TITLE}</h1>
         <p className="mt-6 leading-relaxed">{popularIntro()}</p>
-        <p className="mt-3 text-sm text-neutral-600 dark:text-neutral-400">
+        <p className="mt-3 text-sm text-[hsl(var(--neo-soft-text))]">
           Also:{" "}
           <Link href="/open-source-architecture-2026" className={linkClass}>
             what these diagrams show across the top 1,000
@@ -118,7 +118,7 @@ export default function MostStarredRepositoriesPage() {
               key={entry.repository}
               className="grid grid-cols-[2.5rem_minmax(0,1fr)] gap-x-2"
             >
-              <span className="pt-px text-right text-sm text-neutral-500 tabular-nums">
+              <span className="pt-px text-right text-sm text-[hsl(var(--neo-soft-text))] tabular-nums">
                 {index + 1}.
               </span>
               <div className="min-w-0">
@@ -128,12 +128,12 @@ export default function MostStarredRepositoriesPage() {
                 >
                   {entry.repository}
                 </Link>{" "}
-                <span className="text-sm text-neutral-600 dark:text-neutral-400">
+                <span className="text-sm text-[hsl(var(--neo-soft-text))]">
                   {formatStars(entry.stars)} stars
                   {entry.language ? ` · ${entry.language}` : ""}
                 </span>
                 {entry.summary && (
-                  <p className="mt-0.5 text-sm leading-relaxed text-neutral-700 dark:text-neutral-300">
+                  <p className="mt-0.5 text-sm leading-relaxed text-[hsl(var(--neo-soft-text))]">
                     {entry.summary}
                   </p>
                 )}

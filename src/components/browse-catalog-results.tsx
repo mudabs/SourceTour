@@ -49,7 +49,7 @@ function GeneratedAtTime({ value }: { value: string }) {
 
   return (
     <time dateTime={value} title={formatGeneratedAtUtc(value)}>
-      <span className="block text-xs leading-snug text-[hsl(var(--neo-soft-text))] lg:text-sm lg:whitespace-nowrap dark:text-neutral-300">
+      <span className="block text-xs leading-snug text-[hsl(var(--neo-soft-text))] lg:text-sm lg:whitespace-nowrap">
         {hydrated ? formatGeneratedAt(value) : formatGeneratedAtUtc(value)}
       </span>
     </time>
@@ -75,7 +75,7 @@ export function BrowseCatalogResults({
   return (
     <>
       <div className="flex items-center justify-between">
-        <p className="text-sm text-[hsl(var(--neo-soft-text))] dark:text-neutral-300">
+        <p className="text-sm text-[hsl(var(--neo-soft-text))]">
           {showingStart}–{showingEnd} of{" "}
           {totalCountFormatter.format(result.total)} public diagrams
         </p>
@@ -91,7 +91,7 @@ export function BrowseCatalogResults({
             <col className="w-[280px] xl:w-[304px]" />
           </colgroup>
           <thead className="hidden lg:table-header-group">
-            <tr className="border-b border-[hsl(var(--border))] bg-[hsl(var(--neo-panel-muted))] text-left text-sm tracking-[0.16em] uppercase dark:border-[#0d0a19] dark:bg-[hsl(var(--neo-panel-muted))]">
+            <tr className="border-b border-[hsl(var(--border))] bg-[hsl(var(--neo-panel-muted))] text-left font-mono text-[11px] tracking-[0.07em] text-[hsl(var(--neo-soft-text))] uppercase">
               <th className="px-5 py-4 font-semibold">Repository</th>
               <th className="hidden px-5 py-4 font-semibold lg:table-cell lg:w-[104px]">
                 Stars
@@ -112,7 +112,7 @@ export function BrowseCatalogResults({
               return (
                 <tr
                   key={`${item.username}/${item.repo}`}
-                  className="block border-b border-[hsl(var(--border))]/15 align-middle last:border-b-0 lg:table-row dark:border-white/10"
+                  className="block border-b align-middle last:border-b-0 lg:table-row"
                 >
                   <td
                     className="block p-0 lg:table-cell"
@@ -132,7 +132,7 @@ export function BrowseCatalogResults({
                   <td className="hidden px-5 py-4 text-sm font-semibold whitespace-nowrap lg:table-cell">
                     {formatStarCount(item.stargazerCount)}
                   </td>
-                  <td className="block px-4 text-[hsl(var(--neo-soft-text))] lg:table-cell lg:px-5 lg:py-4 lg:text-sm dark:text-neutral-300">
+                  <td className="block px-4 text-[hsl(var(--neo-soft-text))] lg:table-cell lg:px-5 lg:py-4 lg:text-sm">
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-2 lg:block">
                       <span className="inline-flex items-center gap-1.5 text-xs font-medium lg:hidden">
                         <Star aria-hidden="true" className="size-3.5" />

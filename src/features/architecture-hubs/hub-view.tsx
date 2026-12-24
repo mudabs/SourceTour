@@ -24,7 +24,7 @@ import {
 // then the repositories, with plain links to every page.
 
 const linkClass = "neo-link font-medium hover:underline";
-const softText = "text-[hsl(var(--neo-soft-text))] dark:text-neutral-400";
+const softText = "text-[hsl(var(--neo-soft-text))]";
 
 function Shares({ hub }: { hub: HubSummary }) {
   const shares = [...(hub.patterns?.shares ?? [])]
@@ -35,7 +35,7 @@ function Shares({ hub }: { hub: HubSummary }) {
   return (
     <figure
       aria-labelledby="hub-shares-caption"
-      className="mt-6 rounded-lg border-2 border-black bg-white p-4 dark:border-neutral-700 dark:bg-neutral-900"
+      className="neo-panel mt-6 rounded-lg p-4"
     >
       <figcaption id="hub-shares-caption" className="font-semibold">
         In the {hub.patterns.sample.toLocaleString("en-US")} most-starred
@@ -48,7 +48,7 @@ function Shares({ hub }: { hub: HubSummary }) {
             className="grid grid-cols-[minmax(0,10rem)_1fr_3rem] items-center gap-2 text-sm sm:grid-cols-[minmax(0,15rem)_1fr_3rem]"
           >
             <span className="truncate">{item.label}</span>
-            <span className="h-3 rounded-sm bg-black/[0.06] dark:bg-white/10">
+            <span className="h-3 rounded-sm bg-[hsl(var(--neo-subtle))]">
               <span
                 className="block h-3 rounded-sm bg-[hsl(var(--neo-link))]"
                 style={{ width: `${Math.max(0.5, item.share)}%` }}
@@ -86,7 +86,7 @@ function Pagination({ hub, page }: { hub: HubSummary; page: number }) {
               {number === page ? (
                 <span
                   aria-current="page"
-                  className="inline-block rounded border-2 border-black px-2 py-0.5 font-semibold dark:border-neutral-500"
+                  className="inline-block rounded-md border border-[hsl(var(--input))] bg-[hsl(var(--neo-panel))] px-2 py-1 font-semibold"
                 >
                   {number}
                 </span>
@@ -122,7 +122,7 @@ function OtherHubs({ index, current }: { index: HubIndex; current: string }) {
     index.hubs.filter((hub) => hub.kind === kind && hub.slug !== current);
   return (
     <nav aria-label="More architecture examples" className="mt-12">
-      <h2 className="text-xl font-semibold">More architecture examples</h2>
+      <h2 className="text-xl">More architecture examples</h2>
       {(["language", "type"] as const).map((kind) => (
         <p key={kind} className="mt-3 text-sm leading-relaxed">
           <span className="font-semibold">
@@ -161,7 +161,7 @@ export function HubView({
   const from = (page.page - 1) * HUB_PAGE_SIZE;
   const findings = page.page === 1 ? hubFindings(hub) : [];
   return (
-    <main className="container mx-auto max-w-3xl px-4 py-10 text-black sm:px-6 sm:py-12 dark:text-neutral-100">
+    <main className="container mx-auto max-w-3xl px-4 py-10 sm:px-6 sm:py-12">
       <JsonLd data={hubJsonLd(hub, page)} />
       <nav aria-label="Breadcrumb" className={`text-sm ${softText}`}>
         <Link href={HUBS_PATH} className="hover:underline">
@@ -176,7 +176,7 @@ export function HubView({
           </>
         )}
       </nav>
-      <h1 className="mt-2 text-3xl font-bold text-balance">
+      <h1 className="mt-2 text-3xl text-balance">
         {hubHeading(hub)}
         {page.page > 1 && `, page ${page.page}`}
       </h1>
@@ -189,13 +189,13 @@ export function HubView({
       {page.page === 1 && <Shares hub={hub} />}
 
       <section aria-labelledby="hub-list-title" className="mt-10">
-        <h2 id="hub-list-title" className="text-xl font-semibold">
+        <h2 id="hub-list-title" className="text-xl">
           Repositories {from + 1}–{from + page.items.length} of{" "}
           {hub.total.toLocaleString("en-US")}
         </h2>
         <ol
           start={from + 1}
-          className="neo-panel mt-4 divide-y divide-black/15 overflow-hidden rounded-lg dark:divide-white/10"
+          className="neo-panel mt-4 divide-y overflow-hidden rounded-lg"
         >
           {page.items.map((item, position) => (
             <li key={`${item.owner}/${item.repo}`} className="flex gap-3 p-4">

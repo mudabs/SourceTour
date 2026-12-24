@@ -12,7 +12,7 @@ export default function VideosError({ retry }: { retry: () => void }) {
       <div className="mx-auto max-w-6xl">
         <section className="mb-6 max-w-3xl sm:mb-9">
           <BrowseTabs active="videos" />
-          <h1 className="text-4xl leading-[1.05] font-bold tracking-tight text-balance sm:text-5xl">
+          <h1 className="text-4xl leading-[1.05] text-balance sm:text-5xl">
             Repos, explained in a minute
           </h1>
         </section>
@@ -20,10 +20,10 @@ export default function VideosError({ retry }: { retry: () => void }) {
           role="alert"
           className="neo-panel rounded-lg px-5 py-8 text-center sm:p-10"
         >
-          <h2 className="text-2xl font-bold sm:text-3xl">
+          <h2 className="text-2xl sm:text-3xl">
             The videos could not be loaded
           </h2>
-          <p className="mt-4 text-base text-[hsl(var(--neo-soft-text))] dark:text-neutral-300">
+          <p className="mt-4 text-base text-[hsl(var(--neo-soft-text))]">
             Try again in a moment.
           </p>
           <button

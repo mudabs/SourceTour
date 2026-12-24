@@ -71,7 +71,7 @@ export default async function SituationPageView({ params }: Props) {
   const path = situationPath(page.slug);
   const { example } = page;
   return (
-    <main className="container mx-auto max-w-2xl px-6 py-12 text-black dark:text-neutral-100">
+    <main className="container mx-auto max-w-2xl px-6 py-12">
       <JsonLd
         data={compareJsonLd({
           path,
@@ -93,8 +93,8 @@ export default async function SituationPageView({ params }: Props) {
         })}
       />
       <article>
-        <h1 className="text-3xl font-bold text-balance">{page.title}</h1>
-        <p className="mt-2 text-sm text-neutral-600 dark:text-neutral-400">
+        <h1 className="text-3xl text-balance">{page.title}</h1>
+        <p className="mt-2 text-sm text-[hsl(var(--neo-soft-text))]">
           Written by GitDiagram. Checked on{" "}
           <time dateTime={SITUATIONS_CHECKED}>
             {checkedDate(SITUATIONS_CHECKED)}
@@ -133,10 +133,10 @@ export default async function SituationPageView({ params }: Props) {
                 height={630}
                 loading="lazy"
                 decoding="async"
-                className="h-auto w-full rounded border border-neutral-200 dark:border-neutral-800"
+                className="h-auto w-full rounded border"
               />
             </Link>
-            <figcaption className="mt-2 text-sm text-neutral-600 dark:text-neutral-400">
+            <figcaption className="mt-2 text-sm text-[hsl(var(--neo-soft-text))]">
               {richText(
                 `The stored diagram of [${example.repo}](/${example.repo}). Open it for the interactive version, with every part linked to its code.`,
               )}
@@ -169,7 +169,7 @@ export default async function SituationPageView({ params }: Props) {
           <ArticleSection id="questions" heading="Questions">
             {page.questions.map(({ question, answer }) => (
               <div key={question} className="mt-5">
-                <h3 className="font-semibold">{question}</h3>
+                <h3>{question}</h3>
                 <p className="mt-1 leading-relaxed">{richText(answer)}</p>
               </div>
             ))}
@@ -179,7 +179,7 @@ export default async function SituationPageView({ params }: Props) {
         <Sources sources={page.sources} checked={SITUATIONS_CHECKED} />
 
         <nav aria-label="More guides" className="mt-10">
-          <h2 className="text-xl font-semibold">More guides</h2>
+          <h2 className="text-xl">More guides</h2>
           <ul className="mt-3 list-disc space-y-1 pl-5">
             {SITUATION_PAGES.filter((other) => other.slug !== page.slug).map(
               (other) => (

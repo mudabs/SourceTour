@@ -46,9 +46,9 @@
   width: min(100%, 520px);
   margin: 16px auto 0;
   padding: 16px;
-  border: 2px solid var(--edge);
-  border-radius: 10px;
-  box-shadow: 4px 4px 0 var(--hard-shadow);
+  border: 1px solid var(--edge);
+  border-radius: var(--canvas-radius-panel);
+  box-shadow: var(--canvas-shadow-panel);
   background: var(--surface);
   color: var(--ink);
   text-align: left;
@@ -81,8 +81,8 @@
   display: block;
   width: 100%;
   padding: 9px 11px;
-  border: 2px solid var(--edge);
-  border-radius: 6px;
+  border: 1px solid hsl(var(--input));
+  border-radius: var(--canvas-radius-control);
   background: var(--paper);
   color: var(--ink);
   /* 16px keeps iPhone Safari from zooming in on focus. */
@@ -118,6 +118,9 @@
 .error {
   margin-top: 10px;
   color: #b3263a;
+}
+:global(.dark) .error {
+  color: #fca5a5;
 }
 .sent {
   display: flex;

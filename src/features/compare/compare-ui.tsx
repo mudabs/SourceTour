@@ -14,8 +14,7 @@ import {
 // Pieces the comparison pages share, in the guide's typography.
 
 export const tableClass = "w-full border-collapse text-left text-sm";
-export const cellClass =
-  "border-b border-neutral-200 py-2 pr-3 align-top leading-relaxed dark:border-neutral-800";
+export const cellClass = "border-b py-2 pr-3 align-top leading-relaxed";
 export const headCellClass = `${cellClass} font-semibold`;
 
 export function checkedDate(date: string = COMPARE_CHECKED): string {
@@ -42,7 +41,7 @@ export function ArticleSection({
       aria-labelledby={`${id}-title`}
       className="mt-10 scroll-mt-8"
     >
-      <h2 id={`${id}-title`} className="text-xl font-semibold">
+      <h2 id={`${id}-title`} className="text-xl">
         {heading}
       </h2>
       {children}
@@ -59,10 +58,10 @@ export function CodeBlock({
 }) {
   return (
     <figure className="mt-4">
-      <figcaption className="font-mono text-xs text-neutral-600 dark:text-neutral-400">
+      <figcaption className="font-mono text-xs text-[hsl(var(--neo-soft-text))]">
         {caption}
       </figcaption>
-      <pre className="mt-1 overflow-x-auto rounded bg-black/[0.06] p-3 font-mono text-xs leading-relaxed dark:bg-white/10">
+      <pre className="mt-1 overflow-x-auto rounded bg-[hsl(var(--neo-subtle))] p-3 font-mono text-xs leading-relaxed">
         <code>{text}</code>
       </pre>
     </figure>
@@ -101,7 +100,7 @@ export function Sources({
 export function MoreComparisons({ current }: { current?: string }) {
   return (
     <nav aria-label="More comparisons" className="mt-10">
-      <h2 className="text-xl font-semibold">More comparisons</h2>
+      <h2 className="text-xl">More comparisons</h2>
       <ul className="mt-3 list-disc space-y-1 pl-5">
         {COMPARE_PAGES.filter((page) => page.slug !== current).map((page) => (
           <li key={page.slug}>
@@ -148,7 +147,7 @@ export function MoreComparisons({ current }: { current?: string }) {
 export function MoreGuides() {
   return (
     <nav aria-label="Guides by situation" className="mt-10">
-      <h2 className="text-xl font-semibold">Guides by situation</h2>
+      <h2 className="text-xl">Guides by situation</h2>
       <ul className="mt-3 list-disc space-y-1 pl-5">
         {SITUATION_PAGES.map((page) => (
           <li key={page.slug}>

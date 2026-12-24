@@ -70,7 +70,7 @@ export function BrowseCatalogPagination({
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <p className="text-sm text-[hsl(var(--neo-soft-text))] dark:text-neutral-300">
+      <p className="text-sm text-[hsl(var(--neo-soft-text))]">
         Page {page} of {totalPages}
       </p>
       <div className="flex gap-2 sm:gap-3">
