@@ -630,6 +630,82 @@ describe("MermaidChart", () => {
     }
   });
 
+  it("shows the overview and sections without drawing the chart again", async () => {
+    vi.spyOn(SVGElement.prototype, "getBoundingClientRect").mockReturnValue(
+      new DOMRect(0, 0, 100, 100),
+    );
+    try {
+      renderMock.mockResolvedValueOnce({
+        svg: `<svg xmlns="http://www.w3.org/2000/svg" id="drawn" viewBox="0 0 100 100"><g class="cluster"><rect /><g class="cluster-label"><text>Web app</text></g></g></svg>`,
+      });
+      const { container } = render(
+        <MermaidChart chart="flowchart TD\nA-->B" zoomingEnabled />,
+      );
+      const trigger = await screen.findByRole("button", {
+        name: "Navigator: Overview",
+      });
+      await waitFor(() => expect(trigger).toBeEnabled());
+      expect(
+        screen.getByLabelText("Interactive diagram viewer"),
+      ).not.toContainElement(trigger);
+
+      fireEvent.click(trigger);
+      expect(trigger).toHaveAttribute("aria-expanded", "true");
+      // A picture, so the drawing's ids stay unique in the page.
+      expect(container.querySelector<HTMLImageElement>("img")!.src).toContain(
+        "data:image/svg+xml",
+      );
+      expect(container.querySelectorAll("#drawn")).toHaveLength(1);
+
+      const section = screen.getByRole("button", { name: "Web app" });
+      fireEvent.click(section);
+      await waitFor(() =>
+        expect(trigger).toHaveAccessibleName("Navigator: Web app"),
+      );
+      expect(section).toHaveAttribute("aria-current", "true");
+      fireEvent.click(screen.getByRole("button", { name: "Fit all" }));
+      await waitFor(() =>
+        expect(trigger).toHaveAccessibleName("Navigator: Overview"),
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Focus" }));
+      await waitFor(() =>
+        expect(trigger).toHaveAccessibleName("Navigator: Web app"),
+      );
+      expect(renderMock).toHaveBeenCalledTimes(1);
+
+      section.focus();
+      fireEvent.keyDown(section, { key: "Escape" });
+      expect(section).not.toBeInTheDocument();
+      expect(trigger).toHaveFocus();
+
+      fireEvent.click(trigger);
+      fireEvent.pointerDown(document.body);
+      expect(trigger).toHaveAttribute("aria-expanded", "false");
+    } finally {
+      vi.restoreAllMocks();
+    }
+  });
+
+  it("has a navigator without sections, and none in a preview", async () => {
+    const { rerender } = render(
+      <MermaidChart chart="flowchart TD\nA-->B" zoomingEnabled />,
+    );
+    const trigger = await screen.findByRole("button", {
+      name: "Navigator: Overview",
+    });
+    await waitFor(() => expect(trigger).toBeEnabled());
+    fireEvent.click(trigger);
+    expect(
+      screen
+        .getByRole("group", { name: "Navigator" })
+        .querySelectorAll("button"),
+    ).toHaveLength(2);
+    rerender(
+      <MermaidChart chart="flowchart TD\nA-->B" zoomingEnabled={false} />,
+    );
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+
   it("resets back to fit when the fit button is pressed", async () => {
     const { container } = render(
       <MermaidChart chart="flowchart TD\nA-->B" zoomingEnabled />,

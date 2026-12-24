@@ -89,6 +89,21 @@ const selected: Steps = async (page) => {
   await page.locator(`${MAP} g.node[id*="-flowchart-node_basket-"]`).click();
   await page.waitForSelector('[role="dialog"][aria-label="About Basket"]');
 };
+/** Moves to the order service; `open` shows the navigator again after it. */
+const section =
+  (open: boolean): Steps =>
+  async (page) => {
+    await map(page);
+    await clickButton(page, "Web app");
+    await clickButton(page, "02Order service");
+    // On a phone it closes by itself after a move.
+    const shown = await page.$('[role="group"][aria-label="Navigator"]');
+    if (open !== Boolean(shown)) await clickButton(page, "Order service");
+  };
+const fitted: Steps = async (page) => {
+  await map(page);
+  await clickButton(page, "Fit map");
+};
 const tour: Steps = async (page) => {
   await map(page);
   await clickButton(page, "Story");
@@ -204,6 +219,13 @@ export const STATES: readonly CanvasState[] = [
     "toggle",
     "type-class",
   ]),
+  repo("section", null, DESKTOP, section(false), ["jump-1"]),
+  repo("sections", "09-sections", DESKTOP, section(true), ["navigator"]),
+  repo("sections-tablet", null, TABLET, section(true), ["navigator"], {
+    theme: "light",
+  }),
+  repo("sections-phone", null, PHONE, section(true), ["navigator"]),
+  repo("fit", "10-fit", DESKTOP, fitted, ["fit"]),
   repo("selected", "12-source", DESKTOP, selected, ["select-diagram_hook"]),
   repo("selected-tablet", null, TABLET, selected, ["select-diagram_hook"]),
   repo("selected-phone", null, PHONE, selected, ["select-diagram_hook"]),

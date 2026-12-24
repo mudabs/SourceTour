@@ -16,6 +16,7 @@ const renders = new Map<
   {
     onRenderComplete?: () => void;
     onRenderError?: (message: string) => void;
+    views?: unknown;
   }
 >();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
@@ -26,6 +27,7 @@ vi.mock("next/dynamic", () => ({
       chart: string;
       onRenderComplete?: () => void;
       onRenderError?: (message: string) => void;
+      views?: unknown;
     }) => {
       renders.set(props.chart, props);
       return (
@@ -424,6 +426,39 @@ describe("repository generation workspace", () => {
     expect(screen.getByTestId("chart-old")).toBe(chart);
     expect(props.onRegenerate).not.toHaveBeenCalled();
     expect(fetchMock).toHaveBeenCalledTimes(requests);
+    vi.unstubAllGlobals();
+  });
+  it("remembers the views of all types together, and for this page only", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        Response.json({
+          status: "ready",
+          stale: false,
+          record: {
+            version: 1,
+            repository: "acme/demo",
+            ref: "a".repeat(40),
+            model: null,
+            mermaid: "classes",
+            summary: "",
+            evidence: {},
+            generatedAt: "2026-12-01T00:00:00Z",
+            diagramGeneratedAt: "2026-12-01T00:00:00Z",
+          },
+        }),
+      ),
+    );
+    const page = render(<RepositoryWorkspace {...props} state={cached} />);
+    finish("old");
+    const { views } = renders.get("old")!;
+    expect(views).toBeInstanceOf(Map);
+    fireEvent.click(screen.getByRole("button", { name: "Class diagram" }));
+    await screen.findByTestId("chart-classes");
+    expect(renders.get("classes")!.views).toBe(views);
+    page.unmount();
+    render(<RepositoryWorkspace {...props} state={cached} />);
+    expect(renders.get("old")!.views).not.toBe(views);
     vi.unstubAllGlobals();
   });
   describe("phone drawer", () => {

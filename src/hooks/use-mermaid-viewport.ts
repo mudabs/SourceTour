@@ -14,11 +14,18 @@ import {
   clampViewState,
   getDefaultDiagramScale,
   getDiagramFontSize,
+  getDrawnArea,
   getReadableScale,
+  getSectionInView,
+  getSections,
   getSvgDimensions,
   getTopNodeCenterX,
   getZoomLimits,
   ZOOM_STEP,
+  type DiagramArea,
+  type DiagramSection,
+  type KeptViews,
+  type Size,
   type ViewState,
 } from "~/components/mermaid-diagram-helpers";
 
@@ -29,6 +36,10 @@ const ZOOM_LABEL_UPDATE_INTERVAL_MS = 100;
 // A diagram opened readable starts just under the title.
 const READABLE_TOP_INSET = 16;
 const SELECTION_MARGIN = 12;
+// Around a section or a selected part, and how large it may get to fill the room.
+const AREA_MARGIN = 24;
+const AREA_MAX_SCALE = 1.22;
+const SELECTED = '.rd-story-focus, [aria-pressed="true"]';
 
 interface UseMermaidViewportOptions {
   fitPadding: number;
@@ -36,6 +47,8 @@ interface UseMermaidViewportOptions {
   onRenderComplete?: () => void;
   renderVersion: number;
   zoomingEnabled: boolean;
+  /** Where the reader left each drawing; kept by whoever outlives the viewer. */
+  views?: KeptViews;
 }
 
 function formatZoom(viewState: ViewState | null) {
@@ -86,12 +99,44 @@ function getFitScale(
   );
 }
 
+/** The same middle and zoom in other room, as far as that room allows. */
+function moveToRoom(
+  view: ViewState,
+  from: Size,
+  to: Size,
+  fitPadding: number,
+): ViewState {
+  const fitScale = getFitScale(to, view, fitPadding);
+  const limits = getZoomLimits(fitScale);
+  const scale = Math.min(limits.max, Math.max(limits.min, view.scale));
+  const centerX = (from.width / 2 - view.x) / view.scale;
+  const centerY = (from.height / 2 - view.y) / view.scale;
+  return {
+    ...view,
+    fitScale,
+    scale,
+    ...clampViewState({
+      containerWidth: to.width,
+      containerHeight: to.height,
+      contentWidth: view.width,
+      contentHeight: view.height,
+      nextScale: scale,
+      nextX: to.width / 2 - centerX * scale,
+      nextY: to.height / 2 - centerY * scale,
+    }),
+  };
+}
+
+const percent = (part: number, whole: number) =>
+  `${Math.max(0, Math.min(1, part / whole)) * 100}%`;
+
 export function useMermaidViewport({
   fitPadding,
   fitToContainer,
   onRenderComplete,
   renderVersion,
   zoomingEnabled,
+  views: sharedViews,
 }: UseMermaidViewportOptions) {
   const containerRef = useRef<HTMLDivElement>(null);
   const diagramRef = useRef<HTMLDivElement>(null);
@@ -105,7 +150,17 @@ export function useMermaidViewport({
   const zoomLabelTimeoutRef = useRef<number | null>(null);
   const lastZoomLabelUpdateRef = useRef(0);
   const userInteractedRef = useRef(false);
-  const keptViewRef = useRef<ViewState | null>(null);
+  // Fit showed the whole drawing: it stays whole when the room changes.
+  const wholeRef = useRef(false);
+  const roomRef = useRef<Size>({ width: 0, height: 0 });
+  const [ownViews] = useState<KeptViews>(() => new Map());
+  const views = sharedViews ?? ownViews;
+  const drawingRef = useRef("");
+  /** The frame in the overview that shows what is in view. */
+  const frameRef = useRef<HTMLElement>(null);
+  const sectionsRef = useRef<DiagramSection[]>([]);
+  const [sections, setSections] = useState<DiagramSection[]>([]);
+  const [section, setSection] = useState<number | null>(null);
   const completedRenderVersionRef = useRef(0);
   const [formattedZoom, setFormattedZoom] = useState("100%");
   const [isPanZoomReady, setIsPanZoomReady] = useState(false);
@@ -120,7 +175,40 @@ export function useMermaidViewport({
       const nextZoom = formatZoom(nextView);
       return currentZoom === nextZoom ? currentZoom : nextZoom;
     });
+    setSection(
+      nextView
+        ? getSectionInView(nextView, roomRef.current, sectionsRef.current)
+        : null,
+    );
   }, []);
+
+  /** The one place that moves the drawing, and the overview's frame with it. */
+  const paint = useCallback((view: ViewState | null) => {
+    applyViewState(diagramRef.current, view);
+    const frame = frameRef.current;
+    if (!frame || !view) return;
+    const room = roomRef.current;
+    const width = view.width * view.scale;
+    const height = view.height * view.scale;
+    frame.style.left = percent(-view.x, width);
+    frame.style.top = percent(-view.y, height);
+    frame.style.right = percent(width + view.x - room.width, width);
+    frame.style.bottom = percent(height + view.y - room.height, height);
+  }, []);
+  const paintOverview = useCallback(() => paint(viewStateRef.current), [paint]);
+
+  const remember = useCallback(
+    (view: ViewState) => {
+      if (userInteractedRef.current || wholeRef.current)
+        views.set(drawingRef.current, {
+          view,
+          room: roomRef.current,
+          whole: wholeRef.current,
+        });
+      else views.delete(drawingRef.current);
+    },
+    [views],
+  );
 
   const cancelPendingZoomLabel = useCallback(() => {
     if (zoomLabelTimeoutRef.current !== null) {
@@ -181,10 +269,13 @@ export function useMermaidViewport({
       cancelViewStateFrame();
       cancelPendingZoomLabel();
       viewStateRef.current = nextView;
-      applyViewState(diagramRef.current, nextView);
+      if (nextView) remember(nextView);
+      paint(nextView);
       updateZoomLabel(nextView);
     },
     [
+      paint,
+      remember,
       cancelPendingZoomLabel,
       cancelViewAnimation,
       cancelViewStateFrame,
@@ -193,19 +284,18 @@ export function useMermaidViewport({
   );
 
   const scheduleViewState = useCallback(
-    (nextView: ViewState, updateLabel = false) => {
+    (nextView: ViewState) => {
       viewStateRef.current = nextView;
-      if (updateLabel) {
-        scheduleZoomLabel(nextView);
-      }
+      remember(nextView);
+      scheduleZoomLabel(nextView);
       if (viewStateFrameRef.current !== null) return;
 
       viewStateFrameRef.current = requestAnimationFrame(() => {
         viewStateFrameRef.current = null;
-        applyViewState(diagramRef.current, viewStateRef.current);
+        paint(viewStateRef.current);
       });
     },
-    [scheduleZoomLabel],
+    [paint, remember, scheduleZoomLabel],
   );
 
   const animateViewState = useCallback(
@@ -221,6 +311,7 @@ export function useMermaidViewport({
       cancelViewAnimation();
       cancelViewStateFrame();
       animationTargetRef.current = target;
+      remember(target);
       let start: number | null = null;
       const tick = (now: number) => {
         start ??= now;
@@ -233,7 +324,7 @@ export function useMermaidViewport({
           scale: from.scale + (target.scale - from.scale) * eased,
         };
         viewStateRef.current = next;
-        applyViewState(diagramRef.current, next);
+        paint(next);
         scheduleZoomLabel(next);
         if (progress < 1)
           animationFrameRef.current = requestAnimationFrame(tick);
@@ -245,6 +336,8 @@ export function useMermaidViewport({
       cancelViewAnimation,
       cancelViewStateFrame,
       commitViewState,
+      paint,
+      remember,
       scheduleZoomLabel,
     ],
   );
@@ -294,6 +387,7 @@ export function useMermaidViewport({
             });
 
       userInteractedRef.current = false;
+      wholeRef.current = whole;
       (animate ? animateViewState : commitViewState)({
         fitScale,
         height,
@@ -304,6 +398,94 @@ export function useMermaidViewport({
     },
     [animateViewState, commitViewState, fitPadding, zoomingEnabled],
   );
+
+  /** Shows the point of the drawing in the middle, at `scale` if it can. */
+  const showPoint = useCallback(
+    (x: number, y: number, scale: number, section?: number) => {
+      const current = viewStateRef.current;
+      const room = roomRef.current;
+      if (!current || room.width <= 0) return;
+      const { min, max } = getZoomLimits(current.fitScale);
+      const nextScale = Math.min(max, Math.max(min, scale));
+      userInteractedRef.current = true;
+      wholeRef.current = false;
+      animateViewState({
+        ...current,
+        section,
+        scale: nextScale,
+        ...clampViewState({
+          containerWidth: room.width,
+          containerHeight: room.height,
+          contentWidth: current.width,
+          contentHeight: current.height,
+          nextScale,
+          nextX: room.width / 2 - x * nextScale,
+          nextY: room.height / 2 - y * nextScale,
+        }),
+      });
+    },
+    [animateViewState],
+  );
+
+  const showArea = useCallback(
+    (area: DiagramArea, section?: number) => {
+      const fitScale = viewStateRef.current?.fitScale ?? 0;
+      showPoint(
+        area.x + area.width / 2,
+        area.y + area.height / 2,
+        Math.min(
+          getFitScale(roomRef.current, area, AREA_MARGIN),
+          Math.max(AREA_MAX_SCALE, fitScale),
+        ),
+        section,
+      );
+    },
+    [showPoint],
+  );
+
+  const showSection = useCallback(
+    (index: number) => {
+      const area = sectionsRef.current[index];
+      if (area) showArea(area, index);
+    },
+    [showArea],
+  );
+
+  /** The overview was clicked at this share of its width and height. */
+  const showOverviewPoint = useCallback(
+    (left: number, top: number) => {
+      const view = viewStateRef.current;
+      const svgElement = diagramRef.current?.querySelector("svg");
+      if (!view || !svgElement) return;
+      showPoint(
+        left * view.width,
+        top * view.height,
+        Math.max(
+          view.scale,
+          getReadableScale(view.fitScale, getDiagramFontSize(svgElement)),
+        ),
+      );
+    },
+    [showPoint],
+  );
+
+  /** The selected part, or else the section in view, or else a readable start. */
+  const focusDiagram = useCallback(() => {
+    const view = viewStateRef.current;
+    const svgElement = diagramRef.current?.querySelector("svg");
+    if (!view || !svgElement) return;
+    const selected = getDrawnArea(
+      svgElement,
+      svgElement.querySelectorAll(SELECTED),
+      view,
+    );
+    if (selected) showArea(selected);
+    else if (sectionsRef.current.length > 0)
+      showSection(
+        getSectionInView(view, roomRef.current, sectionsRef.current) ?? 0,
+      );
+    else fitDiagram(true);
+  }, [fitDiagram, showArea, showSection]);
 
   const scaleDiagramForReading = useCallback(() => {
     const containerElement = interactionLayerRef.current;
@@ -356,16 +538,18 @@ export function useMermaidViewport({
       });
       const nextView = {
         ...currentView,
+        section: undefined,
         scale: nextScale,
         x: clamped.x,
         y: clamped.y,
       };
 
       userInteractedRef.current = true;
+      wholeRef.current = false;
       if (animate) {
         animateViewState(nextView);
       } else {
-        scheduleViewState(nextView, true);
+        scheduleViewState(nextView);
       }
     },
     [animateViewState, scheduleViewState],
@@ -389,8 +573,10 @@ export function useMermaidViewport({
       });
 
       userInteractedRef.current = true;
+      wholeRef.current = false;
       scheduleViewState({
         ...currentView,
+        section: undefined,
         x: clamped.x,
         y: clamped.y,
       });
@@ -433,13 +619,15 @@ export function useMermaidViewport({
       });
       const nextView = {
         ...baseView,
+        section: undefined,
         scale: nextScale,
         x: clamped.x,
         y: clamped.y,
       };
 
       userInteractedRef.current = true;
-      scheduleViewState(nextView, true);
+      wholeRef.current = false;
+      scheduleViewState(nextView);
       return nextView;
     },
     [scheduleViewState],
@@ -568,17 +756,13 @@ export function useMermaidViewport({
     };
   }, []);
 
-  /** `sameChart`: a redraw in other colors, which keeps the visitor's view. */
+  /** `drawing`: the Mermaid source about to be drawn. */
   const prepareForRender = useCallback(
-    (sameChart: boolean) => {
-      if (!sameChart) keptViewRef.current = null;
-      else if (userInteractedRef.current)
-        keptViewRef.current =
-          animationTargetRef.current ?? viewStateRef.current;
+    (drawing: string) => {
+      drawingRef.current = drawing;
       setIsPanZoomReady(false);
       disconnectResizeObserver();
       resetInteractionState();
-      userInteractedRef.current = false;
       commitViewState(null);
     },
     [commitViewState, disconnectResizeObserver, resetInteractionState],
@@ -595,6 +779,7 @@ export function useMermaidViewport({
     disconnectResizeObserver();
     resetInteractionState();
     userInteractedRef.current = false;
+    wholeRef.current = false;
     commitViewState(null);
 
     svgElement.style.maxWidth = "none";
@@ -602,35 +787,54 @@ export function useMermaidViewport({
     svgElement.style.width = `${width}px`;
     svgElement.style.height = `${height}px`;
 
-    if (zoomingEnabled || fitToContainer) {
-      fitDiagram();
+    // Nothing can be measured while another type hides the stage.
+    const readSections = () => {
+      sectionsRef.current = getSections(svgElement, { width, height });
+      setSections(sectionsRef.current);
+    };
+    const hasRoom = ({ width, height }: Size) => width > 0 && height > 0;
+    const opened = getViewportBounds(containerElement);
+    if (zoomingEnabled) readSections();
+    // The same drawing again, in other colors or after another type.
+    const saved = zoomingEnabled ? views.get(drawingRef.current) : undefined;
+    const kept =
+      saved?.view.width === width && saved.view.height === height
+        ? saved
+        : undefined;
+    roomRef.current = hasRoom(opened) ? opened : (kept?.room ?? opened);
+    if (kept && !kept.whole) {
+      userInteractedRef.current = true;
+      commitViewState(
+        moveToRoom(kept.view, kept.room, roomRef.current, fitPadding),
+      );
+    } else if (zoomingEnabled || fitToContainer) {
+      wholeRef.current = Boolean(kept);
+      fitDiagram(false, wholeRef.current);
     } else {
       scaleDiagramForReading();
     }
-    const kept = keptViewRef.current;
-    keptViewRef.current = null;
-    if (zoomingEnabled && kept?.width === width && kept.height === height) {
-      commitViewState(kept);
-      userInteractedRef.current = true;
-    }
 
-    let previousBounds = getViewportBounds(containerElement);
+    let measured = hasRoom(opened);
     let resizeObserver: ResizeObserver | null = null;
     if (typeof ResizeObserver !== "undefined") {
       resizeObserver = new ResizeObserver(() => {
         const bounds = getViewportBounds(containerElement);
-        if (bounds.width <= 0 || bounds.height <= 0) return;
+        if (!hasRoom(bounds)) return;
+        if (zoomingEnabled && !measured) readSections();
+        const firstRoom = !measured;
+        measured = true;
+        const previous = roomRef.current;
         if (
-          bounds.width === previousBounds.width &&
-          bounds.height === previousBounds.height
+          !firstRoom &&
+          bounds.width === previous.width &&
+          bounds.height === previous.height
         )
           return;
-        const previous = previousBounds;
-        previousBounds = bounds;
+        roomRef.current = bounds;
         // A panel opening for a selected part must not push that part away.
         const keepSelectionVisible = () => {
           const target = diagramRef.current
-            ?.querySelector('.rd-story-focus, [aria-pressed="true"]')
+            ?.querySelector(SELECTED)
             ?.getBoundingClientRect();
           if (!target) return;
           const view = getViewportBounds(containerElement);
@@ -649,29 +853,12 @@ export function useMermaidViewport({
         const current = viewStateRef.current;
         if (zoomingEnabled && userInteractedRef.current && current) {
           resetInteractionState();
-          const fitScale = getFitScale(bounds, current, fitPadding);
-          const limits = getZoomLimits(fitScale);
-          const scale = Math.min(
-            limits.max,
-            Math.max(limits.min, current.scale),
-          );
-          const centerX = (previous.width / 2 - current.x) / current.scale;
-          const centerY = (previous.height / 2 - current.y) / current.scale;
-          const position = clampViewState({
-            containerWidth: bounds.width,
-            containerHeight: bounds.height,
-            contentWidth: current.width,
-            contentHeight: current.height,
-            nextScale: scale,
-            nextX: bounds.width / 2 - centerX * scale,
-            nextY: bounds.height / 2 - centerY * scale,
-          });
-          commitViewState({ ...current, ...position, fitScale, scale });
+          commitViewState(moveToRoom(current, previous, bounds, fitPadding));
           keepSelectionVisible();
           return;
         }
         if (zoomingEnabled || fitToContainer) {
-          fitDiagram();
+          fitDiagram(false, wholeRef.current);
           if (zoomingEnabled) keepSelectionVisible();
         } else {
           scaleDiagramForReading();
@@ -703,6 +890,7 @@ export function useMermaidViewport({
     renderVersion,
     resetInteractionState,
     scaleDiagramForReading,
+    views,
     zoomingEnabled,
   ]);
 
@@ -726,7 +914,9 @@ export function useMermaidViewport({
     diagramRef,
     disconnectResizeObserver,
     fitDiagram,
+    focusDiagram,
     formattedZoom,
+    frameRef,
     handleDragStart,
     handleKeyDown,
     handleClickCapture,
@@ -737,7 +927,12 @@ export function useMermaidViewport({
     handlePointerUp,
     interactionLayerRef,
     isPanZoomReady,
+    paintOverview,
     prepareForRender,
+    section,
+    sections,
+    showOverviewPoint,
+    showSection,
     stepZoom,
   };
 }

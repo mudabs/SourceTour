@@ -86,7 +86,7 @@ function footerTextColor(backgroundColor: string) {
  * A copy of the diagram sized to the pixels it is drawn at, so every browser
  * rasterizes it sharp; the page's own sizing (and any zoom) is left behind.
  */
-function standaloneSvg(
+export function standaloneSvg(
   svgElement: SVGSVGElement,
   width: number,
   height: number,

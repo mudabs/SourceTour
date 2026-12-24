@@ -5,11 +5,13 @@ import DOMPurify from "dompurify";
 import mermaid from "mermaid";
 import { useTheme } from "next-themes";
 
+import { MermaidDiagramNavigator } from "~/components/mermaid-diagram-navigator";
 import { MermaidDiagramToolbar } from "~/components/mermaid-diagram-toolbar";
 import {
   createHiddenRenderTarget,
   withDomNodesSerializingSafely,
   ZOOM_STEP,
+  type KeptViews,
 } from "~/components/mermaid-diagram-helpers";
 import {
   buildMermaidConfig,
@@ -40,6 +42,8 @@ interface MermaidChartProps {
   selectable?: ReadonlyMap<string, string>;
   selectedId?: string | null;
   onSelect?: (id: string) => void;
+  /** Where the reader left each drawing, kept while the page shows others. */
+  views?: KeptViews;
 }
 
 /** The chart id inside a rendered node id: `<render id>-entity-e0-3`, `-flowchart-n1-4`, `-state-s2-5` and `-classId-c3-6` give e0, n1, s2, c3. */
@@ -72,6 +76,7 @@ const MermaidChart = ({
   selectable,
   selectedId = null,
   onSelect,
+  views,
 }: MermaidChartProps) => {
   const reportedRenderErrorRef = useRef<string | null>(null);
   const [renderMessage, setRenderMessage] = useState<string | null>(null);
@@ -88,7 +93,9 @@ const MermaidChart = ({
     diagramRef,
     disconnectResizeObserver,
     fitDiagram,
+    focusDiagram,
     formattedZoom,
+    frameRef,
     handleClickCapture,
     handleDragStart,
     handleKeyDown,
@@ -99,13 +106,19 @@ const MermaidChart = ({
     handlePointerUp,
     interactionLayerRef,
     isPanZoomReady,
+    paintOverview,
     prepareForRender,
+    section,
+    sections,
+    showOverviewPoint,
+    showSection,
     stepZoom,
   } = useMermaidViewport({
     fitPadding,
     fitToContainer,
     onRenderComplete,
     renderVersion,
+    views,
     zoomingEnabled,
   });
 
@@ -114,7 +127,6 @@ const MermaidChart = ({
   });
   const select = useEffectEvent((id: string) => onSelect?.(id));
   const renderIdRef = useRef<string | null>(null);
-  const preparedChartRef = useRef<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -126,8 +138,7 @@ const MermaidChart = ({
       if (!(mermaidElement instanceof HTMLDivElement)) return;
 
       setRenderMessage(null);
-      prepareForRender(preparedChartRef.current === chart);
-      preparedChartRef.current = chart;
+      prepareForRender(chart);
       mermaid.initialize(baseConfig);
       mermaidElement.removeAttribute("data-processed");
       const renderTarget = createHiddenRenderTarget(
@@ -259,42 +270,62 @@ const MermaidChart = ({
         </div>
       )}
       <div
-        ref={interactionLayerRef}
-        {...(zoomingEnabled ? INTERACTIVE_VIEWER_PROPS : {})}
-        onKeyDown={handleKeyDown}
-        className={cn(
-          "relative",
-          zoomingEnabled
-            ? "min-h-0 flex-1 touch-none"
-            : "h-full touch-pan-x touch-pan-y touch-pinch-zoom",
-          (zoomingEnabled || fitToContainer) && "overflow-hidden",
-          zoomingEnabled &&
-            "cursor-grab select-none focus-visible:-outline-offset-2 data-[dragging=true]:cursor-grabbing [&_*]:select-none",
-        )}
-        onClickCapture={handleClickCapture}
-        onDragStart={handleDragStart}
-        onLostPointerCapture={handleLostPointerCapture}
-        onPointerCancel={handlePointerCancel}
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={handlePointerUp}
+        className={
+          zoomingEnabled ? "relative flex min-h-0 flex-1 flex-col" : "contents"
+        }
       >
+        {zoomingEnabled && (
+          <MermaidDiagramNavigator
+            diagramRef={diagramRef}
+            frameRef={frameRef}
+            isPanZoomReady={isPanZoomReady}
+            section={section}
+            sections={sections}
+            onFit={() => fitDiagram(true, true)}
+            onOpen={paintOverview}
+            onPoint={showOverviewPoint}
+            onSection={showSection}
+          />
+        )}
         <div
-          ref={diagramRef}
+          ref={interactionLayerRef}
+          {...(zoomingEnabled ? INTERACTIVE_VIEWER_PROPS : {})}
+          onKeyDown={handleKeyDown}
           className={cn(
-            "mermaid text-foreground [&_svg]:mx-auto [&_svg]:block [&_svg]:max-w-full [&_svg]:overflow-visible",
-            !isPanZoomReady && "invisible",
-            zoomingEnabled && "[&_svg]:h-auto [&_svg]:w-auto",
-            !zoomingEnabled && "[&_svg]:h-auto",
-            diagramClassName,
+            "relative",
+            zoomingEnabled
+              ? "min-h-0 flex-1 touch-none"
+              : "h-full touch-pan-x touch-pan-y touch-pinch-zoom",
+            (zoomingEnabled || fitToContainer) && "overflow-hidden",
+            zoomingEnabled &&
+              "cursor-grab select-none focus-visible:-outline-offset-2 data-[dragging=true]:cursor-grabbing [&_*]:select-none",
           )}
-        />
+          onClickCapture={handleClickCapture}
+          onDragStart={handleDragStart}
+          onLostPointerCapture={handleLostPointerCapture}
+          onPointerCancel={handlePointerCancel}
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerUp}
+        >
+          <div
+            ref={diagramRef}
+            className={cn(
+              "mermaid text-foreground [&_svg]:mx-auto [&_svg]:block [&_svg]:max-w-full [&_svg]:overflow-visible",
+              !isPanZoomReady && "invisible",
+              zoomingEnabled && "[&_svg]:h-auto [&_svg]:w-auto",
+              !zoomingEnabled && "[&_svg]:h-auto",
+              diagramClassName,
+            )}
+          />
+        </div>
       </div>
       {zoomingEnabled && (
         <MermaidDiagramToolbar
           formattedZoom={formattedZoom}
           isPanZoomReady={isPanZoomReady}
           onFit={() => fitDiagram(true, true)}
+          onFocus={focusDiagram}
           onZoomIn={() => stepZoom(ZOOM_STEP)}
           onZoomOut={() => stepZoom(1 / ZOOM_STEP)}
         />

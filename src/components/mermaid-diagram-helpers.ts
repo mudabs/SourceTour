@@ -5,7 +5,28 @@ export type ViewState = {
   width: number;
   x: number;
   y: number;
+  /** The section it was moved to, until the reader moves the view again. */
+  section?: number;
 };
+
+export type Size = { width: number; height: number };
+
+/** An area of the drawing, in the drawing's own units. */
+export type DiagramArea = Size & { x: number; y: number };
+
+export type DiagramSection = DiagramArea & { label: string };
+
+/** Where a reader left a drawing, for when they come back to it. */
+interface KeptView {
+  view: ViewState;
+  /** The room it was seen in. */
+  room: Size;
+  /** Fitted whole, so it is fitted again in other room. */
+  whole: boolean;
+}
+
+/** Kept views by the drawing's Mermaid source: another drawing starts clean. */
+export type KeptViews = Map<string, KeptView>;
 
 export type PointerCoordinates = {
   x: number;
@@ -306,4 +327,79 @@ export function getDefaultDiagramScale({
   if (contentWidth <= 0 || containerWidth <= 0) return 1;
   const scale = Math.min(containerWidth / contentWidth, 1.25);
   return Number.isFinite(scale) && scale > 0 ? scale : 1;
+}
+
+/** The area the elements cover together; null when they cannot be measured. */
+export function getDrawnArea(
+  svgElement: SVGSVGElement,
+  elements: Iterable<Element>,
+  { width }: Size,
+): DiagramArea | null {
+  const drawing = svgElement.getBoundingClientRect();
+  if (!(drawing.width > 0)) return null;
+  const rects = Array.from(elements, (element) =>
+    element.getBoundingClientRect(),
+  ).filter((rect) => rect.width > 0);
+  if (rects.length === 0) return null;
+  const scale = width / drawing.width;
+  const left = Math.min(...rects.map((rect) => rect.left));
+  const top = Math.min(...rects.map((rect) => rect.top));
+  return {
+    x: (left - drawing.left) * scale,
+    y: (top - drawing.top) * scale,
+    width: (Math.max(...rects.map((rect) => rect.right)) - left) * scale,
+    height: (Math.max(...rects.map((rect) => rect.bottom)) - top) * scale,
+  };
+}
+
+/**
+ * The named groups Mermaid drew, from top to bottom. A group around other
+ * groups is left out: it is close to the whole drawing, which Fit shows.
+ */
+export function getSections(
+  svgElement: SVGSVGElement,
+  size: Size,
+): DiagramSection[] {
+  const groups = [
+    ...svgElement.querySelectorAll<SVGGElement>("g.cluster"),
+  ].flatMap((element) => {
+    const label = element
+      .querySelector(".cluster-label")
+      ?.textContent?.replace(/\s+/g, " ")
+      .trim();
+    const area = getDrawnArea(
+      svgElement,
+      [element.querySelector(":scope > rect") ?? element],
+      size,
+    );
+    return label && area ? [{ label, ...area }] : [];
+  });
+  const holds = (outer: DiagramArea, inner: DiagramArea) =>
+    outer !== inner &&
+    outer.x <= inner.x &&
+    outer.y <= inner.y &&
+    outer.x + outer.width >= inner.x + inner.width &&
+    outer.y + outer.height >= inner.y + inner.height;
+  return groups
+    .filter((group) => !groups.some((other) => holds(group, other)))
+    .sort((a, b) => a.y - b.y || a.x - b.x);
+}
+
+/** The section nearest to the middle of the view; null when all is in view. */
+export function getSectionInView(
+  view: ViewState,
+  room: Size,
+  sections: readonly DiagramSection[],
+): number | null {
+  if (view.section !== undefined) return view.section;
+  if (sections.length === 0 || view.scale <= view.fitScale * 1.001) return null;
+  const x = (room.width / 2 - view.x) / view.scale;
+  const y = (room.height / 2 - view.y) / view.scale;
+  const distances = sections.map((area) =>
+    Math.hypot(
+      Math.max(area.x - x, 0, x - area.x - area.width),
+      Math.max(area.y - y, 0, y - area.y - area.height),
+    ),
+  );
+  return distances.indexOf(Math.min(...distances));
 }
