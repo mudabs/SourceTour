@@ -133,6 +133,18 @@
     color: hsl(var(--foreground));
   }
 
+  /* Charcoal surface for the workspace's controls, the same in both themes. */
+  .coal {
+    --neo-panel: var(--canvas-coal);
+    --border: var(--canvas-coal-line);
+    --input: 216.9 8.2% 31.2%; /* #494e56 */
+    --foreground: var(--canvas-on-coal);
+    --neo-soft-text: 215.3 14% 76.3%; /* #bac1cb */
+    --neo-subtle: var(--canvas-coal-wash);
+    --neo-link: var(--canvas-lime);
+    --ring: var(--canvas-lime);
+  }
+
   .neo-button,
   .neo-button-muted,
   .browse-muted-button {
@@ -220,43 +232,6 @@
 
   .neo-lift:active {
     transform: translateY(1px) scale(0.97);
-  }
-
-  .mobile-menu-layer {
-    pointer-events: none;
-    visibility: hidden;
-    transition: visibility 0s linear 140ms;
-  }
-
-  .mobile-menu-layer[data-state="open"] {
-    pointer-events: auto;
-    visibility: visible;
-    transition-delay: 0s;
-  }
-
-  .mobile-menu-overlay {
-    opacity: 0;
-    transition: opacity 140ms var(--ease-out);
-  }
-
-  .mobile-menu-layer[data-state="open"] .mobile-menu-overlay {
-    opacity: 1;
-    transition-duration: 180ms;
-  }
-
-  .mobile-menu-panel {
-    opacity: 0;
-    transform: translateY(-8px) scale(0.97);
-    transform-origin: top right;
-    transition:
-      opacity 140ms var(--ease-out),
-      transform 140ms var(--ease-out);
-  }
-
-  .mobile-menu-layer[data-state="open"] .mobile-menu-panel {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-    transition-duration: 200ms;
   }
 
   .tooltip-content {
@@ -420,11 +395,6 @@
 
   .dialog-content[data-state="closed"] {
     animation: dialog-fade-out 120ms var(--ease-out) both;
-  }
-
-  .mobile-menu-panel,
-  .mobile-menu-layer[data-state="open"] .mobile-menu-panel {
-    transform: none;
   }
 
   .tooltip-content,
