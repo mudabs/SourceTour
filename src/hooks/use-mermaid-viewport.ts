@@ -104,6 +104,7 @@ export function useMermaidViewport({
   const zoomLabelTimeoutRef = useRef<number | null>(null);
   const lastZoomLabelUpdateRef = useRef(0);
   const userInteractedRef = useRef(false);
+  const keptViewRef = useRef<ViewState | null>(null);
   const completedRenderVersionRef = useRef(0);
   const [formattedZoom, setFormattedZoom] = useState("100%");
   const [isPanZoomReady, setIsPanZoomReady] = useState(false);
@@ -566,13 +567,21 @@ export function useMermaidViewport({
     };
   }, []);
 
-  const prepareForRender = useCallback(() => {
-    setIsPanZoomReady(false);
-    disconnectResizeObserver();
-    resetInteractionState();
-    userInteractedRef.current = false;
-    commitViewState(null);
-  }, [commitViewState, disconnectResizeObserver, resetInteractionState]);
+  /** `sameChart`: a redraw in other colors, which keeps the visitor's view. */
+  const prepareForRender = useCallback(
+    (sameChart: boolean) => {
+      if (!sameChart) keptViewRef.current = null;
+      else if (userInteractedRef.current)
+        keptViewRef.current =
+          animationTargetRef.current ?? viewStateRef.current;
+      setIsPanZoomReady(false);
+      disconnectResizeObserver();
+      resetInteractionState();
+      userInteractedRef.current = false;
+      commitViewState(null);
+    },
+    [commitViewState, disconnectResizeObserver, resetInteractionState],
+  );
 
   useEffect(() => {
     if (renderVersion === 0) return;
@@ -596,6 +605,12 @@ export function useMermaidViewport({
       fitDiagram();
     } else {
       scaleDiagramForReading();
+    }
+    const kept = keptViewRef.current;
+    keptViewRef.current = null;
+    if (zoomingEnabled && kept?.width === width && kept.height === height) {
+      commitViewState(kept);
+      userInteractedRef.current = true;
     }
 
     let previousBounds = getViewportBounds(containerElement);

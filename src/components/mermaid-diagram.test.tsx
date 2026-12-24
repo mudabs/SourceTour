@@ -26,15 +26,15 @@ import {
   normalizeWheelDelta,
 } from "~/components/mermaid-diagram-helpers";
 
-const { initializeMock, renderMock, resizeObserverObserveMock } = vi.hoisted(
-  () => ({
+const { initializeMock, renderMock, resizeObserverObserveMock, theme } =
+  vi.hoisted(() => ({
+    theme: { current: "light" },
     initializeMock: vi.fn(),
     renderMock: vi.fn().mockResolvedValue({
       svg: "<svg viewBox='0 0 100 100'><rect width='100' height='100' /></svg>",
     }),
     resizeObserverObserveMock: vi.fn(),
-  }),
-);
+  }));
 
 vi.mock("mermaid", () => ({
   default: {
@@ -44,7 +44,7 @@ vi.mock("mermaid", () => ({
 }));
 
 vi.mock("next-themes", () => ({
-  useTheme: () => ({ resolvedTheme: "light" }),
+  useTheme: () => ({ resolvedTheme: theme.current }),
 }));
 
 describe("MermaidChart", () => {
@@ -595,6 +595,34 @@ describe("MermaidChart", () => {
     await waitFor(() => {
       expect(screen.getByText("100%")).toBeInTheDocument();
     });
+  });
+
+  it("keeps the view when only the theme changes, not for another chart", async () => {
+    const { container, rerender } = render(
+      <MermaidChart chart="flowchart TD\nA-->B" zoomingEnabled />,
+    );
+    const view = () =>
+      container.querySelector<HTMLDivElement>(".mermaid")!.style.transform;
+    await waitFor(() => expect(screen.getByLabelText("Zoom in")).toBeEnabled());
+    fireEvent.click(screen.getByLabelText("Zoom in"));
+    await waitFor(() => expect(screen.getByText("150%")).toBeInTheDocument());
+    const zoomed = view();
+
+    try {
+      theme.current = "dark";
+      rerender(<MermaidChart chart="flowchart TD\nA-->B" zoomingEnabled />);
+      await waitFor(() => expect(renderMock).toHaveBeenCalledTimes(2));
+      await waitFor(() =>
+        expect(screen.getByLabelText("Zoom in")).toBeEnabled(),
+      );
+      expect(screen.getByText("150%")).toBeInTheDocument();
+      expect(view()).toBe(zoomed);
+
+      rerender(<MermaidChart chart="flowchart TD\nA-->C" zoomingEnabled />);
+      await waitFor(() => expect(screen.getByText("100%")).toBeInTheDocument());
+    } finally {
+      theme.current = "light";
+    }
   });
 
   it("resets back to fit when the fit button is pressed", async () => {
