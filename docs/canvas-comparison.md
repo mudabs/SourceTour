@@ -27,9 +27,11 @@ It takes about two minutes and writes to `tmp/canvas-states/` (ignored by git):
 
 `Canvas.html` and the design PNGs are in the download linked from [issue 45](https://github.com/mudabs/SourceTour/issues/45). Keep them, and every capture, out of the repository.
 
+If a run was killed and the next one says the port is in use, stop the leftover `next dev` on port 3210, or pass `--port`.
+
 ## States
 
-All sizes are CSS pixels at device pixel ratio 1. "Prototype controls" are the `data-c` values to click in `Canvas.html`, in order.
+The public repository is `/canvas-sample/atlas`, the private one `/canvas-sample/vault` and the failing one `/canvas-sample/broken`. All three are invented and open only inside the script's browser. All sizes are CSS pixels at device pixel ratio 1. "Prototype controls" are the `data-c` values to click in `Canvas.html`, in order.
 
 | State             | Size       | Theme | Design PNG         | In the app                               | Prototype controls           |
 | ----------------- | ---------- | ----- | ------------------ | ---------------------------------------- | ---------------------------- |
