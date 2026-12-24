@@ -586,7 +586,9 @@ describe("diagram types on the repository page", () => {
       fireEvent.click(stop);
       expect(stopped.signal.aborted).toBe(true);
       expect(screen.getByText("Stopped", { selector: "p" })).toBeVisible();
-      expect(document.body).not.toHaveFocus();
+      expect(
+        screen.getByRole("button", { name: "Make the Kind A" }),
+      ).toHaveFocus();
 
       choose("Make the Kind A");
       await stopped.answer(made("late"));
@@ -594,8 +596,10 @@ describe("diagram types on the repository page", () => {
       expect(
         screen.getByRole("button", { name: "Stop making the Kind A" }),
       ).toBeVisible();
+      screen.getByRole("button", { name: "Stop making the Kind A" }).focus();
       await last().answer(made("a"));
       expect(screen.getByTestId("chart-a")).toBeInTheDocument();
+      expect(screen.getByRole("group", { name: "Kind A" })).toHaveFocus();
     });
 
     it("does not go on to the diagram when stopped while the story is written", async () => {

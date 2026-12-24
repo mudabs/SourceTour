@@ -330,7 +330,8 @@ export function answer(url: URL, postData = "{}"): Answer | null {
         : { status: 404, body: { error: "Not found." } };
     }
     case "/api/story":
-      if (body.action !== "read") return HELD;
+      if (body.action !== "read")
+        return repository === PUBLIC_REPO ? HELD : null;
       return ok(
         repository === PUBLIC_REPO
           ? { status: "ready", story: STORY }

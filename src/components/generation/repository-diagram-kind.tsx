@@ -241,10 +241,11 @@ export function RepositoryDiagramKind({
     });
   };
 
-  // The button that starts a run gives way to Stop, and Stop to the result:
-  // the focus follows instead of falling back to the top of the page.
+  // The button that starts a run gives way to Stop, and Stop to the next button
+  // or the new drawing: the focus follows instead of going to the top of the page.
   const making = step.phase === "making";
   const stage = useRef<HTMLDivElement>(null);
+  const action = useRef<HTMLButtonElement>(null);
   const stopButton = useRef<HTMLButtonElement>(null);
   const wasMaking = useRef(false);
   useEffect(() => {
@@ -252,7 +253,9 @@ export function RepositoryDiagramKind({
       making !== wasMaking.current &&
       document.activeElement === document.body
     )
-      (making ? stopButton : stage).current?.focus({ preventScroll: true });
+      (making ? stopButton.current : (action.current ?? stage.current))?.focus({
+        preventScroll: true,
+      });
     wasMaking.current = making;
   }, [making]);
 
@@ -288,6 +291,7 @@ export function RepositoryDiagramKind({
 
   const makeButton = (text: string, task: Make | "read") => (
     <button
+      ref={action}
       type="button"
       className={styles.primary}
       onClick={() => void (task === "read" ? read() : make(task))}
@@ -403,7 +407,13 @@ export function RepositoryDiagramKind({
     return (
       <>
         {status}
-        <div ref={stage} tabIndex={-1} className={shell.note}>
+        <div
+          ref={stage}
+          role="group"
+          aria-label={label}
+          tabIndex={-1}
+          className={shell.note}
+        >
           {step.phase === "loading" ? (
             <div className={shell.state}>{now()}</div>
           ) : (
@@ -435,10 +445,16 @@ export function RepositoryDiagramKind({
               shown now.
             </p>
           )}
-          {now()}
+          <div className={shell.now}>{now()}</div>
         </div>
       )}
-      <div ref={stage} tabIndex={-1} className={shell.stage}>
+      <div
+        ref={stage}
+        role="group"
+        aria-label={label}
+        tabIndex={-1}
+        className={shell.stage}
+      >
         {[drawing, ...(replacement ? [replacement] : [])].map((layer) => {
           const visible = layer === drawing;
           return (

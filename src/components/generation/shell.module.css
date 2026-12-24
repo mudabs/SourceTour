@@ -204,6 +204,15 @@
 .state > div {
   width: 100%;
 }
+/* What happens now and its button stay together when the line wraps. */
+.now {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.now button {
+  flex-shrink: 0;
+}
 .note .unavailable > svg,
 .notice .unavailable > svg {
   color: var(--muted);

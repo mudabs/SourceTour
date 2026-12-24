@@ -420,7 +420,12 @@ async function openState(
       );
       return void request.abort();
     }
-    if (reply === HELD) return;
+    if (reply === HELD) {
+      // Only these states press the button that starts a run.
+      if (!/^(re)?making|^stopped$/.test(state.name))
+        refused.add(`${state.name}: started ${url.pathname}`);
+      return;
+    }
     void request.respond({
       status: reply.status,
       contentType: "application/json",
