@@ -34,7 +34,7 @@ Vercel deploys every push to `main`, also when CI fails. So the candidate is the
 
 4. **Confirm what the address serves.** In Vercel, open the project's current production deployment and compare its commit and id with the smoke test's. The test cannot see a deployment that was promoted or rolled back by hand.
 
-5. **Look at the map.** In a private browser window, open <https://sourcetour.vercel.app/ollama/ollama>. The map must draw. Click a component: the panel above the map explains it, and **Open the code** there must open its file in `ollama/ollama` on GitHub. Do not use a repository without a stored map, which could start a generation.
+5. **Look at the map.** In a private browser window, open <https://sourcetour.vercel.app/ollama/ollama>. The map must draw. Click a component: the panel above the map explains it, and **Open the code** there must open its file in `ollama/ollama` on GitHub. Do not use a repository without a stored map, which could start a generation. Then click the three cards on the home page: each must open a finished map, tour or class diagram, not a button to make one. Press nothing on those pages.
 
 6. **Write the record** in `docs/releases/<date>-<short SHA>.md`, from the template below.
 
