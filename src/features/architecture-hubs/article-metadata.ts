@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { SITE_URL } from "~/lib/site";
+import { SITE_NAME, SITE_URL } from "~/lib/site";
 
-// Metadata for the guide and comparison articles. Setting `openGraph` on a
+// Metadata for the architecture example pages. Setting `openGraph` on a
 // page replaces the root's, which drops the site's share picture, so it is
 // named again here (with the Twitter card's title and text).
 
@@ -9,7 +9,7 @@ const SHARE_IMAGE = {
   url: "/opengraph-image.png",
   width: 1200,
   height: 630,
-  alt: "GitDiagram",
+  alt: SITE_NAME,
 };
 
 export function articleMetadata({
@@ -33,7 +33,7 @@ export function articleMetadata({
       title: headline,
       description,
       url: `${SITE_URL}${path}`,
-      siteName: "GitDiagram",
+      siteName: SITE_NAME,
       type: "article",
       images: [SHARE_IMAGE],
     },

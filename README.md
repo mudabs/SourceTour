@@ -64,5 +64,4 @@ SourceTour settings in `.env`:
 ## Before going public
 
 - Write your own terms and privacy policy (`src/app/terms`, `src/app/privacy`); the current text is inherited.
-- Review the inherited long-form pages (compare, guides, reports), which describe GitDiagram.
 - Upstream deployment workflows are kept in `.github/workflows-disabled/` and do not run. CI (`.github/workflows/ci.yml`) runs on every push and pull request.

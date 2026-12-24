@@ -14,8 +14,7 @@ import {
   hubPath,
   type HubSummary,
 } from "~/features/architecture-hubs/hubs";
-import { articleMetadata } from "~/features/guide/article-metadata";
-import { richText } from "~/features/guide/rich-text";
+import { articleMetadata } from "~/features/architecture-hubs/article-metadata";
 import { readArchitectureHubs } from "~/server/storage/architecture-hubs-read";
 
 // Every architecture hub. Read from storage on each request (the build has no
@@ -25,7 +24,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   ...articleMetadata({
     path: HUBS_PATH,
-    title: "Open-Source Architecture Examples by Language | GitDiagram",
+    title: "Open-Source Architecture Examples by Language | SourceTour",
     headline: HUBS_TITLE,
     description: HUBS_DESCRIPTION,
   }),
@@ -105,7 +104,7 @@ export default async function ArchitectureExamplesPage() {
         </section>
       )}
       <p className={`mt-10 text-xs leading-relaxed ${softText}`}>
-        {richText(HUB_METHOD)}
+        {HUB_METHOD}
       </p>
     </main>
   );

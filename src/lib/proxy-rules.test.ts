@@ -100,27 +100,13 @@ describe("proxyDecision", () => {
     expect(decide("/api/Private").decision).toEqual({ action: "next" });
   });
 
-  it("serves a comparison page's Markdown twin the same way", () => {
-    expect(decide("/compare/deepwiki.md").decision).toEqual({
-      action: "rewrite",
-      pathname: "/compare/deepwiki/llms.txt",
-    });
-    expect(
-      decide("/compare/deepwiki", { accept: "text/markdown" }).decision,
-    ).toEqual({ action: "rewrite", pathname: "/compare/deepwiki/llms.txt" });
-  });
-
-  it("serves a situation guide's Markdown twin the same way", () => {
-    expect(decide("/guides/legacy-codebase.md").decision).toEqual({
-      action: "rewrite",
-      pathname: "/guides/legacy-codebase/llms.txt",
-    });
-    expect(
-      decide("/guides/legacy-codebase", { accept: "text/markdown" }).decision,
-    ).toEqual({
-      action: "rewrite",
-      pathname: "/guides/legacy-codebase/llms.txt",
-    });
+  it("never treats a removed article as a repository", () => {
+    for (const path of ["/compare/deepwiki", "/guides/legacy-codebase"]) {
+      expect(decide(`${path}.md`).decision).toEqual({ action: "next" });
+      expect(decide(path, { accept: "text/markdown" }).decision).toEqual({
+        action: "next",
+      });
+    }
   });
 
   it("serves the Markdown twin by extension or by Accept", () => {

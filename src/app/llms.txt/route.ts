@@ -1,4 +1,4 @@
-import { llmsText } from "~/features/guide/llms";
+import { llmsText } from "~/features/seo/llms";
 import { VIDEOS_ENABLED } from "~/lib/video-flag";
 
 // https://llmstxt.org: what SourceTour is and how agents use it. Built once.

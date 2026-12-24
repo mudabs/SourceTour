@@ -12,7 +12,7 @@ import { z } from "zod";
 import type { BrowseIndexEntry } from "~/features/browse/catalog";
 import type { DiagramViewPayload } from "~/features/mcp-app/diagram-payload";
 import { VIDEOS_ENABLED } from "~/lib/video-flag";
-import { SITE_URL } from "~/lib/site";
+import { SITE_HOST, SITE_URL } from "~/lib/site";
 import { emitLiveEvent, requestOrigin } from "~/server/admin/live-events";
 import { getCachedBrowsePage } from "~/server/browse-index-cache";
 import { readVideoArtifact } from "~/server/explainer/store";
@@ -54,7 +54,7 @@ import {
 export const MCP_SERVER_VERSION = "1.0.0";
 
 const SERVER_INFO = {
-  name: "gitdiagram",
+  name: "sourcetour",
   title: "SourceTour",
   version: MCP_SERVER_VERSION,
   description:
@@ -69,7 +69,7 @@ const SERVER_INFO = {
   ],
 };
 
-const INSTRUCTIONS = `SourceTour (gitdiagram.com) turns public GitHub repositories into architecture diagrams. When a user wants to understand, visualize or get an overview of a GitHub repository's architecture, call get_repository_diagram with "owner/repo" or a GitHub URL: it returns a written explanation, the main components with their source paths, how they connect, and Mermaid source. Use find_repository_diagrams to look up a project's exact owner/repo by name. Each result includes an interactive diagram link where every component links to its code.`;
+const INSTRUCTIONS = `SourceTour (${SITE_HOST}) turns public GitHub repositories into architecture diagrams. When a user wants to understand, visualize or get an overview of a GitHub repository's architecture, call get_repository_diagram with "owner/repo" or a GitHub URL: it returns a written explanation, the main components with their source paths, how they connect, and Mermaid source. Use find_repository_diagrams to look up a project's exact owner/repo by name. Each result includes an interactive diagram link where every component links to its code.`;
 
 const READ_ONLY = {
   readOnlyHint: true,
@@ -299,8 +299,7 @@ export function createGitDiagramMcpServer(
     "get_repository_diagram",
     {
       title: "Get a GitHub repository's architecture diagram",
-      description:
-        "Get the architecture of a public GitHub repository from SourceTour (gitdiagram.com): a written explanation of how the codebase is organized, its main components with the source paths they live in, how those components connect, and a Mermaid flowchart of the whole system, plus a link to the interactive diagram, where every component opens its code on GitHub. Use it whenever the user wants to understand, visualize, map or explain a GitHub repository's or open-source project's architecture, structure, main modules or data flow, wants an overview before reading unfamiliar code, or asks for an architecture or system diagram of a repo. Read-only and fast: it returns the diagram SourceTour has already made. If none exists yet, it returns a link that makes one when opened in a browser. Public repositories only. In chat apps that show interactive views, the result also appears as a zoomable diagram whose components open their code on GitHub.",
+      description: `Get the architecture of a public GitHub repository from SourceTour (${SITE_HOST}): a written explanation of how the codebase is organized, its main components with the source paths they live in, how those components connect, and a Mermaid flowchart of the whole system, plus a link to the interactive diagram, where every component opens its code on GitHub. Use it whenever the user wants to understand, visualize, map or explain a GitHub repository's or open-source project's architecture, structure, main modules or data flow, wants an overview before reading unfamiliar code, or asks for an architecture or system diagram of a repo. Read-only and fast: it returns the diagram SourceTour has already made. If none exists yet, it returns a link that makes one when opened in a browser. Public repositories only. In chat apps that show interactive views, the result also appears as a zoomable diagram whose components open their code on GitHub.`,
       inputSchema: repositoryInput,
       annotations: { title: "Get architecture diagram", ...READ_ONLY },
       _meta: DIAGRAM_VIEW_TOOL_META,

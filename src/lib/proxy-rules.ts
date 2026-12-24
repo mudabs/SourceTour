@@ -3,6 +3,8 @@
 // without loading Next.js: the Cloudflare build leaves the proxy out
 // (scripts/cf-drop-proxy.mjs).
 
+import { isRemovedArticlePath } from "./removed-articles";
+
 interface HeaderReader {
   get(name: string): string | null;
 }
@@ -38,6 +40,7 @@ const NOT_PAGES = /^\/(?:api|phx9a|_next)\//;
  * (agents; browsers never send it). User agents are never sniffed.
  */
 function markdownRoute(pathname: string, accept: string | null): string | null {
+  if (isRemovedArticlePath(pathname)) return null;
   const match = /^\/([^/]+)\/([^/]+?)(\.md)?\/?$/.exec(pathname);
   if (!match) return null;
   const [, owner, repo, extension] = match;
@@ -54,7 +57,7 @@ function markdownRoute(pathname: string, accept: string | null): string | null {
 function fetchSurface(path: string, markdown: boolean): string {
   if (markdown) return "repo-md";
   if (path === "/") return "home";
-  if (path === "/llms.txt" || path === "/llms-full.txt") return path.slice(1);
+  if (path === "/llms.txt") return "llms.txt";
   if (/^\/[^/]+\/[^/]+\/video\/?$/.test(path)) return "watch";
   if (/^\/[^/]+\/[^/]+\/?$/.test(path)) return "repo";
   return path.split("/")[1]?.slice(0, 30) || "other";

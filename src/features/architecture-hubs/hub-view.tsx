@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { JsonLd } from "~/components/json-ld";
-import { richText } from "~/features/guide/rich-text";
 import {
   HUBS_TITLE,
   HUB_METHOD,
@@ -232,7 +231,7 @@ export function HubView({
       </section>
 
       <p className={`mt-10 text-xs leading-relaxed ${softText}`}>
-        {richText(HUB_METHOD)}
+        {HUB_METHOD}
       </p>
       <OtherHubs index={index} current={hub.slug} />
     </main>

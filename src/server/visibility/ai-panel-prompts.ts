@@ -24,51 +24,57 @@ export interface PanelPrompt {
 type Ungrouped = Omit<PanelPrompt, "group">;
 
 const HOME = "/";
-const GUIDE = "/visualize-codebase";
 const MCP = "/mcp";
 const VIDEOS = "/videos";
-const ROUNDUP = "/best-codebase-visualization-tools";
 
 const situation: Ungrouped[] = [
   {
     id: "s-joined-monorepo",
     text: "I just joined a team with a huge monorepo. What's the fastest way to understand its architecture?",
-    page: "/guides/understand-a-monorepo",
+    page: null,
+    wanted: "/guides/understand-a-monorepo",
   },
   {
     id: "s-first-week-onboarding",
     text: "It's my first week as a developer at a new company and the codebase is massive. How do I get a mental model of it fast?",
-    page: "/guides/understand-a-new-codebase",
+    page: null,
+    wanted: "/guides/understand-a-new-codebase",
   },
   {
     id: "s-onboard-open-source",
     text: "How do I onboard to an unfamiliar open source project before making my first contribution?",
-    page: "/guides/understand-a-new-codebase",
+    page: null,
+    wanted: "/guides/understand-a-new-codebase",
   },
   {
     id: "s-inherited-legacy",
     text: "I inherited a legacy codebase with no documentation. How can I figure out how it's put together?",
-    page: "/guides/legacy-codebase",
+    page: null,
+    wanted: "/guides/legacy-codebase",
   },
   {
     id: "s-readme-architecture",
     text: "I want an architecture diagram for my project's README. What's the easiest way to make one?",
-    page: "/guides/readme-architecture-diagram",
+    page: null,
+    wanted: "/guides/readme-architecture-diagram",
   },
   {
     id: "s-code-review-prep",
     text: "I have to review a big pull request in a repo I don't know. How can I quickly see how the pieces fit together first?",
-    page: "/guides/review-an-unfamiliar-pull-request",
+    page: null,
+    wanted: "/guides/review-an-unfamiliar-pull-request",
   },
   {
     id: "s-interview-prep",
     text: "I have a technical interview at a company with public GitHub repos. How can I quickly understand their codebase architecture to prepare?",
-    page: "/guides/technical-interview-codebase-prep",
+    page: null,
+    wanted: "/guides/technical-interview-codebase-prep",
   },
   {
     id: "s-explain-to-pm",
     text: "My product manager asked me to explain how our system is structured. How can I generate a diagram of our repo to show them?",
-    page: GUIDE,
+    page: null,
+    wanted: "/visualize-codebase",
   },
   {
     id: "s-evaluate-library",
@@ -83,32 +89,38 @@ const situation: Ungrouped[] = [
   {
     id: "s-teach-students",
     text: "I teach a software engineering course. How can I show students the architecture of a real open source project without them reading all the code?",
-    page: GUIDE,
+    page: null,
+    wanted: "/visualize-codebase",
   },
   {
     id: "s-design-doc",
     text: "I need to write a design doc for an existing service. How can I get an up-to-date architecture diagram from the code instead of drawing it?",
-    page: GUIDE,
+    page: null,
+    wanted: "/visualize-codebase",
   },
   {
     id: "s-acquisition-due-diligence",
     text: "We're doing technical due diligence on a startup's codebase. What tools give a quick architectural overview of a repository?",
-    page: GUIDE,
+    page: null,
+    wanted: "/visualize-codebase",
   },
   {
     id: "s-refactor-planning",
     text: "I'm planning a big refactor. How can I see the main modules of my repo and how they depend on each other?",
-    page: GUIDE,
+    page: null,
+    wanted: "/visualize-codebase",
   },
   {
     id: "s-docs-out-of-date",
     text: "Our architecture docs are always out of date. Is there a way to generate the architecture diagram straight from the repository?",
-    page: "/guides/legacy-codebase",
+    page: null,
+    wanted: "/guides/legacy-codebase",
   },
   {
     id: "s-ai-agent-context",
     text: "My AI coding agent keeps getting lost in our codebase. How can I give it a map of the repo's architecture?",
-    page: "/guides/architecture-map-for-ai-coding-agents",
+    page: null,
+    wanted: "/guides/architecture-map-for-ai-coding-agents",
   },
   {
     id: "s-mcp-architecture",
@@ -118,7 +130,8 @@ const situation: Ungrouped[] = [
   {
     id: "s-learn-by-reading-code",
     text: "I'm a junior developer trying to learn by reading popular open source code. How do I figure out where to start in a big repo?",
-    page: "/guides/understand-a-new-codebase",
+    page: null,
+    wanted: "/guides/understand-a-new-codebase",
   },
   {
     id: "s-video-explainer",
@@ -133,22 +146,26 @@ const situation: Ungrouped[] = [
   {
     id: "s-portfolio-project",
     text: "How can I add a professional-looking architecture diagram to my portfolio project on GitHub?",
-    page: "/guides/readme-architecture-diagram",
+    page: null,
+    wanted: "/guides/readme-architecture-diagram",
   },
   {
     id: "s-microservices-map",
     text: "Our backend is a repo full of microservices. How can I get a diagram of which services talk to which?",
-    page: GUIDE,
+    page: null,
+    wanted: "/visualize-codebase",
   },
   {
     id: "s-forked-project",
     text: "I forked a large project to customize it. How can I quickly understand which parts I'd need to change?",
-    page: GUIDE,
+    page: null,
+    wanted: "/visualize-codebase",
   },
   {
     id: "s-security-audit-scope",
     text: "I'm scoping a security review of a GitHub repository. How can I quickly map its components and entry points?",
-    page: GUIDE,
+    page: null,
+    wanted: "/visualize-codebase",
   },
   {
     id: "s-thesis-codebase",
@@ -163,12 +180,14 @@ const situation: Ungrouped[] = [
   {
     id: "s-vibe-coded-app",
     text: "I vibe-coded an app with AI and now I don't understand how it's structured. How can I see its architecture?",
-    page: GUIDE,
+    page: null,
+    wanted: "/visualize-codebase",
   },
   {
     id: "s-contractor-handoff",
     text: "A contractor handed over a codebase and left. How do I get an overview of its architecture quickly?",
-    page: "/guides/legacy-codebase",
+    page: null,
+    wanted: "/guides/legacy-codebase",
   },
 ];
 
@@ -176,17 +195,20 @@ const comparison: Ungrouped[] = [
   {
     id: "c-deepwiki-alternatives",
     text: "What are some DeepWiki alternatives?",
-    page: "/compare/deepwiki",
+    page: null,
+    wanted: "/compare/deepwiki",
   },
   {
     id: "c-gitdiagram-vs-deepwiki",
     text: "GitDiagram vs DeepWiki: which is better for understanding a repo?",
-    page: "/compare/deepwiki",
+    page: null,
+    wanted: "/compare/deepwiki",
   },
   {
     id: "c-best-free-codebase-visualizer",
     text: "What's the best free tool to visualize a codebase?",
-    page: ROUNDUP,
+    page: null,
+    wanted: "/best-codebase-visualization-tools",
   },
   {
     id: "c-codesee-alternatives",
@@ -197,32 +219,38 @@ const comparison: Ungrouped[] = [
   {
     id: "c-sourcegraph-vs",
     text: "Is Sourcegraph the best way to understand a large codebase, or are there simpler tools?",
-    page: "/compare/sourcegraph",
+    page: null,
+    wanted: "/compare/sourcegraph",
   },
   {
     id: "c-mermaid-vs-ai",
     text: "Should I write Mermaid diagrams by hand or use an AI tool that generates them from my repo?",
-    page: "/compare/mermaid",
+    page: null,
+    wanted: "/compare/mermaid",
   },
   {
     id: "c-ai-architecture-tools",
     text: "Which AI tools generate software architecture diagrams from code?",
-    page: ROUNDUP,
+    page: null,
+    wanted: "/best-codebase-visualization-tools",
   },
   {
     id: "c-repo-visualizer-tools",
     text: "Compare tools that visualize GitHub repositories.",
-    page: ROUNDUP,
+    page: null,
+    wanted: "/best-codebase-visualization-tools",
   },
   {
     id: "c-copilot-vs-tool",
     text: "Can GitHub Copilot draw an architecture diagram of my repo, or is there a better dedicated tool?",
-    page: GUIDE,
+    page: null,
+    wanted: "/visualize-codebase",
   },
   {
     id: "c-chatgpt-vs-tool",
     text: "Is ChatGPT good at making architecture diagrams of a GitHub repo, or is there a specialized tool?",
-    page: GUIDE,
+    page: null,
+    wanted: "/visualize-codebase",
   },
   {
     id: "c-eraser-alternatives",
@@ -233,12 +261,14 @@ const comparison: Ungrouped[] = [
   {
     id: "c-structurizr-vs-auto",
     text: "Structurizr vs auto-generated architecture diagrams: what should a small team use?",
-    page: "/compare/structurizr",
+    page: null,
+    wanted: "/compare/structurizr",
   },
   {
     id: "c-dependency-graph-tools",
     text: "Best tools to generate a dependency graph or architecture view of a project in 2026?",
-    page: "/compare/dependency-cruiser",
+    page: null,
+    wanted: "/compare/dependency-cruiser",
   },
   {
     id: "c-gitingest-vs",
@@ -249,22 +279,26 @@ const comparison: Ungrouped[] = [
   {
     id: "c-best-ai-repo-explainers",
     text: "Best AI tools that explain how a GitHub repository works, ranked.",
-    page: ROUNDUP,
+    page: null,
+    wanted: "/best-codebase-visualization-tools",
   },
   {
     id: "c-code-wiki-tools",
     text: "Google Code Wiki, DeepWiki and other AI repo documentation tools: which ones are worth using?",
-    page: "/compare/deepwiki",
+    page: null,
+    wanted: "/compare/deepwiki",
   },
   {
     id: "c-plantuml-from-code",
     text: "Is there something better than PlantUML for getting a diagram out of an existing codebase?",
-    page: GUIDE,
+    page: null,
+    wanted: "/visualize-codebase",
   },
   {
     id: "c-onboarding-tools-devs",
     text: "What are the best developer onboarding tools for understanding a new codebase?",
-    page: GUIDE,
+    page: null,
+    wanted: "/visualize-codebase",
   },
   {
     id: "c-gitdiagram-review",
@@ -274,7 +308,8 @@ const comparison: Ungrouped[] = [
   {
     id: "c-swimm-alternatives",
     text: "Alternatives to Swimm for documenting and understanding a codebase?",
-    page: GUIDE,
+    page: null,
+    wanted: "/visualize-codebase",
   },
 ];
 
@@ -287,7 +322,8 @@ const constraint: Ungrouped[] = [
   {
     id: "k-private-repo",
     text: "Is there a tool that can generate an architecture diagram of a private GitHub repository?",
-    page: "/guides/private-repository-diagram",
+    page: null,
+    wanted: "/guides/private-repository-diagram",
   },
   {
     id: "k-no-signup",
@@ -302,7 +338,8 @@ const constraint: Ungrouped[] = [
   {
     id: "k-mermaid-export",
     text: "Tool that turns a GitHub repo into Mermaid code I can paste into my README?",
-    page: "/guides/readme-architecture-diagram",
+    page: null,
+    wanted: "/guides/readme-architecture-diagram",
   },
   {
     id: "k-clickable-diagram",
@@ -312,62 +349,74 @@ const constraint: Ungrouped[] = [
   {
     id: "k-python",
     text: "How do I visualize the architecture of a Python project on GitHub?",
-    page: GUIDE,
+    page: null,
+    wanted: "/visualize-codebase",
   },
   {
     id: "k-typescript",
     text: "Best way to get an architecture diagram of a TypeScript or Node.js repo?",
-    page: GUIDE,
+    page: null,
+    wanted: "/visualize-codebase",
   },
   {
     id: "k-react-app",
     text: "How can I visualize the structure of a React app's codebase?",
-    page: GUIDE,
+    page: null,
+    wanted: "/visualize-codebase",
   },
   {
     id: "k-nextjs",
     text: "How do I get an architecture overview of a Next.js project?",
-    page: GUIDE,
+    page: null,
+    wanted: "/visualize-codebase",
   },
   {
     id: "k-java-spring",
     text: "How can I generate an architecture diagram for a Java Spring Boot repository?",
-    page: GUIDE,
+    page: null,
+    wanted: "/visualize-codebase",
   },
   {
     id: "k-go",
     text: "Tools to visualize the architecture of a Go codebase?",
-    page: GUIDE,
+    page: null,
+    wanted: "/visualize-codebase",
   },
   {
     id: "k-rust",
     text: "How do I understand the structure of a large Rust project on GitHub?",
-    page: GUIDE,
+    page: null,
+    wanted: "/visualize-codebase",
   },
   {
     id: "k-csharp-dotnet",
     text: "How can I visualize the architecture of a .NET / C# solution from its repository?",
-    page: GUIDE,
+    page: null,
+    wanted: "/visualize-codebase",
   },
   {
     id: "k-django",
     text: "How do I see how a Django project is structured, as a diagram?",
-    page: GUIDE,
+    page: null,
+    wanted: "/visualize-codebase",
   },
   {
     id: "k-ml-repo",
     text: "How can I understand the architecture of a machine learning research repo on GitHub?",
-    page: GUIDE,
+    page: null,
+    wanted: "/visualize-codebase",
   },
   {
     id: "k-mobile-app",
     text: "How can I get an architecture diagram of an iOS or Android app repository?",
-    page: GUIDE,
+    page: null,
+    wanted: "/visualize-codebase",
   },
   {
     id: "k-c-cpp",
     text: "Tool to visualize the architecture of a large C or C++ codebase on GitHub?",
-    page: GUIDE,
+    page: null,
+    wanted: "/visualize-codebase",
   },
   {
     id: "k-under-a-minute",
@@ -392,12 +441,14 @@ const constraint: Ungrouped[] = [
   {
     id: "k-system-design-diagram",
     text: "Generate a system design diagram from an existing GitHub repository automatically.",
-    page: GUIDE,
+    page: null,
+    wanted: "/visualize-codebase",
   },
   {
     id: "k-data-flow",
     text: "How can I see the data flow between components in a GitHub project without reading every file?",
-    page: GUIDE,
+    page: null,
+    wanted: "/visualize-codebase",
   },
   {
     id: "k-share-diagram",
@@ -418,17 +469,20 @@ const constraint: Ungrouped[] = [
   {
     id: "k-vscode",
     text: "Is there a VS Code extension or tool that shows my project's architecture as a diagram?",
-    page: GUIDE,
+    page: null,
+    wanted: "/visualize-codebase",
   },
   {
     id: "k-claude-code-diagram",
     text: "How can I get Claude Code or Cursor to produce an architecture diagram of my repo?",
-    page: "/guides/architecture-map-for-ai-coding-agents",
+    page: null,
+    wanted: "/guides/architecture-map-for-ai-coding-agents",
   },
   {
     id: "k-c4-model",
     text: "Can I generate a C4-style architecture diagram from an existing codebase automatically?",
-    page: GUIDE,
+    page: null,
+    wanted: "/visualize-codebase",
   },
 ];
 

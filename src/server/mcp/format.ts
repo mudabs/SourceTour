@@ -3,7 +3,7 @@ import type { DiagramGraph } from "~/features/diagram/graph";
 import { parseGitHubRepoUrl } from "~/features/diagram/github-url";
 import { storedExplanationText } from "~/features/diagram/legacy-explanation";
 import type { VideoArtifact } from "~/features/explainer/types";
-import { SITE_URL } from "~/lib/site";
+import { SITE_HOST, SITE_URL } from "~/lib/site";
 import {
   githubRepoSchema,
   githubUsernameSchema,
@@ -20,19 +20,16 @@ export interface RepositoryRef {
 
 /**
  * Reads "owner/repo", a github.com URL (any page inside the repository, with
- * or without the scheme), an SSH remote, or a gitdiagram.com repository URL.
+ * or without the scheme), an SSH remote, or a repository URL on this site.
  */
 export function parseRepositoryInput(input: string): RepositoryRef | null {
   const trimmed = input.trim().replace(/^@/, "");
-  const withScheme = /^(?:www\.)?(?:github\.com|gitdiagram\.com)\//i.test(
-    trimmed,
-  )
-    ? `https://${trimmed}`
-    : trimmed;
-  const onGitHub = withScheme.replace(
-    /^https?:\/\/(?:www\.)?gitdiagram\.com\//i,
-    "https://github.com/",
-  );
+  const path = trimmed.replace(/^https?:\/\//i, "");
+  const onGitHub = path.toLowerCase().startsWith(`${SITE_HOST}/`.toLowerCase())
+    ? `https://github.com/${path.slice(SITE_HOST.length + 1)}`
+    : /^(?:www\.)?github\.com\//i.test(trimmed)
+      ? `https://${trimmed}`
+      : trimmed;
   const parsed = parseGitHubRepoUrl(onGitHub);
   if (!parsed) return null;
   const username = githubUsernameSchema.safeParse(parsed.username);

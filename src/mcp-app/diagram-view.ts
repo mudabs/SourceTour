@@ -171,7 +171,7 @@ async function renderDiagram(current: DiagramViewPayload) {
       })
     : null;
   if (expandButton) actions.append(expandButton);
-  const open = button("Open in SourceTour", "Open on gitdiagram.com", () =>
+  const open = button("Open in SourceTour", "Open the interactive page", () =>
     openLink(current.diagramUrl),
   );
   open.classList.add("gd-primary");

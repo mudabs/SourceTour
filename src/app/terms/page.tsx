@@ -13,7 +13,7 @@ const sections: TextPageSection[] = [
   {
     heading: "What SourceTour is",
     body: [
-      "SourceTour turns GitHub repositories into interactive architecture diagrams, written explanations and narrated explainer videos. The same diagrams are available to AI assistants through its MCP server (/mcp) and the SourceTour plugin for ChatGPT and Codex. SourceTour is run by Ahmed Khaleel. By using it you agree to these terms.",
+      "SourceTour turns GitHub repositories into interactive architecture diagrams, written explanations and narrated explainer videos. The same diagrams are available to AI assistants through its MCP server (/mcp) and the SourceTour plugin for ChatGPT and Codex. SourceTour is run by Munashe Sam Mudabura. By using it you agree to these terms.",
     ],
   },
   {
@@ -60,7 +60,7 @@ export default function TermsPage() {
   return (
     <TextPage
       title="Terms of Service"
-      updated="September 29, 2026"
+      updated="December 24, 2026"
       sections={sections}
     />
   );

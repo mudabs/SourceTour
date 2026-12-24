@@ -7,8 +7,6 @@ import {
   isThirdParty,
   normalizeUrl,
 } from "./ai-panel-gaps";
-import { SITUATION_SLUGS } from "~/features/situations/slugs";
-import { COMPARE_SLUGS } from "~/features/compare/slugs";
 import { AI_PANEL_PROMPTS, type PanelPrompt } from "./ai-panel-prompts";
 
 const answer = (over: Partial<PanelAnswer>): PanelAnswer => ({
@@ -57,18 +55,11 @@ describe("the prompt panel's prompts", () => {
       expect(p.page !== null || Boolean(p.wanted)).toBe(true);
   });
 
-  it("point only at comparison pages that exist", () => {
-    for (const p of AI_PANEL_PROMPTS) {
-      const slug = /^\/compare\/(.+)$/.exec(p.page ?? "")?.[1];
-      if (slug) expect(COMPARE_SLUGS).toContain(slug);
-    }
-  });
-
-  it("point only at situation guides that exist", () => {
-    for (const p of AI_PANEL_PROMPTS) {
-      const slug = /^\/guides\/(.+)$/.exec(p.page ?? "")?.[1];
-      if (slug) expect(SITUATION_SLUGS).toContain(slug);
-    }
+  it("point at no removed article", () => {
+    for (const p of AI_PANEL_PROMPTS)
+      expect(p.page ?? "").not.toMatch(
+        /^\/(compare|guides|visualize-codebase|best-codebase)/,
+      );
   });
 });
 

@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { SITE_HOST } from "~/lib/site";
+
 export const metadata: Metadata = {
   title: "Page not found",
 };
@@ -15,7 +17,7 @@ export default function NotFound() {
       <div className="neo-panel mx-auto max-w-2xl rounded-lg px-5 py-8 text-center sm:p-10">
         <h1 className="text-2xl sm:text-3xl">This page does not exist</h1>
         <p className="mt-4 text-base text-[hsl(var(--neo-soft-text))]">
-          A diagram lives at gitdiagram.com/owner/repo, the same path as the
+          A diagram lives at {SITE_HOST}/owner/repo, the same path as the
           repository on GitHub.
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-3">

@@ -6,6 +6,7 @@ import {
 } from "@modelcontextprotocol/server";
 import { after } from "next/server";
 
+import { SITE_URL } from "~/lib/site";
 import { createGitDiagramMcpServer } from "./server";
 import { normalizeClientName, recordMcpConnect } from "./usage";
 
@@ -33,9 +34,9 @@ const ABOUT = `SourceTour MCP server (streamable HTTP).
 Architecture diagrams and explanations of public GitHub repositories, for AI agents.
 Tools: get_repository_diagram, find_repository_diagrams, get_explainer_video.
 
-Claude Code:  claude mcp add --transport http gitdiagram https://gitdiagram.com/mcp
-Codex:        codex mcp add gitdiagram --url https://gitdiagram.com/mcp
-Cursor:       add {"mcpServers": {"gitdiagram": {"url": "https://gitdiagram.com/mcp"}}} to ~/.cursor/mcp.json
+Claude Code:  claude mcp add --transport http sourcetour ${SITE_URL}/mcp
+Codex:        codex mcp add sourcetour --url ${SITE_URL}/mcp
+Cursor:       add {"mcpServers": {"sourcetour": {"url": "${SITE_URL}/mcp"}}} to ~/.cursor/mcp.json
 `;
 
 interface JsonRpcMessage {

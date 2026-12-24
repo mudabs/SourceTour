@@ -1,7 +1,6 @@
 // What a stored diagram shows, read from the names its components and groups
-// carry. Shared by the 2026 architecture report (scripts/architecture-report)
-// and the architecture hubs (features/architecture-hubs), so both count the
-// same way. Each rule is a plain regular expression; the pages print them.
+// carry. Used by
+// the architecture hubs. Each rule is a plain regular expression.
 
 export const TRAITS = {
   llm: {

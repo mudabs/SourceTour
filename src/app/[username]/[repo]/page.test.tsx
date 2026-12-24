@@ -35,7 +35,12 @@ vi.mock("next/cache", () => ({
       return read();
     },
 }));
-vi.mock("next/navigation", () => ({ permanentRedirect }));
+vi.mock("next/navigation", () => ({
+  permanentRedirect,
+  notFound: () => {
+    throw new Error("NOT_FOUND");
+  },
+}));
 vi.mock("~/server/storage/artifact-store", () => ({ getStoredDiagramState }));
 vi.mock("~/server/storage/related-diagrams", () => ({ readRelatedShard }));
 vi.mock("~/server/storage/architecture-hubs", () => ({
@@ -135,6 +140,18 @@ describe("repository page", () => {
         height: 630,
       }),
     ]);
+  });
+
+  it("answers a removed article with a 404, reading nothing", async () => {
+    for (const [username, repo] of [
+      ["compare", "deepwiki"],
+      ["guides", "legacy-codebase"],
+    ] as const) {
+      const params = Promise.resolve({ username, repo });
+      await expect(generateMetadata({ params })).rejects.toThrow("NOT_FOUND");
+      await expect(Repo({ params })).rejects.toThrow("NOT_FOUND");
+    }
+    expect(getStoredDiagramState).not.toHaveBeenCalled();
   });
 
   it("titles and describes a stored diagram from its explanation", async () => {
