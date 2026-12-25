@@ -407,7 +407,7 @@
   }
   .stop:hover,
   .actionButton:not(.primary):hover:not(:disabled),
-  .exportActionButton:hover:not(:disabled) {
+  .exportActionButton:hover:not([aria-disabled="true"]) {
     background: var(--wash);
     color: var(--ink);
   }
@@ -480,7 +480,8 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .exportAction[data-motion="true"] .exportActionButton:active:not(:disabled) {
+  .exportAction[data-motion="true"]
+    .exportActionButton:active:not([aria-disabled="true"]) {
     transform: translate(2px, 2px);
     box-shadow: none;
     transition-duration: 140ms;
