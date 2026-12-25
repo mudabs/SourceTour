@@ -24,6 +24,7 @@ import {
   ZOOM_STEP,
   type DiagramArea,
   type DiagramSection,
+  type KeptView,
   type KeptViews,
   type Size,
   type ViewState,
@@ -39,7 +40,7 @@ const SELECTION_MARGIN = 12;
 // Around a section or a selected part, and how large it may get to fill the room.
 const AREA_MARGIN = 24;
 const AREA_MAX_SCALE = 1.22;
-const SELECTED = '.rd-story-focus, [aria-pressed="true"], [data-selected]';
+const SELECTED = "[data-selected]";
 
 interface UseMermaidViewportOptions {
   fitPadding: number;
@@ -153,6 +154,7 @@ export function useMermaidViewport({
   // Fit showed the whole drawing: it stays whole when the room changes.
   const wholeRef = useRef(false);
   const roomRef = useRef<Size>({ width: 0, height: 0 });
+  const heldViewRef = useRef<(KeptView & { moved: boolean }) | null>(null);
   const [ownViews] = useState<KeptViews>(() => new Map());
   const views = sharedViews ?? ownViews;
   const drawingRef = useRef("");
@@ -487,36 +489,78 @@ export function useMermaidViewport({
     else fitDiagram(true);
   }, [fitDiagram, showArea, showSection]);
 
-  /** Moves to the part just selected, in the room its details leave. */
-  const revealSelection = useCallback(() => {
+  /**
+   * Moves to what was just selected, in the room its details leave. `whole`:
+   * several parts, which are all shown even where that takes zooming out.
+   */
+  const revealSelection = useCallback(
+    (whole: boolean) => {
+      const layer = interactionLayerRef.current;
+      const svgElement = diagramRef.current?.querySelector("svg");
+      if (!viewStateRef.current || !layer || !svgElement) return;
+      const area = getDrawnArea(
+        svgElement,
+        svgElement.querySelectorAll(SELECTED),
+        viewStateRef.current,
+      );
+      const room = getViewportBounds(layer);
+      if (!area || room.width <= 0 || room.height <= 0) return;
+      const view = moveToRoom(
+        viewStateRef.current,
+        roomRef.current,
+        room,
+        fitPadding,
+      );
+      viewStateRef.current = view;
+      roomRef.current = room;
+      // No closer than it takes to read, so what is around it stays in view.
+      showPoint(
+        area.x + area.width / 2,
+        area.y + area.height / 2,
+        Math.min(
+          whole ? getFitScale(room, area, AREA_MARGIN) : Infinity,
+          Math.max(
+            view.scale,
+            getReadableScale(view.fitScale, getDiagramFontSize(svgElement)),
+          ),
+        ),
+      );
+    },
+    [fitPadding, showPoint],
+  );
+
+  /** Holds on to where the reader is, for `returnToView`. */
+  const holdView = useCallback(() => {
+    if (!viewStateRef.current) return;
+    heldViewRef.current ??= {
+      view: animationTargetRef.current ?? viewStateRef.current,
+      room: roomRef.current,
+      whole: wholeRef.current,
+      moved: userInteractedRef.current,
+    };
+  }, []);
+  const releaseView = useCallback(() => {
+    heldViewRef.current = null;
+  }, []);
+  /** Back to the view held, if any, also while another type hides the drawing. */
+  const returnToView = useCallback(() => {
+    const held = heldViewRef.current;
     const layer = interactionLayerRef.current;
-    const svgElement = diagramRef.current?.querySelector("svg");
-    if (!viewStateRef.current || !layer || !svgElement) return;
-    const area = getDrawnArea(
-      svgElement,
-      svgElement.querySelectorAll(SELECTED),
-      viewStateRef.current,
-    );
+    heldViewRef.current = null;
+    if (!held || !layer) return;
     const room = getViewportBounds(layer);
-    if (!area || room.width <= 0 || room.height <= 0) return;
-    const view = moveToRoom(
-      viewStateRef.current,
-      roomRef.current,
-      room,
-      fitPadding,
-    );
-    viewStateRef.current = view;
-    roomRef.current = room;
-    // No closer than it takes to read, so what is around it stays in view.
-    showPoint(
-      area.x + area.width / 2,
-      area.y + area.height / 2,
-      Math.max(
-        view.scale,
-        getReadableScale(view.fitScale, getDiagramFontSize(svgElement)),
-      ),
-    );
-  }, [fitPadding, showPoint]);
+    const shown = room.width > 0 && room.height > 0;
+    roomRef.current = shown ? room : held.room;
+    if (shown && !held.moved) {
+      fitDiagram(true, held.whole);
+      return;
+    }
+    userInteractedRef.current = held.moved;
+    wholeRef.current = held.whole;
+    if (shown)
+      animateViewState(moveToRoom(held.view, held.room, room, fitPadding));
+    else commitViewState(held.view);
+  }, [animateViewState, commitViewState, fitDiagram, fitPadding]);
 
   const scaleDiagramForReading = useCallback(() => {
     const containerElement = interactionLayerRef.current;
@@ -948,6 +992,9 @@ export function useMermaidViewport({
     focusDiagram,
     formattedZoom,
     frameRef,
+    holdView,
+    releaseView,
+    returnToView,
     handleDragStart,
     handleKeyDown,
     handleClickCapture,

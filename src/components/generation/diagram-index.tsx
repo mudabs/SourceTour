@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type RefObject } from "react";
-import { createPortal } from "react-dom";
+import { useRef, useState, type RefObject } from "react";
 import { DialogTrigger } from "@radix-ui/react-dialog";
 import { List, ScanEye, Search } from "lucide-react";
 import {
@@ -11,6 +10,7 @@ import {
   DialogTitle,
 } from "~/components/ui/dialog";
 import type { DiagramItem, DiagramItems } from "~/features/diagram/items";
+import { WorkspaceAction } from "./workspace-action";
 import styles from "./diagram-index.module.css";
 
 /** The line under a name: its file, or else what it is. */
@@ -33,13 +33,10 @@ export function DiagramIndex({
   buttonRef: RefObject<HTMLButtonElement | null>;
   onPick: (id: string) => void;
 }) {
-  const [header, setHeader] = useState<Element | null>(null);
-  useEffect(() => setHeader(document.getElementById("workspace-actions")), []);
   const [open, setOpen] = useState(false);
   const [filter, setFilter] = useState("");
   const picked = useRef(false);
   const list = useRef<HTMLDivElement>(null);
-  if (!header) return null;
   const words = filter.toLowerCase().split(/\s+/).filter(Boolean);
   // Numbered before filtering, so a part keeps its number.
   const rows = [...items].flatMap(([id, item], index) => {
@@ -59,7 +56,7 @@ export function DiagramIndex({
         setOpen(next);
       }}
     >
-      {createPortal(
+      <WorkspaceAction>
         <DialogTrigger
           ref={buttonRef}
           className={styles.trigger}
@@ -67,9 +64,8 @@ export function DiagramIndex({
         >
           <List size={18} aria-hidden="true" />
           <span>Index</span>
-        </DialogTrigger>,
-        header,
-      )}
+        </DialogTrigger>
+      </WorkspaceAction>
       <DialogContent
         ref={list}
         tabIndex={-1}

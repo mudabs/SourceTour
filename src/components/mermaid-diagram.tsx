@@ -32,6 +32,10 @@ export interface DiagramSelection {
   /** Brings the part into view: it was chosen outside the drawing. */
   reveal: boolean;
 }
+/** The parts a tour's step is about; one that is not drawn is left out. */
+export interface DiagramStop {
+  ids: readonly string[];
+}
 
 interface MermaidChartProps {
   chart: string;
@@ -48,6 +52,8 @@ interface MermaidChartProps {
    */
   selectable?: ReadonlyMap<string, string>;
   selection?: DiagramSelection | null;
+  /** Marks parts and brings them into view, and returns to where the reader was once there is no stop or selection. */
+  stop?: DiagramStop | null;
   onSelect?: (id: string) => void;
   /** Where the reader left each drawing, kept while the page shows others. */
   views?: KeptViews;
@@ -102,6 +108,7 @@ const MermaidChart = ({
   fitToContainer = false,
   selectable,
   selection = null,
+  stop = null,
   onSelect,
   views,
 }: MermaidChartProps) => {
@@ -123,6 +130,9 @@ const MermaidChart = ({
     focusDiagram,
     formattedZoom,
     frameRef,
+    holdView,
+    releaseView,
+    returnToView,
     handleClickCapture,
     handleDragStart,
     handleKeyDown,
@@ -285,23 +295,30 @@ const MermaidChart = ({
 
   useEffect(() => {
     const root = diagramRef.current;
-    for (const element of root?.querySelectorAll<SVGGElement>(
+    if (!root) return;
+    const marked = selection ? drawnMessage(root, selection.id) : [];
+    for (const element of root.querySelectorAll<SVGGElement>(
       "[data-selectable-id]",
-    ) ?? [])
-      element.setAttribute(
-        "aria-pressed",
-        String(element.dataset.selectableId === selection?.id),
-      );
-    const message = root && selection && drawnMessage(root, selection.id);
-    message?.forEach((element) => element.setAttribute("data-selected", ""));
+    )) {
+      const id = element.dataset.selectableId!;
+      element.setAttribute("aria-pressed", String(id === selection?.id));
+      if (id === selection?.id || stop?.ids.includes(id)) marked.push(element);
+    }
+    marked.forEach((element) => element.setAttribute("data-selected", ""));
     return () =>
-      message?.forEach((element) => element.removeAttribute("data-selected"));
-  }, [diagramRef, renderVersion, selection, selectable]);
+      marked.forEach((element) => element.removeAttribute("data-selected"));
+  }, [diagramRef, renderVersion, selection, selectable, stop]);
 
   // Once per choice: drawing again in other colors leaves the view alone.
   useEffect(() => {
-    if (selection?.reveal) revealSelection();
-  }, [revealSelection, selection]);
+    if (stop) {
+      holdView();
+      revealSelection(true);
+    } else if (selection) {
+      releaseView();
+      if (selection.reveal) revealSelection(false);
+    } else returnToView();
+  }, [holdView, releaseView, returnToView, revealSelection, selection, stop]);
 
   return (
     <div

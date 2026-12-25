@@ -291,7 +291,7 @@ describe("viewport geometry and motion", () => {
     act(() => result.current.stepZoom(3));
     // A part near the bottom of the drawing, 10 by 10 at (50, 70).
     const part = diagramElement.querySelector("rect")!;
-    part.setAttribute("aria-pressed", "true");
+    part.setAttribute("data-selected", "");
     const place = () => {
       const view = readView(diagramElement);
       return new DOMRect(
@@ -402,6 +402,7 @@ function setupDrawing({
     diagram,
     middle,
     unmount,
+    room: () => room,
     /** Before the browser reports it. */
     changeRoom: (height: number) => {
       room = { ...room, height };
@@ -467,7 +468,7 @@ describe("sections and the overview", () => {
 
     diagram
       .querySelectorAll("[data-area]")[1]!
-      .setAttribute("aria-pressed", "true");
+      .setAttribute("data-selected", "");
     act(() => result.current.focusDiagram());
     expect(middle()).toEqual([689, 3150, 1.22]);
 
@@ -483,18 +484,89 @@ describe("sections and the overview", () => {
   it("brings a part chosen elsewhere into the room its details leave", () => {
     const { result, diagram, changeRoom, reportRoom, middle } = setupDrawing();
     const before = middle();
-    act(() => result.current.revealSelection());
+    act(() => result.current.revealSelection(false));
     expect(middle()).toEqual(before);
 
     diagram
       .querySelectorAll("[data-area]")[1]!
-      .setAttribute("aria-pressed", "true");
+      .setAttribute("data-selected", "");
     changeRoom(300);
-    act(() => result.current.revealSelection());
+    act(() => result.current.revealSelection(false));
     const shown = middle();
     expect(shown[1]).toBe(3150);
     reportRoom();
     expect(middle()).toEqual(shown);
+  });
+
+  it("shows every part of a tour's step, then returns to where the reader was", () => {
+    const { result, diagram, middle, room } = setupDrawing();
+    act(() => result.current.showSection(0));
+    const before = middle();
+    act(() => result.current.holdView());
+    // Both sections: more than fits at the reader's zoom.
+    diagram
+      .querySelectorAll("[data-area]")
+      .forEach((part) => part.setAttribute("data-selected", ""));
+    act(() => result.current.revealSelection(true));
+    expect(middle()[2]).toBeLessThan(before[2]!);
+    for (const part of diagram.querySelectorAll("[data-area]")) {
+      const { top, bottom } = part.getBoundingClientRect();
+      expect(top).toBeGreaterThanOrEqual(0);
+      expect(bottom).toBeLessThanOrEqual(room().height);
+    }
+    // One part again: back to a size that can be read.
+    const [first] = diagram.querySelectorAll("[data-area]");
+    first!.removeAttribute("data-selected");
+    act(() => result.current.revealSelection(true));
+    expect(middle()[2]).toBeGreaterThanOrEqual(0.75);
+    first!.setAttribute("data-selected", "");
+    // A later step keeps the first view.
+    act(() => result.current.holdView());
+    act(() => result.current.returnToView());
+    expect(middle()).toEqual(before);
+    // Nothing is held any more.
+    act(() => result.current.stepZoom(2));
+    const moved = middle();
+    act(() => result.current.returnToView());
+    expect(middle()).toEqual(moved);
+  });
+
+  it("returns to an untouched or whole drawing as it opened, and stays when let go", () => {
+    for (const whole of [false, true]) {
+      const { result, middle, resizeTo, unmount } = setupDrawing();
+      if (whole) act(() => result.current.fitDiagram(false, true));
+      const before = middle();
+      act(() => result.current.holdView());
+      act(() => result.current.showSection(1));
+      act(() => result.current.returnToView());
+      expect(middle()).toEqual(before);
+      // Still not the reader's own: other room fits it again.
+      resizeTo(1000, 300);
+      const fitted = middle();
+      act(() => result.current.fitDiagram(false, whole));
+      expect(middle()).toEqual(fitted);
+      unmount();
+    }
+    const { result, middle } = setupDrawing();
+    act(() => result.current.holdView());
+    act(() => result.current.showSection(1));
+    const section = middle();
+    act(() => result.current.releaseView());
+    act(() => result.current.returnToView());
+    expect(middle()).toEqual(section);
+  });
+
+  it("returns to the view while another type hides the drawing", () => {
+    const { result, middle, changeRoom, reportRoom } = setupDrawing();
+    act(() => result.current.showSection(0));
+    const before = middle();
+    act(() => result.current.holdView());
+    act(() => result.current.showSection(1));
+    changeRoom(0);
+    act(() => result.current.returnToView());
+    changeRoom(600);
+    reportRoom();
+    expect(middle()).toEqual(before);
   });
 
   it("frames what is in view, and goes where the overview is clicked", () => {

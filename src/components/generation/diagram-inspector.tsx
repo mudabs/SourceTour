@@ -3,11 +3,12 @@
 import { useEffect, useRef } from "react";
 import { ArrowUpRight, FileText, X } from "lucide-react";
 import type { DiagramItem, DiagramItemFile } from "~/features/diagram/items";
+import { useWorkspaceEscape } from "~/hooks/use-workspace-escape";
 import type { StoryParts } from "./repository-story";
 import shell from "./shell.module.css";
 import styles from "./diagram-inspector.module.css";
 
-function SourceFiles({ files }: { files: readonly DiagramItemFile[] }) {
+export function SourceFiles({ files }: { files: readonly DiagramItemFile[] }) {
   if (files.length === 0) return null;
   return (
     <ul className={styles.files} aria-label="Files">
@@ -62,21 +63,7 @@ export function DiagramInspector({
     panel.current?.focus({ preventScroll: true });
     if (body.current) body.current.scrollTop = 0;
   }, [selection]);
-  useEffect(() => {
-    // On the window, so whatever is open above it has taken its Escape first.
-    const escape = (event: KeyboardEvent) => {
-      const target = event.target as Element;
-      if (
-        event.key === "Escape" &&
-        !event.defaultPrevented &&
-        (target === document.body ||
-          target.closest("[data-repository-workspace]"))
-      )
-        onClose();
-    };
-    window.addEventListener("keydown", escape);
-    return () => window.removeEventListener("keydown", escape);
-  }, [onClose]);
+  useWorkspaceEscape(onClose);
   return (
     <section
       ref={panel}

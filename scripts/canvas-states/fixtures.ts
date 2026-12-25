@@ -94,10 +94,15 @@ const STORY = {
     ["Open the shop", "The shop page lists what can be bought.", "shop_page"],
     ["Fill the basket", "The basket keeps the chosen items.", "basket"],
     ["Place the order", "The order route receives it.", "order_route"],
-  ].map(([title = "", text = "", id = ""]) => ({
+    ["Pay and be told", "", "order_client", "mail_service"],
+    // About a part the map does not have.
+    ["Pack the parcel", "The packing robot is not on the map.", "robot"],
+  ].map(([title = "", text = "", id = "", also]) => ({
     title,
-    text,
-    nodeIds: [id],
+    text:
+      text ||
+      "The browser sends the order and waits for the answer. At the same time the mail service, which is outside the shop, sends the visitor a receipt with every line of the order, its price and the address it goes to. Both of these happen far apart on the map, so this step shows two parts at once.",
+    nodeIds: also ? [id, also] : [id],
     evidence: NODES.flatMap((node) =>
       node[0] === id && node[3] ? [file(node[3])] : [],
     ),

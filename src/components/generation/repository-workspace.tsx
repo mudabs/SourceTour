@@ -19,6 +19,7 @@ import {
 } from "~/features/diagram/kinds";
 import {
   kindItems,
+  mapItemId,
   mapItems,
   mapNodeId,
   NO_ITEMS,
@@ -34,11 +35,12 @@ import { loadDiagramRenderer } from "./load-diagram-renderer";
 import { GenerationActivity } from "./generation-activity";
 import { DiagramIndex } from "./diagram-index";
 import { DiagramInspector } from "./diagram-inspector";
+import { DiagramTour, DiagramTourButton } from "./diagram-tour";
 import { DiagramMetadata } from "./diagram-metadata";
 import { GenerationFeedback } from "./generation-feedback";
 import { RepositorySource } from "./repository-source";
 import { RepositoryToolbar } from "./repository-toolbar";
-import { RepositoryStory, type StoryParts } from "./repository-story";
+import { RepositoryStory, type DiagramStory } from "./repository-story";
 import { RepositoryDiagramKind } from "./repository-diagram-kind";
 import { useDiagramPresentation } from "./use-diagram-presentation";
 import { WorkspacePanel } from "./workspace-panel";
@@ -102,11 +104,12 @@ export function RepositoryWorkspace({
   } = useDiagramPresentation(state, loading, lastGenerated, onRenderError);
   // One panel at a time; the diagram stays on the stage behind it. "part" is the selected part's.
   const [panel, setPanel] = useState<
-    "detail" | "info" | "video" | "part" | null
+    "detail" | "info" | "video" | "part" | "tour" | null
   >(null);
   const [selectedKind, setKind] = useState<DiagramKindOption | null>(null);
   const [record, setRecord] = useState<DiagramKindRecord | null>(null);
-  const [storyParts, setStoryParts] = useState<StoryParts | null>(null);
+  const [story, setStory] = useState<DiagramStory | null>(null);
+  const [step, setStep] = useState(0);
   // Coming back to a type finds its drawing where the reader left it.
   const [views] = useState<KeptViews>(() => new Map());
   const [linkedView, clearLinkedView] = useViewLink();
@@ -119,7 +122,7 @@ export function RepositoryWorkspace({
   // Every new run returns to the map, also one a dialog on the page started.
   useEffect(() => {
     if (state.startedAt === undefined) return;
-    setPanel((open) => (open === "detail" ? null : open));
+    setPanel((open) => (open === "detail" || open === "tour" ? null : open));
     setKind(null);
     clearLinkedView();
   }, [state.startedAt, clearLinkedView]);
@@ -222,9 +225,30 @@ export function RepositoryWorkspace({
   }, [selectedId]);
   const node = selectedId && !kind ? mapNodeId(selectedId) : null;
   const explained =
-    node && storyParts && Object.hasOwn(storyParts, node)
-      ? storyParts[node]
+    node && story && Object.hasOwn(story.parts, node)
+      ? story.parts[node]
       : undefined;
+  // Only the map has a tour, and only once its story is there.
+  const steps = kindsReady && !kind ? (story?.steps ?? []) : [];
+  const touring = panel === "tour" && steps.length > 0;
+  const nodeIds = touring ? steps[step]?.nodeIds : undefined;
+  const tourStop = useMemo(
+    () => nodeIds && { ids: nodeIds.map(mapItemId) },
+    [nodeIds],
+  );
+  const tourButton = useRef<HTMLButtonElement>(null);
+  const startTour = useCallback(() => {
+    setStep(0);
+    setPanel("tour");
+  }, []);
+  const endTour = useCallback(() => {
+    setPanel(null);
+    tourButton.current?.focus({ preventScroll: true });
+  }, []);
+  // A link to the tour opens the story, and the tour once there is one.
+  useEffect(() => {
+    if (linkedView === "tour" && story?.steps.length) startTour();
+  }, [linkedView, startTour, story]);
   return (
     <Dialog.Root
       open={drawerOpen && navVisible}
@@ -322,6 +346,7 @@ export function RepositoryWorkspace({
                     views={views}
                     selectable={visible && !kind ? selectable : undefined}
                     selection={visible && !kind ? selection : null}
+                    stop={visible ? tourStop : null}
                     onSelect={selectDrawn}
                     onRenderComplete={candidate ? complete : undefined}
                     onRenderError={candidate ? fail : undefined}
@@ -355,11 +380,9 @@ export function RepositoryWorkspace({
                 // The story of the previous map does not explain a new one.
                 key={presented?.key}
                 repository={repository}
-                getSvg={getSvg}
                 enabled={kindsReady}
-                open={panel === "detail"}
-                onParts={setStoryParts}
-                startTour={linkedView === "tour"}
+                onStory={setStory}
+                onTour={startTour}
               />
             </WorkspacePanel>
           )}
@@ -378,6 +401,21 @@ export function RepositoryWorkspace({
               selectedId={selection?.id ?? null}
               buttonRef={indexButton}
               onPick={(id) => select(id, "index")}
+            />
+          )}
+          {steps.length > 0 && (
+            <DiagramTourButton
+              touring={touring}
+              buttonRef={tourButton}
+              onClick={touring ? endTour : startTour}
+            />
+          )}
+          {touring && (
+            <DiagramTour
+              steps={steps}
+              step={step}
+              onStep={setStep}
+              onEnd={endTour}
             />
           )}
           {video && (

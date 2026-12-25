@@ -19,6 +19,7 @@ const renders = new Map<
     views?: unknown;
     selectable?: ReadonlyMap<string, string>;
     selection?: { id: string; reveal: boolean } | null;
+    stop?: { ids: readonly string[] } | null;
     onSelect?: (id: string) => void;
   }
 >();
@@ -709,6 +710,134 @@ describe("repository generation workspace", () => {
       fireEvent.click(screen.getByRole("button", { name: "Architecture map" }));
       expect(about("Visitor")).toBeNull();
       expect(chart().selection).toBeNull();
+    });
+
+    describe("the tour", () => {
+      const file = { path: "src/page.ts", url };
+      const steps = [
+        { title: "Open", text: "It opens.", nodeIds: ["page"] },
+        { title: "Work", text: "It works.", nodeIds: ["api", "user"] },
+        // Not in the drawing.
+        { title: "Send", text: "It is sent.", nodeIds: ["gone"] },
+      ].map((step, index) => ({
+        ...step,
+        evidence: index === 0 ? [file] : [],
+      }));
+      const told = {
+        status: "ready",
+        story: { summary: "A shop.", ref: "feed", steps, parts: {} },
+      };
+      const button = (name: string) => screen.getByRole("button", { name });
+      const click = (name: string) => fireEvent.click(button(name));
+      const tour = () => screen.queryByRole("region", { name: "Guided tour" });
+      const start = async () => {
+        const view = open(told);
+        fireEvent.click(
+          await screen.findByRole("button", { name: "Take tour" }),
+        );
+        return view;
+      };
+      afterEach(() => window.history.replaceState(null, "", "/"));
+
+      it("goes through the steps without asking for the story again", async () => {
+        await start();
+        const asked = vi.fn();
+        vi.stubGlobal("fetch", asked);
+        expect(tour()).toHaveFocus();
+        expect(tour()).toHaveTextContent("1 of 3");
+        expect(chart().stop).toEqual({ ids: ["node_page"] });
+        expect(button("Previous step")).toBeDisabled();
+        expect(within(tour()!).getByRole("link")).toHaveAttribute("href", url);
+
+        const next = button("Next");
+        fireEvent.click(next);
+        expect(tour()).toHaveTextContent("2 of 3");
+        expect(chart().stop).toEqual({ ids: ["node_api", "node_user"] });
+        expect(within(tour()!).queryByRole("link")).toBeNull();
+        button("Previous step").focus();
+        click("Previous step");
+        expect(tour()).toHaveTextContent("1 of 3");
+        expect(next).toHaveFocus();
+
+        click("Next");
+        click("Next");
+        expect(tour()).toHaveTextContent("3 of 3");
+        expect(tour()).toHaveTextContent("It is sent.");
+        click("Finish");
+        expect(tour()).toBeNull();
+        expect(chart().stop).toBeFalsy();
+        expect(button("Take tour")).toHaveFocus();
+        expect(asked).not.toHaveBeenCalled();
+      });
+
+      it("ends with End tour, Escape, another panel, a chosen part or another type", async () => {
+        await start();
+        const again = () => click("Take tour");
+        click("End tour");
+        expect(tour()).toBeNull();
+        again();
+        fireEvent.keyDown(tour()!, { key: "Escape" });
+        expect(tour()).toBeNull();
+        expect(button("Take tour")).toHaveFocus();
+        again();
+        click("Next");
+        click("Story");
+        expect(tour()).toBeNull();
+        click("Start the tour");
+        expect(tour()).toHaveTextContent("1 of 3");
+        act(() => chart().onSelect!("node_user"));
+        expect(tour()).toBeNull();
+        expect(about("Visitor")).toBeVisible();
+        expect(chart().stop).toBeFalsy();
+        again();
+        expect(about("Visitor")).toBeNull();
+        click("Folder map");
+        expect(tour()).toBeNull();
+        expect(chart().stop).toBeFalsy();
+        expect(screen.queryByRole("button", { name: /tour/ })).toBeNull();
+      });
+
+      it("starts from a link, and is not offered without a story", async () => {
+        window.history.replaceState(null, "", "/#tour");
+        const { unmount } = open(told);
+        await waitFor(() => expect(tour()).toHaveTextContent("1 of 3"));
+        click("End tour");
+        expect(tour()).toBeNull();
+        unmount();
+
+        open();
+        await screen.findByRole("button", { name: "Tell me the story" });
+        expect(tour()).toBeNull();
+        expect(screen.queryByRole("button", { name: "Take tour" })).toBeNull();
+      });
+
+      it("leaves a story that comes too late, for a type or another map, alone", async () => {
+        let answer = (_: Response) => {};
+        vi.stubGlobal(
+          "fetch",
+          () => new Promise<Response>((resolve) => (answer = resolve)),
+        );
+        const { rerender } = render(
+          <RepositoryWorkspace {...props} state={map} />,
+        );
+        finish(diagram);
+        const late = answer;
+        rerender(
+          <RepositoryWorkspace
+            {...props}
+            state={{ ...map, startedAt: 20, diagram: "new" }}
+          />,
+        );
+        finish("new");
+        expect(answer).not.toBe(late);
+        await act(async () => late(Response.json(told)));
+        expect(screen.queryByRole("button", { name: "Take tour" })).toBeNull();
+        const second = answer;
+        click("Folder map");
+        await act(async () => second(Response.json(told)));
+        expect(screen.queryByRole("button", { name: "Take tour" })).toBeNull();
+        expect(tour()).toBeNull();
+      });
     });
 
     it("has no index for a map stored without its parts", () => {

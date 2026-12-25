@@ -91,8 +91,8 @@ it("opens the tour on its first step", async () => {
   expect(pressed()).toEqual(["Architecture map"]);
 
   // Leaving the tour does not start it again.
-  fireEvent.click(screen.getByRole("button", { name: "Summary" }));
-  expect(screen.getByRole("button", { name: "Start the tour" })).toBeVisible();
+  fireEvent.keyDown(document.body, { key: "Escape" });
+  expect(screen.queryByRole("region", { name: "Guided tour" })).toBeNull();
   expect(actions()).toEqual(["/api/story read"]);
 });
 

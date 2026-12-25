@@ -727,38 +727,21 @@
   }
 }
 
-/* Story tour: the parts a step talks about stay bright; the rest fade (repository-story.tsx). */
-svg.rd-story-dimmed g.node,
-svg.rd-story-dimmed g.edgePaths path,
-svg.rd-story-dimmed g.edgeLabels g {
-  opacity: 0.25;
-  transition: opacity 200ms var(--ease-out);
-}
-svg.rd-story-dimmed g.node.rd-story-focus {
-  opacity: 1;
-}
-svg g.node.rd-story-focus rect,
-svg g.node.rd-story-focus path,
-svg g.node.rd-story-focus polygon,
-svg g.node.rd-story-focus circle {
-  stroke: hsl(var(--neo-link)) !important;
-  stroke-width: 2.5px !important;
-}
-/* The part selected in a diagram, or reached by key: only its own outline, at
+/* What is selected in a diagram, or reached by key: only its own outline, at
    the same width on screen however far the drawing is zoomed out. The :not
    outweighs the drawing's own rules for its colors, which name its id. */
 svg
-  .selectable:is(:focus-visible, [aria-pressed="true"]):not(#_, #_ #_)
+  .selectable:is(:focus-visible, [data-selected]):not(#_, #_ #_)
   > :is(rect, path, polygon, circle, ellipse),
 svg
-  .selectable:is(:focus-visible, [aria-pressed="true"]):not(#_, #_ #_)
+  .selectable:is(:focus-visible, [data-selected]):not(#_, #_ #_)
   > .outer-path
   path {
   stroke: hsl(var(--neo-link)) !important;
   stroke-width: 3px !important;
   vector-effect: non-scaling-stroke;
 }
-svg .selectable[aria-pressed="true"] {
+svg .selectable[data-selected] {
   filter: drop-shadow(0 0 5px hsl(var(--neo-link) / 0.55));
 }
 svg line[data-selected],
