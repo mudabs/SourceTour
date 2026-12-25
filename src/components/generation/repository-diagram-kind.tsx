@@ -3,24 +3,26 @@
 import {
   useCallback,
   useEffect,
-  useMemo,
   useRef,
   useState,
   type RefObject,
 } from "react";
 import dynamic from "next/dynamic";
-import { Ban, CircleAlert, ExternalLink, Pause, Square } from "lucide-react";
+import { Ban, CircleAlert, Pause, Square } from "lucide-react";
 import type {
   DiagramKindOption,
   DiagramKindRecord,
   DiagramKindResponse,
 } from "~/features/diagram/kinds";
+import type { DiagramSelection } from "~/components/mermaid-diagram";
 import type { KeptViews } from "~/components/mermaid-diagram-helpers";
+import type { DiagramItems } from "~/features/diagram/items";
 import { ActivityMark } from "./activity-mark";
 import { ElapsedTime, useGenerationClock } from "./generation-status";
 import { loadDiagramRenderer } from "./load-diagram-renderer";
 import { WorkspacePanel } from "./workspace-panel";
 import styles from "./story.module.css";
+import messages from "./diagram-messages.module.css";
 import shell from "./shell.module.css";
 import work from "./workspace.module.css";
 
@@ -120,20 +122,27 @@ export function RepositoryDiagramKind({
   kind,
   detailId,
   detailOpen,
-  onDetailOpen,
   onDetailClose,
-  onDiagram,
+  onRecord,
+  items,
+  selectable,
+  selection,
+  onSelect,
   views,
 }: {
   repository: string;
   kind: DiagramKindOption;
-  /** The panel with what the type shows and the parts it lists. */
+  /** The panel with what the type shows. */
   detailId: string;
   detailOpen: boolean;
-  onDetailOpen: () => void;
   onDetailClose: () => void;
-  /** The Mermaid source being shown, for Export; null while there is none. */
-  onDiagram: (mermaid: string | null) => void;
+  /** The record being shown, for the index and Export; null while there is none. */
+  onRecord: (record: DiagramKindRecord | null) => void;
+  /** The parts of that record, and the one whose details are open. */
+  items: DiagramItems;
+  selectable: ReadonlyMap<string, string>;
+  selection: DiagramSelection | null;
+  onSelect: (id: string, from: "drawing" | "messages") => void;
   views: KeptViews;
 }) {
   const [step, setStep] = useState<Step>({ phase: "loading" });
@@ -262,35 +271,11 @@ export function RepositoryDiagramKind({
     wasMaking.current = making;
   }, [making]);
 
-  const shown = drawing?.record.mermaid ?? null;
+  const shown = drawing?.record ?? null;
   useEffect(() => {
-    onDiagram(shown);
-    return () => onDiagram(null);
-  }, [shown, onDiagram]);
-
-  const parts = drawing?.record.parts;
-  const [selected, setSelected] = useState<string | null>(null);
-  const selectable = useMemo(
-    () =>
-      new Map(
-        Object.entries(parts ?? {}).map(([id, part]) => [
-          id,
-          `Show details for ${part.title}`,
-        ]),
-      ),
-    [parts],
-  );
-  useEffect(() => setSelected(null), [parts]);
-  const selectFromDiagram = (id: string) => {
-    setSelected(id);
-    onDetailOpen();
-  };
-  useEffect(() => {
-    if (selected && detailOpen)
-      document
-        .getElementById(`part-${selected}`)
-        ?.scrollIntoView({ block: "nearest" });
-  }, [selected, detailOpen]);
+    onRecord(shown);
+    return () => onRecord(null);
+  }, [shown, onRecord]);
 
   const makeButton = (text: string, task: Make | "read") => (
     <button
@@ -472,8 +457,8 @@ export function RepositoryDiagramKind({
                 chart={layer.record.mermaid}
                 views={views}
                 selectable={visible ? selectable : undefined}
-                selectedId={visible ? selected : null}
-                onSelect={selectFromDiagram}
+                selection={visible ? selection : null}
+                onSelect={(part) => onSelect(part, "drawing")}
                 onRenderComplete={visible ? undefined : replaced}
                 onRenderError={visible ? undefined : notReplaced}
               />
@@ -481,6 +466,23 @@ export function RepositoryDiagramKind({
           );
         })}
       </div>
+      {kind.partsInDiagram === false && items.size > 0 && (
+        <div className={messages.strip} role="group" aria-label="Messages">
+          <span aria-hidden="true">Messages</span>
+          {[...items].map(([part, { label: text }], index) => (
+            <button
+              key={part}
+              type="button"
+              data-selectable-id={part}
+              aria-label={`Message ${index + 1}: ${text}`}
+              aria-pressed={selection?.id === part}
+              onClick={() => onSelect(part, "messages")}
+            >
+              {index + 1}
+            </button>
+          ))}
+        </div>
+      )}
       <WorkspacePanel id={detailId} open={detailOpen} onClose={onDetailClose}>
         <section className={styles.card} aria-label={label}>
           <div className={styles.cardHeader}>
@@ -494,59 +496,6 @@ export function RepositoryDiagramKind({
           <p className={styles.muted}>{kind.description}</p>
           {record.summary && <p className={styles.summary}>{record.summary}</p>}
         </section>
-        {parts && Object.keys(parts).length > 0 && (
-          <section
-            className={styles.card}
-            aria-label={kind.partsLabel ?? "Details"}
-          >
-            <div className={styles.cardHeader}>
-              <h2>{kind.partsLabel ?? "Details"}</h2>
-            </div>
-            <p className={styles.muted}>
-              Select one
-              {kind.partsInDiagram === false ? "" : " in the diagram or"} below
-              to see what was read and the files it comes from.
-            </p>
-            <ul className={styles.partList}>
-              {Object.entries(parts).map(([id, part]) => (
-                <li key={id} id={`part-${id}`}>
-                  <button
-                    type="button"
-                    className={styles.partButton}
-                    aria-expanded={selected === id}
-                    aria-controls={`part-${id}-details`}
-                    onClick={() => setSelected(selected === id ? null : id)}
-                  >
-                    {part.title}
-                  </button>
-                  {selected === id && (
-                    <div id={`part-${id}-details`} className={styles.part}>
-                      <ul className={styles.partLines}>
-                        {part.lines.map((line, index) => (
-                          <li key={index}>{line}</li>
-                        ))}
-                      </ul>
-                      <ul className={styles.evidence} aria-label="Files">
-                        {(record.evidence[id] ?? []).map((item) => (
-                          <li key={item.path}>
-                            <a
-                              href={item.url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                            >
-                              {item.path}
-                              <ExternalLink aria-hidden size={12} />
-                            </a>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
       </WorkspacePanel>
     </>
   );

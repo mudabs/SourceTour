@@ -7,7 +7,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DiagramStreamState } from "~/features/diagram/types";
 import { RepositoryWorkspace } from "./repository-workspace";
 
@@ -17,6 +17,9 @@ const renders = new Map<
     onRenderComplete?: () => void;
     onRenderError?: (message: string) => void;
     views?: unknown;
+    selectable?: ReadonlyMap<string, string>;
+    selection?: { id: string; reveal: boolean } | null;
+    onSelect?: (id: string) => void;
   }
 >();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
@@ -566,5 +569,155 @@ describe("repository generation workspace", () => {
     );
     finish("old");
     expect(screen.getByRole("button", { name: "Regenerate" })).toBeDisabled();
+  });
+
+  describe("the parts of the map", () => {
+    const node = (id: string, label: string, path: string | null) => ({
+      id,
+      label,
+      type: "service",
+      description: null,
+      groupId: null,
+      path,
+      shape: null,
+    });
+    const url = "https://github.com/acme/demo/blob/0123abc/src/page.ts";
+    const diagram = `flowchart TD\nclick node_page "${url}"`;
+    const map: DiagramStreamState = {
+      status: "complete",
+      diagram,
+      graph: {
+        groups: [],
+        nodes: [
+          node("page", "Handler", "src/page.ts"),
+          node("api", "Handler", "src/api.ts"),
+          node("user", "Visitor", null),
+        ],
+        edges: [],
+      },
+    };
+    let header: HTMLElement;
+    beforeEach(() => {
+      header = document.createElement("div");
+      header.id = "workspace-actions";
+      document.body.append(header);
+      vi.stubGlobal("matchMedia", () => ({ matches: false }));
+    });
+    afterEach(() => {
+      cleanup();
+      header.remove();
+      vi.unstubAllGlobals();
+    });
+    const open = (story: object = { status: "missing" }) => {
+      vi.stubGlobal("fetch", async () => Response.json(story));
+      const view = render(<RepositoryWorkspace {...props} state={map} />);
+      finish(diagram);
+      return view;
+    };
+    const chart = () => renders.get(diagram)!;
+    const about = (name: string) =>
+      screen.queryByRole("region", { name: `About ${name}` });
+    const index = () => screen.getByRole("button", { name: "Diagram index" });
+
+    it("shows a part chosen in the drawing or by name, with its own file", async () => {
+      open();
+      act(() => chart().onSelect!("node_page"));
+      expect(about("Handler")).toHaveFocus();
+      expect(chart().selection).toMatchObject({
+        id: "node_page",
+        reveal: false,
+      });
+      expect(screen.getByRole("link", { name: "src/page.ts" })).toHaveAttribute(
+        "href",
+        url,
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Close details" }));
+      expect(about("Handler")).toBeNull();
+      expect(chart().selection).toBeNull();
+
+      // The other part of that name, which has no stored link.
+      fireEvent.click(index());
+      const dialog = screen.getByRole("dialog", { name: "Component index" });
+      expect(within(dialog).getAllByRole("listitem")).toHaveLength(3);
+      fireEvent.click(
+        within(dialog).getByRole("button", { name: /src\/api\.ts/ }),
+      );
+      expect(chart().selection).toMatchObject({ id: "node_api", reveal: true });
+      await waitFor(() => expect(about("Handler")).toHaveFocus());
+      expect(about("Handler")).toHaveTextContent("src/api.ts");
+      expect(within(about("Handler")!).queryByRole("link")).toBeNull();
+      fireEvent.keyDown(about("Handler")!, { key: "Escape" });
+      expect(about("Handler")).toBeNull();
+      expect(index()).toHaveFocus();
+    });
+
+    it("filters by name and file, keeps the numbers and says when nothing matches", async () => {
+      open();
+      fireEvent.click(index());
+      const field = screen.getByRole("searchbox");
+      fireEvent.change(field, { target: { value: " API " } });
+      expect(screen.getAllByRole("listitem")).toHaveLength(1);
+      expect(screen.getByRole("listitem")).toHaveTextContent(/^02Handler/);
+      fireEvent.change(field, { target: { value: "handler nope" } });
+      expect(screen.getByText("Nothing matches “handler nope”.")).toBeVisible();
+      expect(screen.queryByRole("listitem")).toBeNull();
+      fireEvent.keyDown(field, { key: "Escape" });
+      await waitFor(() => expect(index()).toHaveFocus());
+      fireEvent.click(index());
+      expect(screen.getAllByRole("listitem")).toHaveLength(3);
+    });
+
+    it("adds what the story says, with the story's link to a file both name", async () => {
+      const cited = "https://github.com/acme/demo/blob/feed/src/page.ts";
+      open({
+        status: "ready",
+        story: {
+          summary: "A shop.",
+          ref: "feed",
+          steps: [],
+          parts: {
+            page: {
+              text: "Lists the goods.",
+              grounded: true,
+              evidence: [{ path: "src/page.ts", url: cited }],
+            },
+          },
+        },
+      });
+      await screen.findByText("A shop.");
+      act(() => chart().onSelect!("node_page"));
+      const part = within(about("Handler")!);
+      expect(part.getByText("Lists the goods.")).toBeVisible();
+      expect(part.getByText("Based on this part's own code")).toBeVisible();
+      expect(part.getAllByRole("link")).toHaveLength(1);
+      expect(part.getByRole("link")).toHaveAttribute("href", cited);
+      act(() => chart().onSelect!("node_user"));
+      expect(within(about("Visitor")!).queryByText(/Based on/)).toBeNull();
+    });
+
+    it("lets a menu above the details take Escape first, and another type clear them", () => {
+      open();
+      act(() => chart().onSelect!("node_user"));
+      fireEvent.click(screen.getByRole("button", { name: "Export" }));
+      fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+      expect(about("Visitor")).toBeVisible();
+      fireEvent.click(screen.getByRole("button", { name: "Folder map" }));
+      expect(about("Visitor")).toBeNull();
+      expect(
+        screen.queryByRole("button", { name: "Diagram index" }),
+      ).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: "Architecture map" }));
+      expect(about("Visitor")).toBeNull();
+      expect(chart().selection).toBeNull();
+    });
+
+    it("has no index for a map stored without its parts", () => {
+      render(<RepositoryWorkspace {...props} state={cached} />);
+      finish("old");
+      expect(
+        screen.queryByRole("button", { name: "Diagram index" }),
+      ).toBeNull();
+      expect(renders.get("old")!.selectable?.size).toBe(0);
+    });
   });
 });

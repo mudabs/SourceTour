@@ -5,6 +5,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DiagramKindResponse } from "~/features/diagram/kinds";
@@ -163,7 +164,7 @@ describe("diagram types on the repository page", () => {
     );
   });
 
-  it("lists a type's parts with what was read and the files they come from", async () => {
+  it("shows a selected part with what was read and the files it comes from", async () => {
     replies = [
       { status: "missing" },
       {
@@ -187,69 +188,80 @@ describe("diagram types on the repository page", () => {
         },
       },
     ];
-    const scrollIntoView = vi.fn();
-    Element.prototype.scrollIntoView = scrollIntoView;
     openKind();
     fireEvent.click(
       await screen.findByRole("button", { name: "Make the Test diagram" }),
     );
     await screen.findByTestId(/chart-erDiagram/);
-    const toggle = screen.getByRole("button", { name: "Details" });
-    await waitFor(() => expect(toggle).toBeEnabled());
-    fireEvent.click(toggle);
-    const details = screen.getByRole("region", { name: "Details" });
-    const user = screen.getByRole("button", { name: "User" });
-    expect(user).toHaveAttribute("aria-expanded", "false");
-    expect(screen.queryByText("id: String (PK)")).toBeNull();
-
-    fireEvent.click(user);
-    expect(user).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByText("id: String (PK)")).toBeVisible();
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: "Chart: Show details for User",
+      }),
+    );
+    const user = screen.getByRole("region", { name: "About User" });
+    expect(user).toHaveFocus();
+    expect(within(user).getByText("id: String (PK)")).toBeVisible();
     expect(
-      screen.getByRole("link", { name: "prisma/schema.prisma" }),
+      within(user).getByRole("link", { name: "prisma/schema.prisma" }),
     ).toHaveAttribute(
       "href",
       "https://github.com/acme/demo/blob/main/prisma/schema.prisma",
     );
 
-    // Selecting another element in the diagram opens it in the list instead,
-    // scrolled into view, also when the panel was closed.
-    fireEvent.click(screen.getByRole("button", { name: "Close panel" }));
-    expect(details).not.toBeVisible();
-    expect(toggle).toHaveFocus();
+    // A part without a cited file links nowhere.
     fireEvent.click(
       screen.getByRole("button", { name: "Chart: Show details for Post" }),
     );
-    expect(screen.getByRole("button", { name: "Post" })).toHaveAttribute(
-      "aria-expanded",
-      "true",
-    );
-    expect(user).toHaveAttribute("aria-expanded", "false");
-    expect(details).toContainElement(screen.getByText("Fields (0):"));
-    expect(scrollIntoView).toHaveBeenCalledWith({ block: "nearest" });
+    expect(screen.queryByRole("region", { name: "About User" })).toBeNull();
+    const post = screen.getByRole("region", { name: "About Post" });
+    expect(within(post).getByText("Fields (0):")).toBeVisible();
+    expect(within(post).queryByRole("link")).toBeNull();
+
+    // One panel at a time, and another diagram has no use for the choice.
+    fireEvent.click(screen.getByRole("button", { name: "Details" }));
+    expect(screen.queryByRole("region", { name: "About Post" })).toBeNull();
   });
 
-  it("says parts are selected in the list only, for a type whose parts are not in the drawing", async () => {
+  it("offers a sequence's messages by number, and tells equal ones apart", async () => {
     testKinds[0] = {
       ...testKinds[0]!,
       partsLabel: "Messages",
       partsInDiagram: false,
     } as never;
+    const url = "https://github.com/acme/demo/blob/abc/a.ts";
     replies = [
       {
         status: "ready",
         stale: false,
         record: {
           ...record,
-          parts: { m1: { title: "1. A → B: call", lines: ["Cites a.ts."] } },
+          evidence: { m1: [{ path: "a.ts", url }] },
+          parts: {
+            m1: { title: "1. A → B: call", lines: ["Source-cited: a.ts."] },
+            m2: { title: "2. A → B: call", lines: ["Not source-cited."] },
+          },
         },
       },
     ];
     try {
       openKind();
-      expect(
-        await screen.findByText(/below to see what was read/),
-      ).toHaveTextContent(/^Select one below to see what was read/);
+      const second = await screen.findByRole("button", {
+        name: "Message 2: A → B: call",
+      });
+      fireEvent.click(second);
+      expect(second).toHaveAttribute("aria-pressed", "true");
+      const about = screen.getByRole("region", { name: "About A → B: call" });
+      expect(about).toHaveTextContent("Not source-cited.");
+      expect(within(about).queryByRole("link")).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: /^Message 1:/ }));
+      expect(second).toHaveAttribute("aria-pressed", "false");
+      expect(screen.getByRole("link", { name: "a.ts" })).toHaveAttribute(
+        "href",
+        url,
+      );
+      fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+      expect(screen.queryByRole("region", { name: /^About/ })).toBeNull();
+      expect(screen.getByRole("button", { name: /^Message 1:/ })).toHaveFocus();
     } finally {
       testKinds[0] = {
         id: "test",
@@ -259,12 +271,27 @@ describe("diagram types on the repository page", () => {
     }
   });
 
-  it("shows no parts list for a type without parts", async () => {
-    replies = [{ status: "ready", stale: false, record }];
+  it("drops the selected part when the diagram is replaced", async () => {
+    const made = (title: string): DiagramKindResponse => ({
+      status: "ready",
+      stale: true,
+      record: {
+        ...record,
+        mermaid: `flowchart TD; ${title}`,
+        parts: { c0: { title, lines: [] } },
+      },
+    });
+    replies = [made("Old"), made("New")];
     openKind();
-    await screen.findByTestId(`chart-${record.mermaid}`);
-    fireEvent.click(screen.getByRole("button", { name: "Details" }));
-    expect(screen.queryByRole("region", { name: "Details" })).toBeNull();
+    fireEvent.click(
+      await screen.findByRole("button", { name: /details for Old/ }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Make it again" }));
+    await screen.findByTestId("chart-flowchart TD; New");
+    // The old drawing and its details stay until the new one is drawn.
+    expect(screen.getByRole("region", { name: "About Old" })).toBeVisible();
+    act(() => completions.get("flowchart TD; New")?.());
+    expect(screen.queryByRole("region", { name: /^About/ })).toBeNull();
   });
 
   it("says a type is not available instead of drawing an empty diagram", async () => {
@@ -521,8 +548,8 @@ describe("diagram types on the repository page", () => {
     it("clears the drawing, its details and its export at once on a switch", async () => {
       open();
       await last().answer(made("a", false, "Part of A"));
-      choose("Details");
-      choose("Part of A");
+      choose("Chart: Show details for Part of A");
+      expect(screen.getByText("Part of A")).toBeVisible();
       choose("Kind B");
       expect(screen.queryByTestId("chart-a")).toBeNull();
       expect(screen.queryByText("Part of A")).toBeNull();

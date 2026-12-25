@@ -7,9 +7,9 @@ export interface DiagramKindOption {
   label: string;
   /** One line on what the diagram shows, above it on the page. */
   description: string;
-  /** The heading of the list of selectable parts, for kinds that store them. */
+  /** The heading of the index of selectable parts, for kinds that store them. */
   partsLabel?: string;
-  /** False when the parts cannot be selected in the drawn diagram, only in the list (a sequence's messages). */
+  /** False when the parts cannot be selected in the drawn diagram, only by number and in the index (a sequence's messages). */
   partsInDiagram?: boolean;
 }
 

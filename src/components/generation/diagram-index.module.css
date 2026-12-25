@@ -1,0 +1,132 @@
+/* In the site header: the same button as its neighbours (header-client.tsx). */
+.trigger {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 11px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color 150ms ease;
+}
+.trigger::after {
+  content: "";
+  position: absolute;
+  inset: -6px -2px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .trigger:hover {
+    background: hsl(var(--neo-subtle));
+  }
+}
+@media (max-width: 639px) {
+  .trigger {
+    width: 36px;
+    padding: 0;
+  }
+  .trigger span {
+    display: none;
+  }
+}
+.dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: calc(100% - 20px);
+  max-width: 424px;
+  max-height: min(514px, calc(100dvh - 32px));
+  padding: 20px 23px 23px;
+  outline: none;
+}
+.title {
+  padding-right: 32px;
+  font-family: var(--font-display, inherit);
+  font-size: 23px;
+  font-weight: 600;
+  letter-spacing: -0.035em;
+}
+.search {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 11px;
+  border: 1px solid hsl(var(--input));
+  border-radius: var(--canvas-radius-control);
+  color: hsl(var(--muted-foreground));
+}
+.search:focus-within {
+  outline: 2px solid hsl(var(--neo-link));
+  outline-offset: 1px;
+}
+.search input {
+  flex: 1;
+  min-width: 0;
+  /* Smaller text makes iPhones zoom the page. */
+  font-size: 16px;
+  background: none;
+  color: hsl(var(--foreground));
+  outline: none;
+}
+@media (pointer: fine) {
+  .search input {
+    font-size: 13px;
+  }
+}
+.list {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 2px 5px;
+}
+.list button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 0;
+  border-top: 1px solid hsl(var(--border));
+  text-align: left;
+}
+.list button:hover,
+.list button[aria-current] {
+  color: hsl(var(--neo-link));
+}
+.list button:focus-visible {
+  outline: 2px solid hsl(var(--neo-link));
+  outline-offset: -1px;
+}
+.list svg,
+.number {
+  flex-shrink: 0;
+  color: hsl(var(--muted-foreground));
+}
+.number {
+  font-family: var(--font-mono, monospace);
+  font-size: 13px;
+}
+.name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  font-weight: 600;
+}
+.name small {
+  display: block;
+  margin-top: 3px;
+  color: hsl(var(--muted-foreground));
+  font-family: var(--font-mono, monospace);
+  font-size: 12px;
+  font-weight: 400;
+}
+.none {
+  color: hsl(var(--muted-foreground));
+  font-size: 14px;
+}

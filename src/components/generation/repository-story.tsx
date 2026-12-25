@@ -1,12 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   BookOpen,
   ChevronLeft,
   ChevronRight,
   ExternalLink,
-  X,
 } from "lucide-react";
 
 import styles from "./story.module.css";
@@ -15,6 +14,12 @@ interface StoryEvidence {
   path: string;
   url: string;
 }
+
+/** What the story says about parts of the map, by node id. */
+export type StoryParts = Record<
+  string,
+  { text: string; grounded: boolean; evidence: StoryEvidence[] }
+>;
 
 interface DiagramStory {
   summary: string;
@@ -25,10 +30,7 @@ interface DiagramStory {
     nodeIds: string[];
     evidence: StoryEvidence[];
   }[];
-  parts: Record<
-    string,
-    { text: string; grounded: boolean; evidence: StoryEvidence[] }
-  >;
+  parts: StoryParts;
 }
 
 type Phase = "idle" | "loading" | "missing" | "generating" | "ready" | "error";
@@ -60,15 +62,15 @@ function Evidence({ items }: { items: StoryEvidence[] }) {
 }
 
 /**
- * The story of a stored diagram: a plain summary, a guided tour that highlights the parts it talks about, and an
- * explanation for any part you click. Made on request and kept with the diagram.
+ * The story of a stored diagram: a plain summary and a guided tour that highlights the parts it talks about. Its
+ * explanation of each part shows with that part (diagram-inspector.tsx). Made on request and kept with the diagram.
  */
 export function RepositoryStory({
   repository,
   getSvg,
   enabled,
   open,
-  onOpen,
+  onParts,
   startTour = false,
 }: {
   repository: string;
@@ -76,8 +78,8 @@ export function RepositoryStory({
   enabled: boolean;
   /** Whether the panel this sits in is showing. */
   open: boolean;
-  /** A part of the diagram was clicked. */
-  onOpen: () => void;
+  /** The explanations of the story shown here; null while there is none. */
+  onParts: (parts: StoryParts | null) => void;
   /** Open the tour as soon as there is a story. */
   startTour?: boolean;
 }) {
@@ -85,13 +87,7 @@ export function RepositoryStory({
   const [story, setStory] = useState<DiagramStory | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [step, setStep] = useState<number | null>(null);
-  const [part, setPart] = useState<{
-    id: string;
-    label: string;
-    href: string | null;
-  } | null>(null);
   const [owner, repo] = repository.split("/");
-  const partPanel = useRef<HTMLDivElement>(null);
 
   const request = useCallback(
     async (action: "read" | "generate") => {
@@ -128,9 +124,7 @@ export function RepositoryStory({
   }, [enabled, phase, request]);
 
   useEffect(() => {
-    if (!startTour || !story) return;
-    setPart(null);
-    setStep(0);
+    if (startTour && story) setStep(0);
   }, [startTour, story]);
 
   const generate = async () => {
@@ -159,12 +153,7 @@ export function RepositoryStory({
       .querySelectorAll(`.${FOCUS}`)
       .forEach((element) => element.classList.remove(FOCUS));
     svg.classList.remove(DIMMED);
-    const ids =
-      step !== null && story
-        ? story.steps[step]?.nodeIds
-        : part
-          ? [part.id]
-          : [];
+    const ids = step !== null ? story?.steps[step]?.nodeIds : undefined;
     if (!ids?.length) return;
     svg.classList.add(DIMMED);
     for (const id of ids)
@@ -175,43 +164,13 @@ export function RepositoryStory({
         .forEach((element) => element.classList.remove(FOCUS));
       svg.classList.remove(DIMMED);
     };
-  }, [getSvg, open, step, part, story]);
+  }, [getSvg, open, step, story]);
 
-  // With a story, clicking a part explains it first; the panel links to the code.
-  // Not in the capture phase: the viewer stops the click that ends a drag there.
+  const parts = story?.parts ?? null;
   useEffect(() => {
-    if (!story) return;
-    const onClick = (event: MouseEvent) => {
-      const svg = getSvg();
-      const target = event.target instanceof Element ? event.target : null;
-      if (!svg || !target || !svg.contains(target)) return;
-      const node = target.closest("g.node");
-      const id = node ? NODE_ID.exec(node.id)?.[1] : undefined;
-      if (!node || !id) return;
-      event.preventDefault();
-      const anchor = node.closest("a");
-      const href =
-        anchor?.getAttribute("href") ??
-        anchor?.getAttribute("xlink:href") ??
-        null;
-      setStep(null);
-      const text = node.textContent?.replace(/\s+/g, " ").trim() ?? "";
-      // Box text is the label, then the file in brackets.
-      setPart({ id, label: text.replace(/\s*\[[^\]]*\]\s*$/, "") || id, href });
-      onOpen();
-    };
-    document.addEventListener("click", onClick);
-    return () => document.removeEventListener("click", onClick);
-  }, [getSvg, onOpen, story]);
-
-  // Bring a newly opened part's explanation into view once.
-  useEffect(() => {
-    if (part)
-      partPanel.current?.scrollIntoView({
-        block: "nearest",
-        behavior: "smooth",
-      });
-  }, [part]);
+    onParts(parts);
+    return () => onParts(null);
+  }, [onParts, parts]);
 
   if (!enabled) return null;
   if (phase === "idle" || phase === "loading")
@@ -243,7 +202,6 @@ export function RepositoryStory({
   }
 
   const current = step !== null ? story.steps[step] : null;
-  const explained = part ? story.parts[part.id] : undefined;
   return (
     <section className={styles.card} aria-label="Story">
       <div className={styles.cardHeader}>
@@ -295,59 +253,13 @@ export function RepositoryStory({
           <button
             type="button"
             className={styles.primary}
-            onClick={() => {
-              setPart(null);
-              setStep(0);
-            }}
+            onClick={() => setStep(0)}
           >
             Start the tour <ChevronRight aria-hidden size={16} />
           </button>
           <span className={styles.muted}>
             Or click any part of the diagram to see what it does.
           </span>
-        </div>
-      )}
-
-      {part && (
-        <div
-          className={styles.part}
-          role="dialog"
-          aria-label={`About ${part.label}`}
-          ref={partPanel}
-        >
-          <div className={styles.partHeader}>
-            <h3>{part.label}</h3>
-            <button
-              type="button"
-              aria-label="Close"
-              onClick={() => setPart(null)}
-            >
-              <X aria-hidden size={16} />
-            </button>
-          </div>
-          {explained ? (
-            <>
-              <p>{explained.text}</p>
-              <p className={styles.badge} data-grounded={explained.grounded}>
-                {explained.grounded
-                  ? "Based on this part's own code"
-                  : "Based on the diagram; its own code was not read"}
-              </p>
-              <Evidence items={explained.evidence} />
-            </>
-          ) : (
-            <p className={styles.muted}>No explanation for this part yet.</p>
-          )}
-          {part.href && (
-            <a
-              className={styles.codeLink}
-              href={part.href}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Open the code <ExternalLink aria-hidden size={14} />
-            </a>
-          )}
         </div>
       )}
     </section>

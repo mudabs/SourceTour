@@ -26,6 +26,13 @@ import {
 import { useMermaidViewport } from "~/hooks/use-mermaid-viewport";
 import { cn } from "~/lib/utils";
 
+/** The selected part. A new object is a new choice, also of the same part. */
+export interface DiagramSelection {
+  id: string;
+  /** Brings the part into view: it was chosen outside the drawing. */
+  reveal: boolean;
+}
+
 interface MermaidChartProps {
   chart: string;
   zoomingEnabled?: boolean;
@@ -40,7 +47,7 @@ interface MermaidChartProps {
    * accessible name. They become buttons, by click or Enter and Space.
    */
   selectable?: ReadonlyMap<string, string>;
-  selectedId?: string | null;
+  selection?: DiagramSelection | null;
   onSelect?: (id: string) => void;
   /** Where the reader left each drawing, kept while the page shows others. */
   views?: KeptViews;
@@ -54,6 +61,26 @@ function chartElementId(renderId: string, elementId: string): string | null {
       elementId.slice(renderId.length + 1),
     )?.[1] ?? null
   );
+}
+
+/**
+ * A sequence's message `m2` (src/server/diagram-kinds/sequence.ts) as drawn:
+ * its arrow, which Mermaid numbers from `i0`, and the text just before it.
+ */
+function drawnMessage(root: Element, id: string): Element[] {
+  const number = /^m([1-9]\d*)$/.exec(id)?.[1];
+  const arrow =
+    number &&
+    root.querySelector(`[data-et="message"][data-id="i${Number(number) - 1}"]`);
+  if (!arrow) return [];
+  const drawn = [arrow];
+  for (
+    let text = arrow.previousElementSibling;
+    text?.classList.contains("messageText");
+    text = text.previousElementSibling
+  )
+    drawn.unshift(text);
+  return drawn;
 }
 
 const INTERACTIVE_FIT_PADDING = 24;
@@ -74,7 +101,7 @@ const MermaidChart = ({
   backgroundColor,
   fitToContainer = false,
   selectable,
-  selectedId = null,
+  selection = null,
   onSelect,
   views,
 }: MermaidChartProps) => {
@@ -108,6 +135,7 @@ const MermaidChart = ({
     isPanZoomReady,
     paintOverview,
     prepareForRender,
+    revealSelection,
     section,
     sections,
     showOverviewPoint,
@@ -165,6 +193,13 @@ const MermaidChart = ({
           MERMAID_SVG_SANITIZE_OPTIONS,
         );
         enforceSafeMermaidLinks(mermaidElement);
+        // Mermaid writes a tone's border as !important, which no style of the
+        // page for a selected part could change.
+        for (const shape of mermaidElement.querySelectorAll<SVGElement>(
+          'g.node [style*="stroke"]',
+        ))
+          for (const name of ["stroke", "stroke-width"])
+            shape.style.setProperty(name, shape.style.getPropertyValue(name));
         bindFunctions?.(mermaidElement);
         renderIdRef.current = renderId;
         setRenderVersion((currentVersion) => currentVersion + 1);
@@ -213,6 +248,10 @@ const MermaidChart = ({
       const name = id ? selectable.get(id) : undefined;
       if (!id || !name) continue;
       element.classList.add("selectable");
+      // Selecting comes first: the part's details link to its file.
+      const link = element.closest("a");
+      const href = link?.getAttribute("href");
+      link?.removeAttribute("href");
       element.setAttribute("role", "button");
       element.setAttribute("tabindex", "0");
       element.setAttribute("aria-label", name);
@@ -230,6 +269,7 @@ const MermaidChart = ({
         element.removeEventListener("click", onClick);
         element.removeEventListener("keydown", onKeyDown);
         element.classList.remove("selectable");
+        if (link && href) link.setAttribute("href", href);
         for (const attribute of [
           "role",
           "tabindex",
@@ -244,15 +284,24 @@ const MermaidChart = ({
   }, [diagramRef, renderVersion, selectable]);
 
   useEffect(() => {
-    for (const element of diagramRef.current?.querySelectorAll<SVGGElement>(
+    const root = diagramRef.current;
+    for (const element of root?.querySelectorAll<SVGGElement>(
       "[data-selectable-id]",
-    ) ?? []) {
+    ) ?? [])
       element.setAttribute(
         "aria-pressed",
-        String(element.dataset.selectableId === selectedId),
+        String(element.dataset.selectableId === selection?.id),
       );
-    }
-  }, [diagramRef, renderVersion, selectedId, selectable]);
+    const message = root && selection && drawnMessage(root, selection.id);
+    message?.forEach((element) => element.setAttribute("data-selected", ""));
+    return () =>
+      message?.forEach((element) => element.removeAttribute("data-selected"));
+  }, [diagramRef, renderVersion, selection, selectable]);
+
+  // Once per choice: drawing again in other colors leaves the view alone.
+  useEffect(() => {
+    if (selection?.reveal) revealSelection();
+  }, [revealSelection, selection]);
 
   return (
     <div

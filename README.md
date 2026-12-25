@@ -1,6 +1,6 @@
 # SourceTour
 
-Turn a GitHub repository into an interactive architecture diagram. Paste a repository URL; SourceTour reads its file tree, README and sampled source, and draws the main parts and how they connect. Click a part to open its code.
+Turn a GitHub repository into an interactive architecture diagram. Paste a repository URL; SourceTour reads its file tree, README and sampled source, and draws the main parts and how they connect. Click a part to see what it does and open its code.
 
 SourceTour is based on [GitDiagram](https://github.com/ahmedkhaleel2004/gitdiagram) by Ahmed Khaleel, used under the MIT License. See [LICENSE](LICENSE).
 

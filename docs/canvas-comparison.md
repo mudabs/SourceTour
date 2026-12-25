@@ -33,47 +33,52 @@ If a run was killed and the next one says the port is in use, stop the leftover 
 
 The public repository is `/canvas-sample/atlas`, the private one `/canvas-sample/vault` and the failing one `/canvas-sample/broken`. All three are invented and open only inside the script's browser. All sizes are CSS pixels at device pixel ratio 1. "Prototype controls" are the `data-c` values to click in `Canvas.html`, in order.
 
-| State             | Size       | Theme | Design PNG           | In the app                               | Prototype controls           |
-| ----------------- | ---------- | ----- | -------------------- | ---------------------------------------- | ---------------------------- |
-| `home`            | 1024 × 710 | dark  | `02-home`            | `/`                                      | `home`                       |
-| `home-light`      | 1024 × 710 | light | `04-home-light`      | `/`                                      | `home`                       |
-| `home-phone`      | 390 × 735  | dark  | `14-home-phone`      | `/`                                      | `home`                       |
-| `map`             | 1024 × 761 | dark  | `01-workspace`       | Public repository                        | None: the sidebar is open    |
-| `map-light`       | 1024 × 761 | light | `03-light`           | Public repository                        | None                         |
-| `map-tablet`      | 736 × 755  | dark  | `05-tablet`          | Public repository                        | None: the sidebar is open    |
-| `rail`            | 1024 × 722 | dark  | `06-rail`            | Collapse diagrams                        | `toggle`                     |
-| `map-phone`       | 390 × 650  | dark  | `08-phone`           | Public repository                        | None                         |
-| `drawer-phone`    | 390 × 780  | dark  | `07-picker`          | Show all diagrams                        | `toggle`                     |
-| `chosen-phone`    | 390 × 780  | dark  | None                 | Show all diagrams, Class diagram         | `toggle`, `type-class`       |
-| `section`         | 1024 × 761 | dark  | None                 | Navigator, Order service                 | `navigator`, `jump-1`        |
-| `sections`        | 1024 × 761 | dark  | `09-sections`        | Navigator, Order service, still open     | `navigator`                  |
-| `sections-tablet` | 736 × 755  | light | None                 | Navigator, Order service, still open     | `navigator`                  |
-| `sections-phone`  | 390 × 780  | dark  | None                 | Navigator, Order service, opened again   | `navigator`                  |
-| `fit`             | 1024 × 761 | dark  | `10-fit`             | Fit map                                  | `fit`                        |
-| `containers`      | 1024 × 761 | dark  | `17-containers`      | C4 containers                            | `type-containers`            |
-| `selected`        | 1024 × 761 | dark  | `12-source`          | Click the Basket part                    | `select-diagram_hook`        |
-| `selected-tablet` | 736 × 755  | dark  | None                 | Click the Basket part                    | `select-diagram_hook`        |
-| `selected-phone`  | 390 × 780  | dark  | None                 | Click the Basket part                    | `select-diagram_hook`        |
-| `tour`            | 1024 × 761 | dark  | `13-tour`            | Story, Start the tour, Next              | `tour`, `next`               |
-| `tour-tablet`     | 736 × 755  | dark  | None                 | Story, Start the tour, Next              | `tour`, `next`               |
-| `tour-phone`      | 390 × 775  | dark  | `15-phone-tour`      | Story, Start the tour, Next              | `tour`, `next`               |
-| `classes`         | 1024 × 761 | dark  | `21-classes`         | Class diagram, 20 types                  | `type-class`                 |
-| `classes-light`   | 1024 × 761 | light | `28-classes-light`   | Class diagram, 20 types                  | `type-class`                 |
-| `entities-tablet` | 736 × 755  | light | `29-tablet-entities` | Entity relationships, not made yet       | `type-erd`                   |
-| `sequence`        | 1024 × 761 | dark  | `25-sequence`        | Sequence, 4 messages                     | `type-sequence`              |
-| `message`         | 1024 × 761 | dark  | `30-message`         | Sequence, Details, message 2             | `type-sequence`, `select-m2` |
-| `stale`           | 1024 × 761 | dark  | None                 | File dependencies made from an older map | None                         |
-| `unavailable`     | 1024 × 761 | dark  | None                 | Entity relationships                     | None                         |
-| `missing`         | 1024 × 761 | dark  | None                 | Activity, not made yet                   | None                         |
-| `making`          | 1024 × 761 | dark  | None                 | Activity, being made                     | None                         |
-| `remaking`        | 1024 × 761 | dark  | None                 | File dependencies, being made again      | None                         |
-| `remaking-phone`  | 390 × 780  | dark  | None                 | File dependencies, being made again      | None                         |
-| `needs-story`     | 1024 × 761 | dark  | None                 | Use cases, the map has no story          | None                         |
-| `making-story`    | 1024 × 761 | dark  | None                 | Use cases, the story being written       | None                         |
-| `stopped`         | 1024 × 761 | dark  | None                 | Activity, stopped                        | None                         |
-| `make-failed`     | 1024 × 761 | light | None                 | Deployment could not be made             | None                         |
-| `failure`         | 1024 × 761 | dark  | None                 | A repository whose generation fails      | None                         |
-| `private`         | 1024 × 761 | dark  | None                 | An invented private repository           | None                         |
+| State              | Size       | Theme | Design PNG           | In the app                               | Prototype controls                     |
+| ------------------ | ---------- | ----- | -------------------- | ---------------------------------------- | -------------------------------------- |
+| `home`             | 1024 × 710 | dark  | `02-home`            | `/`                                      | `home`                                 |
+| `home-light`       | 1024 × 710 | light | `04-home-light`      | `/`                                      | `home`                                 |
+| `home-phone`       | 390 × 735  | dark  | `14-home-phone`      | `/`                                      | `home`                                 |
+| `map`              | 1024 × 761 | dark  | `01-workspace`       | Public repository                        | None: the sidebar is open              |
+| `map-light`        | 1024 × 761 | light | `03-light`           | Public repository                        | None                                   |
+| `map-tablet`       | 736 × 755  | dark  | `05-tablet`          | Public repository                        | None: the sidebar is open              |
+| `rail`             | 1024 × 722 | dark  | `06-rail`            | Collapse diagrams                        | `toggle`                               |
+| `map-phone`        | 390 × 650  | dark  | `08-phone`           | Public repository                        | None                                   |
+| `drawer-phone`     | 390 × 780  | dark  | `07-picker`          | Show all diagrams                        | `toggle`                               |
+| `chosen-phone`     | 390 × 780  | dark  | None                 | Show all diagrams, Class diagram         | `toggle`, `type-class`                 |
+| `section`          | 1024 × 761 | dark  | None                 | Navigator, Order service                 | `navigator`, `jump-1`                  |
+| `sections`         | 1024 × 761 | dark  | `09-sections`        | Navigator, Order service, still open     | `navigator`                            |
+| `sections-tablet`  | 736 × 755  | light | None                 | Navigator, Order service, still open     | `navigator`                            |
+| `sections-phone`   | 390 × 780  | dark  | None                 | Navigator, Order service, opened again   | `navigator`                            |
+| `fit`              | 1024 × 761 | dark  | `10-fit`             | Fit map                                  | `fit`                                  |
+| `containers`       | 1024 × 761 | dark  | `17-containers`      | C4 containers                            | `type-containers`                      |
+| `selected`         | 1024 × 761 | dark  | `12-source`          | Click the Basket part                    | `select-diagram_hook`                  |
+| `selected-tablet`  | 736 × 755  | dark  | None                 | Click the Basket part                    | `select-diagram_hook`                  |
+| `selected-phone`   | 390 × 780  | dark  | None                 | Click the Basket part                    | `select-diagram_hook`                  |
+| `selected-private` | 1024 × 761 | light | None                 | The same part of the private repository  | None                                   |
+| `index`            | 1024 × 761 | dark  | `11-index`           | Index                                    | `index`                                |
+| `index-phone`      | 390 × 780  | dark  | None                 | Index                                    | `index`                                |
+| `tour`             | 1024 × 761 | dark  | `13-tour`            | Story, Start the tour, Next              | `tour`, `next`                         |
+| `tour-tablet`      | 736 × 755  | dark  | None                 | Story, Start the tour, Next              | `tour`, `next`                         |
+| `tour-phone`       | 390 × 775  | dark  | `15-phone-tour`      | Story, Start the tour, Next              | `tour`, `next`                         |
+| `classes`          | 1024 × 761 | dark  | `21-classes`         | Class diagram, 20 types                  | `type-class`                           |
+| `classes-light`    | 1024 × 761 | light | `28-classes-light`   | Class diagram, 20 types                  | `type-class`                           |
+| `type`             | 1024 × 761 | dark  | None                 | Class diagram, click the Order type      | `type-class`, `select-c0`              |
+| `entities-tablet`  | 736 × 755  | light | `29-tablet-entities` | Entity relationships, not made yet       | `type-erd`                             |
+| `sequence`         | 1024 × 761 | dark  | `25-sequence`        | Sequence, 4 messages                     | `type-sequence`                        |
+| `message`          | 1024 × 761 | dark  | `30-message`         | Sequence, message 2                      | `type-sequence`, `select-m2`           |
+| `message-phone`    | 390 × 780  | dark  | None                 | Sequence, message 2                      | `toggle`, `type-sequence`, `select-m2` |
+| `stale`            | 1024 × 761 | dark  | None                 | File dependencies made from an older map | None                                   |
+| `unavailable`      | 1024 × 761 | dark  | None                 | Entity relationships                     | None                                   |
+| `missing`          | 1024 × 761 | dark  | None                 | Activity, not made yet                   | None                                   |
+| `making`           | 1024 × 761 | dark  | None                 | Activity, being made                     | None                                   |
+| `remaking`         | 1024 × 761 | dark  | None                 | File dependencies, being made again      | None                                   |
+| `remaking-phone`   | 390 × 780  | dark  | None                 | File dependencies, being made again      | None                                   |
+| `needs-story`      | 1024 × 761 | dark  | None                 | Use cases, the map has no story          | None                                   |
+| `making-story`     | 1024 × 761 | dark  | None                 | Use cases, the story being written       | None                                   |
+| `stopped`          | 1024 × 761 | dark  | None                 | Activity, stopped                        | None                                   |
+| `make-failed`      | 1024 × 761 | light | None                 | Deployment could not be made             | None                                   |
+| `failure`          | 1024 × 761 | dark  | None                 | A repository whose generation fails      | None                                   |
+| `private`          | 1024 × 761 | dark  | None                 | An invented private repository           | None                                   |
 
 A state that shows a run in progress gets an answer that never comes, and its clock is hidden.
 
@@ -90,16 +95,15 @@ Each state waits for its content, then for the fonts, then until two pictures in
 
 ## Known gaps
 
-Recorded on 2026-12-23 at the `canvas` commit `7bbdf19` and updated with the workspace shell (#57), the grouped sidebar (#58), the phone drawer (#59), the states of a diagram type (#60) and the map navigator (#61). The issue that closes a gap should remove its row.
+Recorded on 2026-12-23 at the `canvas` commit `7bbdf19` and updated with the workspace shell (#57), the grouped sidebar (#58), the phone drawer (#59), the states of a diagram type (#60), the map navigator (#61) and the index and selected parts (#62). The issue that closes a gap should remove its row.
 
-| Area             | Design                                     | App today                                                                              |
-| ---------------- | ------------------------------------------ | -------------------------------------------------------------------------------------- |
-| Section picker   | A menu beside the title                    | Under the buttons beside the title, over the drawing                                   |
-| Title            | Counts for every type                      | Counts for the architecture map only                                                   |
-| Selected part    | Outlined, with a compact panel             | The others are dimmed. The panel holds the whole story card                            |
-| Tour             | Compact panel, End tour in the header      | Step inside the story card, opened with Story. The part it describes can be off screen |
-| Sequence message | Numbered buttons and a highlighted message | A list under Details. The message is not highlighted                                   |
-| Header           | Index and Take tour                        | Menu. Index and Take tour are not built                                                |
+| Area           | Design                                | App today                                                                                                                                                                 |
+| -------------- | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Section picker | A menu beside the title               | Under the buttons beside the title, over the drawing                                                                                                                      |
+| Title          | Counts for every type                 | Counts for the architecture map only                                                                                                                                      |
+| Tour           | Compact panel, End tour in the header | Step inside the story card, opened with Story. The part it describes can be off screen                                                                                    |
+| Header         | Index and Take tour                   | Index and Menu. Take tour is not built                                                                                                                                    |
+| Index          | For all types, without a filter       | Has a filter. Missing for the five types that store no parts: C4 containers, Deployment, Folder map, File dependencies and Data flow. Their boxes link to files as before |
 
 ## Why the records cannot reach the live site
 

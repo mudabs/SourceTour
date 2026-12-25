@@ -64,6 +64,7 @@ export function DiagramExport({
     }
     function escape(event: KeyboardEvent) {
       if (event.key !== "Escape") return;
+      event.preventDefault();
       setPointerMotion(false);
       setOpen(false);
       trigger.current?.focus();
