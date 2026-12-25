@@ -489,15 +489,34 @@ export function useMermaidViewport({
 
   /** Moves to the part just selected, in the room its details leave. */
   const revealSelection = useCallback(() => {
-    const view = viewStateRef.current;
     const layer = interactionLayerRef.current;
-    if (!view || !layer || !diagramRef.current?.querySelector(SELECTED)) return;
+    const svgElement = diagramRef.current?.querySelector("svg");
+    if (!viewStateRef.current || !layer || !svgElement) return;
+    const area = getDrawnArea(
+      svgElement,
+      svgElement.querySelectorAll(SELECTED),
+      viewStateRef.current,
+    );
     const room = getViewportBounds(layer);
-    if (room.width <= 0 || room.height <= 0) return;
-    viewStateRef.current = moveToRoom(view, roomRef.current, room, fitPadding);
+    if (!area || room.width <= 0 || room.height <= 0) return;
+    const view = moveToRoom(
+      viewStateRef.current,
+      roomRef.current,
+      room,
+      fitPadding,
+    );
+    viewStateRef.current = view;
     roomRef.current = room;
-    focusDiagram();
-  }, [fitPadding, focusDiagram]);
+    // No closer than it takes to read, so what is around it stays in view.
+    showPoint(
+      area.x + area.width / 2,
+      area.y + area.height / 2,
+      Math.max(
+        view.scale,
+        getReadableScale(view.fitScale, getDiagramFontSize(svgElement)),
+      ),
+    );
+  }, [fitPadding, showPoint]);
 
   const scaleDiagramForReading = useCallback(() => {
     const containerElement = interactionLayerRef.current;

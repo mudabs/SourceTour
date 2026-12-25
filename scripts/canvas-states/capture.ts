@@ -173,9 +173,11 @@ const making =
     await open(page);
     await clickButton(page, button);
     await page.waitForSelector(`::-p-text(${result})`);
-    // The clock counts on: its digits would change the picture every second.
+    // The clock counts on: its digits, and their width, would change the
+    // picture every second.
     await page.addStyleTag({
-      content: '[aria-label$="seconds elapsed"] { visibility: hidden }',
+      content:
+        '[aria-label$="seconds elapsed"] { visibility: hidden; flex: none; width: 3em }',
     });
   };
 const stopped: Steps = async (page) => {
