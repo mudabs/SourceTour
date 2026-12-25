@@ -2,6 +2,7 @@ import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { PointerEvent as ReactPointerEvent } from "react";
 
+import type { KeptViews } from "~/components/mermaid-diagram-helpers";
 import { useMermaidViewport } from "~/hooks/use-mermaid-viewport";
 
 const CONTAINER_BOUNDS = {
@@ -306,5 +307,255 @@ describe("viewport geometry and motion", () => {
     act(() => resize());
     expect(place().top).toBeGreaterThanOrEqual(0);
     expect(place().bottom).toBeLessThanOrEqual(300);
+  });
+});
+
+/** A 1000 by 4000 drawing with two sections, or with the clusters given. */
+const SECTIONS = `
+  <g class="cluster"><rect data-area="100 200 300 400" /><g class="cluster-label">Web  app</g></g>
+  <g class="cluster"><rect data-area="500 3000 400 300" /><g class="cluster-label"><text><tspan class="text-outer-tspan">Storage</tspan><tspan class="text-outer-tspan">[Data]</tspan></text></g></g>`;
+
+function setupDrawing({
+  views,
+  drawing = "flowchart TD",
+  clusters = SECTIONS,
+  bounds = CONTAINER_BOUNDS,
+}: {
+  views?: KeptViews;
+  drawing?: string;
+  clusters?: string;
+  bounds?: DOMRect;
+} = {}) {
+  let resize = () => {};
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      constructor(callback: () => void) {
+        resize = callback;
+      }
+      observe() {}
+      disconnect() {}
+    },
+  );
+  vi.stubGlobal("matchMedia", () => ({ matches: true }));
+  vi.stubGlobal("requestAnimationFrame", (draw: () => void) => {
+    draw();
+    return 1;
+  });
+  const { rerender, result, unmount } = renderHook(
+    ({ renderVersion }: { renderVersion: number }) =>
+      useMermaidViewport({
+        fitPadding: 24,
+        fitToContainer: false,
+        renderVersion,
+        views,
+        zoomingEnabled: true,
+      }),
+    { initialProps: { renderVersion: 0 } },
+  );
+  const layer = document.createElement("div");
+  let room = bounds;
+  layer.getBoundingClientRect = () => room;
+  const diagram = document.createElement("div");
+  diagram.innerHTML = `<svg viewBox="0 0 1000 4000">${clusters}</svg>`;
+  // Elements are where the transform puts them, as in a browser.
+  const place = (x: number, y: number, width: number, height: number) => {
+    const view = diagram.style.transform
+      ? readView(diagram)
+      : { x: 0, y: 0, scale: 1 };
+    return room.width === 0
+      ? new DOMRect()
+      : new DOMRect(
+          view.x + x * view.scale,
+          view.y + y * view.scale,
+          width * view.scale,
+          height * view.scale,
+        );
+  };
+  diagram.querySelector("svg")!.getBoundingClientRect = () =>
+    place(0, 0, 1000, 4000);
+  for (const part of diagram.querySelectorAll<SVGElement>("[data-area]")) {
+    const area = part.dataset.area!.split(" ").map(Number) as [
+      number,
+      number,
+      number,
+      number,
+    ];
+    part.getBoundingClientRect = () => place(...area);
+  }
+  result.current.containerRef.current = layer;
+  result.current.interactionLayerRef.current = layer;
+  result.current.diagramRef.current = diagram;
+  act(() => result.current.prepareForRender(drawing));
+  act(() => rerender({ renderVersion: 1 }));
+  /** The point of the drawing in the middle of the room, and the zoom. */
+  const middle = () => {
+    const view = readView(diagram);
+    return [
+      Math.round((room.width / 2 - view.x) / view.scale),
+      Math.round((room.height / 2 - view.y) / view.scale),
+      Number(view.scale.toFixed(3)),
+    ];
+  };
+  return {
+    result,
+    diagram,
+    middle,
+    unmount,
+    resizeTo: (width: number, height: number) => {
+      room = { ...CONTAINER_BOUNDS, width, height };
+      act(() => resize());
+    },
+  };
+}
+
+describe("sections and the overview", () => {
+  it("moves to a section, follows a drag to another, and shows all with Fit", () => {
+    const { result, middle } = setupDrawing();
+    expect(result.current.sections.map(({ label }) => label)).toEqual([
+      "Web app",
+      "Storage [Data]",
+    ]);
+    act(() => result.current.showSection(1));
+    expect(middle()).toEqual([689, 3150, 1.22]);
+    expect(result.current.section).toBe(1);
+    expect(result.current.formattedZoom).toBe("122%");
+
+    vi.useFakeTimers();
+    try {
+      const drag = (type: "Down" | "Move" | "Up", clientY: number) =>
+        act(() =>
+          result.current[`handlePointer${type}`](
+            createTouchPointerEvent({ pointerId: 1, clientX: 500, clientY }),
+          ),
+        );
+      drag("Down", 0);
+      drag("Move", 3200);
+      drag("Up", 3200);
+      act(() => vi.runAllTimers());
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(result.current.section).toBe(0);
+
+    act(() => result.current.fitDiagram(true, true));
+    expect(middle()).toEqual([500, 2000, 0.138]);
+    expect(result.current.section).toBeNull();
+  });
+
+  it("leaves out unnamed groups and a group around the others", () => {
+    const { result } = setupDrawing({
+      clusters: `<g class="cluster"><rect data-area="0 0 1000 4000" /><g class="cluster-label">System</g></g>
+        <g class="cluster"><rect data-area="0 0 50 50" /><g class="cluster-label"> </g></g>${SECTIONS}`,
+    });
+    expect(result.current.sections.map(({ label }) => label)).toEqual([
+      "Web app",
+      "Storage [Data]",
+    ]);
+  });
+
+  it("focuses the selected part, else the section in view, else the start", () => {
+    const { result, diagram, middle } = setupDrawing();
+    act(() => result.current.fitDiagram(false, true));
+    act(() => result.current.focusDiagram());
+    expect(middle()).toEqual([311, 400, 1.22]);
+
+    diagram
+      .querySelectorAll("[data-area]")[1]!
+      .setAttribute("aria-pressed", "true");
+    act(() => result.current.focusDiagram());
+    expect(middle()).toEqual([689, 3150, 1.22]);
+
+    const plain = setupDrawing({ clusters: "" });
+    const start = plain.middle();
+    act(() => plain.result.current.stepZoom(2));
+    expect(plain.middle()).not.toEqual(start);
+    act(() => plain.result.current.focusDiagram());
+    expect(plain.middle()).toEqual(start);
+    expect(plain.result.current.section).toBeNull();
+  });
+
+  it("frames what is in view, and goes where the overview is clicked", () => {
+    const { result, middle } = setupDrawing();
+    const frame = document.createElement("i");
+    result.current.frameRef.current = frame;
+    act(() => result.current.fitDiagram(false, true));
+    const inset = () =>
+      (["left", "top", "right", "bottom"] as const).map((side) =>
+        Number.parseFloat(frame.style[side]),
+      );
+    expect(inset()).toEqual([0, 0, 0, 0]);
+
+    act(() => result.current.showOverviewPoint(0.5, 0.5));
+    const [x, y, scale] = middle() as [number, number, number];
+    expect([x, y]).toEqual([500, 2000]);
+    const [, top, , bottom] = inset() as [number, number, number, number];
+    expect(top).toBeCloseTo(bottom);
+    expect(100 - top - bottom).toBeCloseTo((600 / scale / 4000) * 100);
+  });
+});
+
+describe("coming back to a drawing", () => {
+  it("restores where the reader left it, also in other room", () => {
+    const views: KeptViews = new Map();
+    const first = setupDrawing({ views });
+    act(() => first.result.current.showSection(1));
+    const left = first.middle();
+    first.unmount();
+
+    const again = setupDrawing({ views });
+    expect(again.middle()).toEqual(left);
+    expect(again.result.current.section).toBe(1);
+    again.unmount();
+
+    const smaller = setupDrawing({
+      views,
+      bounds: { ...CONTAINER_BOUNDS, width: 600, height: 400 },
+    });
+    expect(smaller.middle()).toEqual(left);
+  });
+
+  it("keeps the restored view within the drawing's bounds", () => {
+    const views: KeptViews = new Map();
+    const first = setupDrawing({
+      views,
+      bounds: { ...CONTAINER_BOUNDS, width: 300, height: 300 },
+    });
+    act(() => first.result.current.stepZoom(1.5));
+    act(() => first.result.current.showOverviewPoint(0, 0));
+    first.unmount();
+    const { diagram } = setupDrawing({ views });
+    const { x, y } = readView(diagram);
+    expect(x).toBeLessThanOrEqual(160);
+    expect(y).toBeLessThanOrEqual(160);
+  });
+
+  it("starts clean for another drawing, and when the view was never moved", () => {
+    const views: KeptViews = new Map();
+    const first = setupDrawing({ views });
+    const start = first.middle();
+    expect(views.size).toBe(0);
+    act(() => first.result.current.showSection(1));
+    first.unmount();
+    expect(setupDrawing({ views, drawing: "changed" }).middle()).toEqual(start);
+  });
+
+  it("fits the whole drawing again after Fit, in whatever room there is", () => {
+    const views: KeptViews = new Map();
+    const first = setupDrawing({ views });
+    act(() => first.result.current.fitDiagram(true, true));
+    first.resizeTo(800, 448);
+    expect(first.middle()).toEqual([500, 2000, 0.1]);
+    first.unmount();
+    expect(setupDrawing({ views }).middle()).toEqual([500, 2000, 0.138]);
+  });
+
+  it("finds the sections once a hidden drawing is shown", () => {
+    const { result, resizeTo } = setupDrawing({
+      bounds: { ...CONTAINER_BOUNDS, width: 0, height: 0 },
+    });
+    expect(result.current.sections).toEqual([]);
+    resizeTo(1000, 600);
+    expect(result.current.sections).toHaveLength(2);
   });
 });

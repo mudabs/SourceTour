@@ -231,8 +231,36 @@ function sequenceRecord() {
   });
 }
 
+/** The map's groups and connections as src/server/diagram-kinds draws them. */
+function containerRecord() {
+  const box = ([id, label, group]: (typeof NODES)[number]) => {
+    const text = `${label}<br/>[Container]`;
+    return group === "data" ? `n_${id}[("${text}")]` : `n_${id}["${text}"]`;
+  };
+  return record("c4-container", {
+    mermaid: [
+      "flowchart TD",
+      `  subgraph system["${PUBLIC_REPO}<br/>[Software system]"]`,
+      ...GROUPS.flatMap(([id, name]) => [
+        `    subgraph b_${id}["${name}"]`,
+        ...NODES.filter((node) => node[2] === id).map(box),
+        "    end",
+        `    style b_${id} stroke-dasharray:6 4`,
+      ]),
+      "  end",
+      ...NODES.filter((node) => !node[2]).map(box),
+      ...EDGES.map(
+        ([from, to, label]) => `  n_${from} -->|"${label}"| n_${to}`,
+      ),
+    ].join("\n"),
+    summary: "The parts of the map inside and outside the system.",
+  });
+}
+
 function kindAnswer(kind: unknown): DiagramKindResponse {
   switch (kind) {
+    case "c4-container":
+      return { status: "ready", stale: false, record: containerRecord() };
     case "class":
       return { status: "ready", stale: false, record: classRecord() };
     case "sequence":

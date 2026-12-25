@@ -1,6 +1,6 @@
 "use client";
 
-import { Minus, Plus, ScanSearch } from "lucide-react";
+import { Minus, Plus, Scan, ScanEye } from "lucide-react";
 
 const CONTROL =
   "flex h-9 items-center justify-center rounded-sm transition-colors duration-150 hover:bg-[hsl(var(--neo-subtle))] disabled:cursor-not-allowed disabled:opacity-[0.38]";
@@ -9,6 +9,7 @@ interface MermaidDiagramToolbarProps {
   formattedZoom: string;
   isPanZoomReady: boolean;
   onFit: () => void;
+  onFocus: () => void;
   onZoomIn: () => void;
   onZoomOut: () => void;
 }
@@ -17,6 +18,7 @@ export function MermaidDiagramToolbar({
   formattedZoom,
   isPanZoomReady,
   onFit,
+  onFocus,
   onZoomIn,
   onZoomOut,
 }: MermaidDiagramToolbarProps) {
@@ -58,8 +60,21 @@ export function MermaidDiagramToolbar({
           className={`${CONTROL} gap-2 px-[11px] text-[13px] font-semibold`}
           onClick={onFit}
         >
-          <ScanSearch size={16} aria-hidden="true" />
-          Fit
+          <Scan size={16} aria-hidden="true" />
+          Fit map
+        </button>
+        <span
+          aria-hidden="true"
+          className="mx-1 h-5 w-px bg-[hsl(var(--input))]"
+        />
+        <button
+          type="button"
+          disabled={!isPanZoomReady}
+          className={`${CONTROL} min-w-9 gap-2 px-[9px] text-[13px] font-semibold`}
+          onClick={onFocus}
+        >
+          <ScanEye size={16} aria-hidden="true" />
+          <span className="max-[700px]:sr-only">Focus</span>
         </button>
       </div>
     </div>

@@ -15,6 +15,7 @@ import {
   DIAGRAM_KIND_OPTIONS,
   type DiagramKindOption,
 } from "~/features/diagram/kinds";
+import type { KeptViews } from "~/components/mermaid-diagram-helpers";
 import { NO_STORED_MAP } from "~/features/diagram/view-link";
 import { useViewLink } from "~/hooks/use-view-link";
 import { GenerationAuditPanel } from "~/components/generation-audit-panel";
@@ -91,6 +92,8 @@ export function RepositoryWorkspace({
   const [panel, setPanel] = useState<"detail" | "info" | "video" | null>(null);
   const [selectedKind, setKind] = useState<DiagramKindOption | null>(null);
   const [kindDiagram, setKindDiagram] = useState<string | null>(null);
+  // Coming back to a type finds its drawing where the reader left it.
+  const [views] = useState<KeptViews>(() => new Map());
   const [linkedView, clearLinkedView] = useViewLink();
   useEffect(() => {
     if (!linkedView) return;
@@ -257,6 +260,7 @@ export function RepositoryWorkspace({
                 >
                   <MermaidChart
                     chart={layer.diagram}
+                    views={views}
                     onRenderComplete={candidate ? complete : undefined}
                     onRenderError={candidate ? fail : undefined}
                   />
@@ -274,6 +278,7 @@ export function RepositoryWorkspace({
               onDetailOpen={openDetail}
               onDetailClose={closePanel}
               onDiagram={setKindDiagram}
+              views={views}
             />
           ) : (
             <WorkspacePanel

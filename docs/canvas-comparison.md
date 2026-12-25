@@ -45,6 +45,12 @@ The public repository is `/canvas-sample/atlas`, the private one `/canvas-sample
 | `map-phone`       | 390 × 650  | dark  | `08-phone`           | Public repository                        | None                         |
 | `drawer-phone`    | 390 × 780  | dark  | `07-picker`          | Show all diagrams                        | `toggle`                     |
 | `chosen-phone`    | 390 × 780  | dark  | None                 | Show all diagrams, Class diagram         | `toggle`, `type-class`       |
+| `section`         | 1024 × 761 | dark  | None                 | Navigator, Order service                 | `navigator`, `jump-1`        |
+| `sections`        | 1024 × 761 | dark  | `09-sections`        | Navigator, Order service, still open     | `navigator`                  |
+| `sections-tablet` | 736 × 755  | light | None                 | Navigator, Order service, still open     | `navigator`                  |
+| `sections-phone`  | 390 × 780  | dark  | None                 | Navigator, Order service, opened again   | `navigator`                  |
+| `fit`             | 1024 × 761 | dark  | `10-fit`             | Fit map                                  | `fit`                        |
+| `containers`      | 1024 × 761 | dark  | `17-containers`      | C4 containers                            | `type-containers`            |
 | `selected`        | 1024 × 761 | dark  | `12-source`          | Click the Basket part                    | `select-diagram_hook`        |
 | `selected-tablet` | 736 × 755  | dark  | None                 | Click the Basket part                    | `select-diagram_hook`        |
 | `selected-phone`  | 390 × 780  | dark  | None                 | Click the Basket part                    | `select-diagram_hook`        |
@@ -84,12 +90,11 @@ Each state waits for its content, then for the fonts, then until two pictures in
 
 ## Known gaps
 
-Recorded on 2026-12-23 at the `canvas` commit `7bbdf19` and updated with the workspace shell (#57), the grouped sidebar (#58), the phone drawer (#59) and the states of a diagram type (#60). The issue that closes a gap should remove its row.
+Recorded on 2026-12-23 at the `canvas` commit `7bbdf19` and updated with the workspace shell (#57), the grouped sidebar (#58), the phone drawer (#59), the states of a diagram type (#60) and the map navigator (#61). The issue that closes a gap should remove its row.
 
 | Area             | Design                                     | App today                                                                              |
 | ---------------- | ------------------------------------------ | -------------------------------------------------------------------------------------- |
-| Diagram controls | Zoom, Fit map and Focus                    | No Focus                                                                               |
-| Section picker   | A menu beside the title                    | None. Story, Info, Export and Regenerate are there, as icons below 1024 px             |
+| Section picker   | A menu beside the title                    | Under the buttons beside the title, over the drawing                                   |
 | Title            | Counts for every type                      | Counts for the architecture map only                                                   |
 | Selected part    | Outlined, with a compact panel             | The others are dimmed. The panel holds the whole story card                            |
 | Tour             | Compact panel, End tour in the header      | Step inside the story card, opened with Story. The part it describes can be off screen |

@@ -15,6 +15,7 @@ import type {
   DiagramKindRecord,
   DiagramKindResponse,
 } from "~/features/diagram/kinds";
+import type { KeptViews } from "~/components/mermaid-diagram-helpers";
 import { ActivityMark } from "./activity-mark";
 import { ElapsedTime, useGenerationClock } from "./generation-status";
 import { loadDiagramRenderer } from "./load-diagram-renderer";
@@ -122,6 +123,7 @@ export function RepositoryDiagramKind({
   onDetailOpen,
   onDetailClose,
   onDiagram,
+  views,
 }: {
   repository: string;
   kind: DiagramKindOption;
@@ -132,6 +134,7 @@ export function RepositoryDiagramKind({
   onDetailClose: () => void;
   /** The Mermaid source being shown, for Export; null while there is none. */
   onDiagram: (mermaid: string | null) => void;
+  views: KeptViews;
 }) {
   const [step, setStep] = useState<Step>({ phase: "loading" });
   // The drawing stays, with its details and export, until its replacement is drawn.
@@ -467,6 +470,7 @@ export function RepositoryDiagramKind({
             >
               <MermaidChart
                 chart={layer.record.mermaid}
+                views={views}
                 selectable={visible ? selectable : undefined}
                 selectedId={visible ? selected : null}
                 onSelect={selectFromDiagram}
