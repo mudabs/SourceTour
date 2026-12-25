@@ -1,10 +1,8 @@
 import "server-only";
 
 import { z } from "zod";
-import {
-  normalizeDiagramText,
-  type DiagramGraph,
-} from "~/features/diagram/graph";
+import type { DiagramGraph } from "~/features/diagram/graph";
+import { normalizeDiagramText } from "~/features/diagram/text";
 import type { RepositoryPathType } from "~/server/generate/github";
 import {
   getGenerationProvider,

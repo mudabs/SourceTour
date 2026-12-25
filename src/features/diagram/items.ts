@@ -1,6 +1,7 @@
-import { normalizeDiagramText, type DiagramGraph } from "./graph";
+import type { DiagramGraph } from "./graph";
 import type { DiagramKindOption, DiagramKindRecord } from "./kinds";
 import { diagramSourceLinks } from "./readout";
+import { normalizeDiagramText } from "./text";
 
 export interface DiagramItemFile {
   path: string;
