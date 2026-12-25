@@ -108,6 +108,7 @@ export function RepositoryWorkspace({
   >(null);
   const [selectedKind, setKind] = useState<DiagramKindOption | null>(null);
   const [record, setRecord] = useState<DiagramKindRecord | null>(null);
+  const [recordDrawn, setRecordDrawn] = useState(false);
   const [story, setStory] = useState<DiagramStory | null>(null);
   const [step, setStep] = useState(0);
   // Coming back to a type finds its drawing where the reader left it.
@@ -183,7 +184,13 @@ export function RepositoryWorkspace({
     onCancel();
   };
   const graph = presented?.state.graph;
-  const kindDiagram = record?.mermaid ?? null;
+  const showRecord = useCallback(
+    (shown: DiagramKindRecord | null, drawn: boolean) => {
+      setRecord(shown);
+      setRecordDrawn(drawn);
+    },
+    [],
+  );
   const items = useMemo(() => {
     if (!kindsReady) return NO_ITEMS;
     if (kind) return record ? kindItems(kind, record) : NO_ITEMS;
@@ -303,11 +310,12 @@ export function RepositoryWorkspace({
             {toolbarVisible && (
               <RepositoryToolbar
                 repository={repository}
-                diagram={kind ? (kindDiagram ?? "") : result.diagram}
+                view={kind?.id}
+                diagram={kind ? (record?.mermaid ?? "") : result.diagram}
                 detail={{
                   ...toggle("detail", detailId),
                   label: kind ? "Details" : "Story",
-                  disabled: kind ? !kindDiagram : !kindsReady,
+                  disabled: kind ? !record : !kindsReady,
                 }}
                 info={infoPanel}
                 video={video ? videoPanel : undefined}
@@ -316,7 +324,7 @@ export function RepositoryWorkspace({
                 regenerateRef={regenerate}
                 getSvg={getSvg}
                 pending={!presented}
-                exportDisabled={Boolean(kind) && !kindDiagram}
+                exportDisabled={Boolean(kind) && !(record && recordDrawn)}
                 readme={kind ? undefined : readme}
               />
             )}
@@ -363,7 +371,7 @@ export function RepositoryWorkspace({
               detailId={detailId}
               detailOpen={panel === "detail"}
               onDetailClose={closePanel}
-              onRecord={setRecord}
+              onRecord={showRecord}
               items={items}
               selectable={selectable}
               selection={selection}

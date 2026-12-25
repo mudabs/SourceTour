@@ -35,6 +35,8 @@ interface Drawing {
   run: number;
   stale: boolean;
   record: DiagramKindRecord;
+  /** It is on the screen, not only on its way. */
+  drawn: boolean;
 }
 
 /** What a reader starts: the diagram, or the story first and then the diagram. */
@@ -136,8 +138,8 @@ export function RepositoryDiagramKind({
   detailId: string;
   detailOpen: boolean;
   onDetailClose: () => void;
-  /** The record being shown, for the index and Export; null while there is none. */
-  onRecord: (record: DiagramKindRecord | null) => void;
+  /** The record being shown, for the index, and whether it is drawn, for Export; null while there is none. */
+  onRecord: (record: DiagramKindRecord | null, drawn: boolean) => void;
   /** The parts of that record, and the one whose details are open. */
   items: DiagramItems;
   selectable: ReadonlyMap<string, string>;
@@ -182,7 +184,12 @@ export function RepositoryDiagramKind({
     if ("error" in answer)
       setStep({ phase: "error", task: "read", message: answer.error });
     else if (answer.status === "ready") {
-      setDrawing({ run: 0, stale: answer.stale, record: answer.record });
+      setDrawing({
+        run: 0,
+        stale: answer.stale,
+        record: answer.record,
+        drawn: false,
+      });
       setStep({ phase: "ready" });
     } else setStep(toStep(answer));
   }, [begin, request]);
@@ -221,6 +228,7 @@ export function RepositoryDiagramKind({
       run: (drawing?.run ?? 0) + 1,
       stale: answer.stale,
       record: answer.record,
+      drawn: false,
     };
     if (drawing) {
       setReplacement(made);
@@ -239,8 +247,12 @@ export function RepositoryDiagramKind({
         step.phase === "making" && step.task === "story" ? "story" : "generate",
     });
   };
+  const drawn = () =>
+    setDrawing((shown) =>
+      shown && !shown.drawn ? { ...shown, drawn: true } : shown,
+    );
   const replaced = () => {
-    setDrawing(replacement);
+    setDrawing(replacement && { ...replacement, drawn: true });
     setReplacement(null);
     setStep({ phase: "ready" });
   };
@@ -272,10 +284,11 @@ export function RepositoryDiagramKind({
   }, [making]);
 
   const shown = drawing?.record ?? null;
+  const shownDrawn = drawing?.drawn ?? false;
   useEffect(() => {
-    onRecord(shown);
-    return () => onRecord(null);
-  }, [shown, onRecord]);
+    onRecord(shown, shownDrawn);
+  }, [shown, shownDrawn, onRecord]);
+  useEffect(() => () => onRecord(null, false), [onRecord]);
 
   const makeButton = (text: string, task: Make | "read") => (
     <button
@@ -459,7 +472,7 @@ export function RepositoryDiagramKind({
                 selectable={visible ? selectable : undefined}
                 selection={visible ? selection : null}
                 onSelect={(part) => onSelect(part, "drawing")}
-                onRenderComplete={visible ? undefined : replaced}
+                onRenderComplete={visible ? drawn : replaced}
                 onRenderError={visible ? undefined : notReplaced}
               />
             </div>

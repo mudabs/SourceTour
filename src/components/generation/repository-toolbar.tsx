@@ -42,6 +42,7 @@ function PanelButton({
 /** What can be done with the diagram on the stage, in one compact group. */
 export function RepositoryToolbar({
   repository,
+  view,
   diagram,
   detail,
   info,
@@ -55,6 +56,8 @@ export function RepositoryToolbar({
   readme,
 }: {
   repository: string;
+  /** The type shown instead of the map. */
+  view?: string;
   diagram: string;
   detail: PanelToggle & { label: string };
   info: PanelToggle;
@@ -90,6 +93,8 @@ export function RepositoryToolbar({
         pending={pending}
       />
       <DiagramExport
+        // Another type closes the menu and drops what it said about this one.
+        key={view}
         repository={repository}
         diagram={diagram}
         getSvg={getSvg}
@@ -104,7 +109,9 @@ export function RepositoryToolbar({
         title={
           regenerateDisabled
             ? "Regeneration is disabled for example repositories."
-            : "Regenerate"
+            : view
+              ? "Regenerate the architecture map"
+              : "Regenerate"
         }
         onClick={onRegenerate}
       >

@@ -41,7 +41,9 @@ describe("diagram export", () => {
     open();
     fireEvent.click(screen.getByRole("button", { name: "Copy Mermaid" }));
     expect(screen.queryByText("Mermaid copied")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Copy Mermaid" })).toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: "Copy Mermaid" }),
+    ).toHaveAttribute("aria-disabled", "true");
     resolve();
     expect(await screen.findByRole("status")).toHaveTextContent(
       "Mermaid copied",
@@ -89,6 +91,35 @@ describe("diagram export", () => {
     );
     expect(await screen.findByRole("status")).toHaveTextContent(
       "Download failed. Try again.",
+    );
+  });
+
+  it("tries a failed download again from the same button, which keeps the focus", async () => {
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    exportPng.mockRejectedValueOnce(new Error("encode failed"));
+    let finish!: () => void;
+    exportPng.mockReturnValueOnce(new Promise<void>((done) => (finish = done)));
+    render(
+      <DiagramExport
+        repository="acme/demo"
+        diagram="A-->B"
+        getSvg={() => svg}
+      />,
+    );
+    open();
+    const download = screen.getByRole("button", { name: "Download PNG" });
+    download.focus();
+    fireEvent.click(download);
+    expect(download).not.toHaveAttribute("disabled");
+    expect(await screen.findByRole("status")).toHaveTextContent("Try again.");
+    fireEvent.click(download);
+    // Pressed again while it is made: one file, not two.
+    fireEvent.click(download);
+    expect(exportPng).toHaveBeenCalledTimes(2);
+    expect(download).toHaveFocus();
+    finish();
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      "PNG downloaded",
     );
   });
 

@@ -97,8 +97,10 @@ export function standaloneSvg(
     clone.style.removeProperty(property);
   }
   // An element selected on the page is not selected in the picture.
-  for (const element of clone.querySelectorAll("[aria-pressed]")) {
-    element.removeAttribute("aria-pressed");
+  for (const mark of ["aria-pressed", "data-selected"]) {
+    for (const element of clone.querySelectorAll(`[${mark}]`)) {
+      element.removeAttribute(mark);
+    }
   }
   if (!clone.getAttribute("viewBox")) {
     clone.setAttribute("viewBox", `0 0 ${width} ${height}`);
