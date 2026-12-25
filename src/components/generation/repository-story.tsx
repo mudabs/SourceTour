@@ -1,12 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import {
-  BookOpen,
-  ChevronLeft,
-  ChevronRight,
-  ExternalLink,
-} from "lucide-react";
+import { BookOpen, ChevronRight } from "lucide-react";
 
 import styles from "./story.module.css";
 
@@ -21,7 +16,7 @@ export type StoryParts = Record<
   { text: string; grounded: boolean; evidence: StoryEvidence[] }
 >;
 
-interface DiagramStory {
+export interface DiagramStory {
   summary: string;
   ref: string;
   steps: {
@@ -35,58 +30,25 @@ interface DiagramStory {
 
 type Phase = "idle" | "loading" | "missing" | "generating" | "ready" | "error";
 
-const NODE_ID = /-flowchart-node_([a-z][a-z0-9_]*)-\d+$/;
-const FOCUS = "rd-story-focus";
-const DIMMED = "rd-story-dimmed";
-
-function nodeElements(svg: SVGSVGElement, nodeId: string): Element[] {
-  return [
-    ...svg.querySelectorAll(`g.node[id*="-flowchart-node_${nodeId}-"]`),
-  ].filter((element) => NODE_ID.exec(element.id)?.[1] === nodeId);
-}
-
-function Evidence({ items }: { items: StoryEvidence[] }) {
-  if (items.length === 0) return null;
-  return (
-    <ul className={styles.evidence}>
-      {items.map((item) => (
-        <li key={item.path}>
-          <a href={item.url} target="_blank" rel="noopener noreferrer">
-            {item.path}
-            <ExternalLink aria-hidden size={12} />
-          </a>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
 /**
- * The story of a stored diagram: a plain summary and a guided tour that highlights the parts it talks about. Its
+ * The story of a stored diagram: a plain summary, and where its guided tour (diagram-tour.tsx) starts. Its
  * explanation of each part shows with that part (diagram-inspector.tsx). Made on request and kept with the diagram.
  */
 export function RepositoryStory({
   repository,
-  getSvg,
   enabled,
-  open,
-  onParts,
-  startTour = false,
+  onStory,
+  onTour,
 }: {
   repository: string;
-  getSvg: () => SVGSVGElement | null;
   enabled: boolean;
-  /** Whether the panel this sits in is showing. */
-  open: boolean;
-  /** The explanations of the story shown here; null while there is none. */
-  onParts: (parts: StoryParts | null) => void;
-  /** Open the tour as soon as there is a story. */
-  startTour?: boolean;
+  /** The story shown here; null while there is none. */
+  onStory: (story: DiagramStory | null) => void;
+  onTour: () => void;
 }) {
   const [phase, setPhase] = useState<Phase>("idle");
   const [story, setStory] = useState<DiagramStory | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [step, setStep] = useState<number | null>(null);
   const [owner, repo] = repository.split("/");
 
   const request = useCallback(
@@ -123,10 +85,6 @@ export function RepositoryStory({
       .catch(() => setPhase("missing"));
   }, [enabled, phase, request]);
 
-  useEffect(() => {
-    if (startTour && story) setStep(0);
-  }, [startTour, story]);
-
   const generate = async () => {
     setPhase("generating");
     setError(null);
@@ -145,32 +103,10 @@ export function RepositoryStory({
     }
   };
 
-  // Highlight the parts the current step talks about; dim the rest.
   useEffect(() => {
-    const svg = getSvg();
-    if (!svg || !open) return;
-    svg
-      .querySelectorAll(`.${FOCUS}`)
-      .forEach((element) => element.classList.remove(FOCUS));
-    svg.classList.remove(DIMMED);
-    const ids = step !== null ? story?.steps[step]?.nodeIds : undefined;
-    if (!ids?.length) return;
-    svg.classList.add(DIMMED);
-    for (const id of ids)
-      nodeElements(svg, id).forEach((element) => element.classList.add(FOCUS));
-    return () => {
-      svg
-        .querySelectorAll(`.${FOCUS}`)
-        .forEach((element) => element.classList.remove(FOCUS));
-      svg.classList.remove(DIMMED);
-    };
-  }, [getSvg, open, step, story]);
-
-  const parts = story?.parts ?? null;
-  useEffect(() => {
-    onParts(parts);
-    return () => onParts(null);
-  }, [onParts, parts]);
+    onStory(story);
+    return () => onStory(null);
+  }, [onStory, story]);
 
   if (!enabled) return null;
   if (phase === "idle" || phase === "loading")
@@ -201,7 +137,6 @@ export function RepositoryStory({
     );
   }
 
-  const current = step !== null ? story.steps[step] : null;
   return (
     <section className={styles.card} aria-label="Story">
       <div className={styles.cardHeader}>
@@ -213,55 +148,16 @@ export function RepositoryStory({
       </div>
       <p className={styles.summary}>{story.summary}</p>
 
-      {current ? (
-        <div className={styles.step} aria-live="polite">
-          <p className={styles.stepCount}>
-            Step {step! + 1} of {story.steps.length}
-          </p>
-          <h3>{current.title}</h3>
-          <p>{current.text}</p>
-          <Evidence items={current.evidence} />
-          <div className={styles.controls}>
-            <button
-              type="button"
-              onClick={() => setStep(step! > 0 ? step! - 1 : null)}
-            >
-              <ChevronLeft aria-hidden size={16} />{" "}
-              {step === 0 ? "Summary" : "Back"}
-            </button>
-            {step! < story.steps.length - 1 ? (
-              <button
-                type="button"
-                className={styles.primary}
-                onClick={() => setStep(step! + 1)}
-              >
-                Next <ChevronRight aria-hidden size={16} />
-              </button>
-            ) : (
-              <button
-                type="button"
-                className={styles.primary}
-                onClick={() => setStep(null)}
-              >
-                Finish
-              </button>
-            )}
-          </div>
-        </div>
-      ) : (
-        <div className={styles.controls}>
-          <button
-            type="button"
-            className={styles.primary}
-            onClick={() => setStep(0)}
-          >
+      <div className={styles.controls}>
+        {story.steps.length > 0 && (
+          <button type="button" className={styles.primary} onClick={onTour}>
             Start the tour <ChevronRight aria-hidden size={16} />
           </button>
-          <span className={styles.muted}>
-            Or click any part of the diagram to see what it does.
-          </span>
-        </div>
-      )}
+        )}
+        <span className={styles.muted}>
+          Click any part of the diagram to see what it does.
+        </span>
+      </div>
     </section>
   );
 }

@@ -57,9 +57,12 @@ The public repository is `/canvas-sample/atlas`, the private one `/canvas-sample
 | `selected-private` | 1024 × 761 | light | None                 | The same part of the private repository  | None                                   |
 | `index`            | 1024 × 761 | dark  | `11-index`           | Index                                    | `index`                                |
 | `index-phone`      | 390 × 780  | dark  | None                 | Index                                    | `index`                                |
-| `tour`             | 1024 × 761 | dark  | `13-tour`            | Story, Start the tour, Next              | `tour`, `next`                         |
-| `tour-tablet`      | 736 × 755  | dark  | None                 | Story, Start the tour, Next              | `tour`, `next`                         |
-| `tour-phone`       | 390 × 775  | dark  | `15-phone-tour`      | Story, Start the tour, Next              | `tour`, `next`                         |
+| `tour`             | 1024 × 761 | dark  | `13-tour`            | Take tour, Next                          | `tour`, `next`                         |
+| `tour-tablet`      | 736 × 755  | dark  | None                 | Take tour, Next                          | `tour`, `next`                         |
+| `tour-phone`       | 390 × 775  | dark  | `15-phone-tour`      | Take tour, Next                          | `tour`, `next`                         |
+| `tour-parts-phone` | 390 × 775  | dark  | None                 | Take tour, Next to step 4, about 2 parts | `tour`, `next`                         |
+| `tour-missing`     | 1024 × 761 | light | None                 | Take tour, step 5: its part is not drawn | None                                   |
+| `story`            | 1024 × 761 | dark  | None                 | Story                                    | None                                   |
 | `classes`          | 1024 × 761 | dark  | `21-classes`         | Class diagram, 20 types                  | `type-class`                           |
 | `classes-light`    | 1024 × 761 | light | `28-classes-light`   | Class diagram, 20 types                  | `type-class`                           |
 | `type`             | 1024 × 761 | dark  | None                 | Class diagram, click the Order type      | `type-class`, `select-c0`              |
@@ -95,15 +98,14 @@ Each state waits for its content, then for the fonts, then until two pictures in
 
 ## Known gaps
 
-Recorded on 2026-12-23 at the `canvas` commit `7bbdf19` and updated with the workspace shell (#57), the grouped sidebar (#58), the phone drawer (#59), the states of a diagram type (#60), the map navigator (#61) and the index and selected parts (#62). The issue that closes a gap should remove its row.
+Recorded on 2026-12-23 at the `canvas` commit `7bbdf19` and updated with the workspace shell (#57), the grouped sidebar (#58), the phone drawer (#59), the states of a diagram type (#60), the map navigator (#61), the index and selected parts (#62) and the guided tour (#63). The issue that closes a gap should remove its row.
 
-| Area           | Design                                | App today                                                                                                                                                                 |
-| -------------- | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Section picker | A menu beside the title               | Under the buttons beside the title, over the drawing                                                                                                                      |
-| Title          | Counts for every type                 | Counts for the architecture map only                                                                                                                                      |
-| Tour           | Compact panel, End tour in the header | Step inside the story card, opened with Story. The part it describes can be off screen                                                                                    |
-| Header         | Index and Take tour                   | Index and Menu. Take tour is not built                                                                                                                                    |
-| Index          | For all types, without a filter       | Has a filter. Missing for the five types that store no parts: C4 containers, Deployment, Folder map, File dependencies and Data flow. Their boxes link to files as before |
+| Area           | Design                          | App today                                                                                                                                                                 |
+| -------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Section picker | A menu beside the title         | Under the buttons beside the title, over the drawing                                                                                                                      |
+| Title          | Counts for every type           | Counts for the architecture map only                                                                                                                                      |
+| Header         | Index and Take tour             | Also Menu. Take tour is there only on the architecture map, once it has a story                                                                                           |
+| Index          | For all types, without a filter | Has a filter. Missing for the five types that store no parts: C4 containers, Deployment, Folder map, File dependencies and Data flow. Their boxes link to files as before |
 
 ## Why the records cannot reach the live site
 

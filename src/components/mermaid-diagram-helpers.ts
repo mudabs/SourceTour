@@ -17,7 +17,7 @@ export type DiagramArea = Size & { x: number; y: number };
 export type DiagramSection = DiagramArea & { label: string };
 
 /** Where a reader left a drawing, for when they come back to it. */
-interface KeptView {
+export interface KeptView {
   view: ViewState;
   /** The room it was seen in. */
   room: Size;

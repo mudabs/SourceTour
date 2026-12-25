@@ -111,13 +111,20 @@ const fitted: Steps = async (page) => {
   await map(page);
   await clickButton(page, "Fit map");
 };
-const tour: Steps = async (page) => {
+const story: Steps = async (page) => {
   await map(page);
   await clickButton(page, "Story");
-  await clickButton(page, "Start the tour");
-  await clickButton(page, "Next");
-  await page.waitForSelector("::-p-text(Step 2 of 3)");
 };
+const tourTo =
+  (step: number): Steps =>
+  async (page) => {
+    await map(page);
+    await page.locator("#workspace-actions > button:last-child").click();
+    await page.waitForSelector('section[aria-label="Guided tour"]');
+    for (let at = 1; at < step; at++) await clickButton(page, "Next");
+    await page.waitForSelector(`::-p-text(${step} of 5)`);
+  };
+const tour = tourTo(2);
 const kind =
   (label: string, drawn = true): Steps =>
   async (page) => {
@@ -259,6 +266,9 @@ export const STATES: readonly CanvasState[] = [
   repo("tour", "13-tour", DESKTOP, tour, ["tour", "next"]),
   repo("tour-tablet", null, TABLET, tour, ["tour", "next"]),
   repo("tour-phone", "15-phone-tour", [390, 775], tour, ["tour", "next"]),
+  repo("tour-parts-phone", null, [390, 775], tourTo(4), ["tour", "next"]),
+  repo("tour-missing", null, DESKTOP, tourTo(5), null, { theme: "light" }),
+  repo("story", null, DESKTOP, story, null),
   repo("classes", "21-classes", DESKTOP, kind("Class diagram"), ["type-class"]),
   repo(
     "classes-light",

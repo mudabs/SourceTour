@@ -221,6 +221,41 @@ describe("MermaidChart", () => {
     expect(container.querySelector("[data-selected]")).toBeNull();
   });
 
+  it("marks what a tour's step is about, also in other colors, and leaves out what is not drawn", async () => {
+    const node = (id: string, name: string) =>
+      `<g class="node" id="${id}-flowchart-${name}-0"><rect /></g>`;
+    const drawn = async (id: string) => ({
+      svg: `<svg viewBox='0 0 100 100'>${node(id, "node_a")}${node(id, "node_b")}</svg>`,
+    });
+    renderMock.mockImplementationOnce(drawn).mockImplementationOnce(drawn);
+    const chart = (ids: string[] | null) => (
+      <MermaidChart
+        chart="flowchart TD"
+        zoomingEnabled={false}
+        selectable={
+          new Map([
+            ["node_a", "Show details for A"],
+            ["node_b", "Show details for B"],
+          ])
+        }
+        stop={ids && { ids }}
+      />
+    );
+    const { container, rerender } = render(chart(["node_a", "node_b"]));
+    const marked = () => container.querySelectorAll("[data-selected]").length;
+    await waitFor(() => expect(marked()).toBe(2));
+    // Their details are not open, so their buttons are not pressed.
+    expect(container.querySelector('[aria-pressed="true"]')).toBeNull();
+    const before = theme.current;
+    theme.current = before === "dark" ? "light" : "dark";
+    rerender(chart(["node_b", "node_gone"]));
+    await waitFor(() => expect(renderMock).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(marked()).toBe(1));
+    rerender(chart(null));
+    expect(marked()).toBe(0);
+    theme.current = before;
+  });
+
   it("makes a state diagram's listed states selectable", async () => {
     renderMock.mockImplementationOnce(async (id: string) => ({
       svg: `<svg viewBox='0 0 100 100'><g class="node statediagram-state" id="${id}-state-s1-3"><rect /></g></svg>`,

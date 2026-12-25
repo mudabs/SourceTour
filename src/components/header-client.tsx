@@ -195,7 +195,7 @@ export function HeaderClient({ starCount }: HeaderClientProps) {
             </>
           )}
           <ThemeToggle />
-          {/* Index (diagram-index.tsx) is put here, and Take tour will be (#63). */}
+          {/* Index and Take tour are put here (workspace-action.tsx). */}
           <div id="workspace-actions" className="contents" />
           <button
             ref={menuButtonRef}

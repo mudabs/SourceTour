@@ -28,6 +28,11 @@ export const NO_ITEMS: DiagramItems = new Map();
 /** The map's node ids in its Mermaid source (`src/server/generate/graph.ts`). */
 const MAP_NODE = "node_";
 
+/** The id the map's drawing gives a part of its graph. */
+export function mapItemId(nodeId: string): string {
+  return MAP_NODE + nodeId;
+}
+
 /** The graph's own id of a map part. */
 export function mapNodeId(itemId: string): string {
   return itemId.slice(MAP_NODE.length);
@@ -59,7 +64,7 @@ export function mapItems(
         graph.edges.filter((e) => e.to === node.id).map((e) => e.from),
       );
       return [
-        MAP_NODE + node.id,
+        mapItemId(node.id),
         {
           label: text(node.label) || node.id,
           context:
