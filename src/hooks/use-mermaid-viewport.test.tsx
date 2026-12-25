@@ -514,6 +514,12 @@ describe("sections and the overview", () => {
       expect(top).toBeGreaterThanOrEqual(0);
       expect(bottom).toBeLessThanOrEqual(room().height);
     }
+    // One part again: back to a size that can be read.
+    const [first] = diagram.querySelectorAll("[data-area]");
+    first!.removeAttribute("data-selected");
+    act(() => result.current.revealSelection(true));
+    expect(middle()[2]).toBeGreaterThanOrEqual(0.75);
+    first!.setAttribute("data-selected", "");
     // A later step keeps the first view.
     act(() => result.current.holdView());
     act(() => result.current.returnToView());

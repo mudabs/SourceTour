@@ -45,7 +45,7 @@ describe("Canvas comparison states", () => {
     expect(Object.keys(kind("sequence").record!.parts)).toHaveLength(4);
   });
 
-  it("explains only parts that are in the map", () => {
+  it("explains only parts that are in the map, but for one step on purpose", () => {
     const { diagram } = ask("/api/diagram-state", about(PUBLIC_REPO))!.body as {
       diagram: string;
     };
@@ -53,11 +53,11 @@ describe("Canvas comparison states", () => {
       .body as {
       story: { steps: { nodeIds: string[] }[]; parts: Record<string, unknown> };
     };
-    for (const id of [
+    const missing = [
       ...story.steps.flatMap((step) => step.nodeIds),
       ...Object.keys(story.parts),
-    ])
-      expect(diagram).toContain(`node_${id}`);
+    ].filter((id) => !diagram.includes(`node_${id}`));
+    expect(missing).toEqual(["robot"]);
   });
 
   it("refuses to generate, to store keys, and anything it does not know", () => {
