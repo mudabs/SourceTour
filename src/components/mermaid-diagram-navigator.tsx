@@ -83,7 +83,9 @@ export function MermaidDiagramNavigator({
         setOpen(false);
     };
     const escape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") close();
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      close();
     };
     document.addEventListener("pointerdown", outside);
     document.addEventListener("focusin", outside);

@@ -1,0 +1,81 @@
+/* The selected part: compact, and it scrolls when a type has many fields. */
+.inspector {
+  position: relative;
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  max-height: 38%;
+  margin-top: 10px;
+  outline: none;
+}
+.inspector:focus-visible {
+  border-color: var(--accent);
+}
+.head {
+  flex-shrink: 0;
+  padding: 13px 52px 4px 16px;
+}
+.body {
+  min-height: 0;
+  padding: 0 16px 14px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.context {
+  margin-bottom: 4px;
+  color: var(--accent);
+  font-family: var(--font-mono, monospace);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.head h2 {
+  overflow-wrap: anywhere;
+  font-family: var(--font-display, inherit);
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+.lines {
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.basis {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 16px;
+  margin-top: 5px;
+}
+.files li > * {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+  color: var(--muted);
+  font-family: var(--font-mono, monospace);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.files li > a {
+  color: var(--accent);
+}
+.files li > a:hover span {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.files svg {
+  flex-shrink: 0;
+}
+@media (pointer: coarse) {
+  .files li > a {
+    min-height: 44px;
+  }
+}

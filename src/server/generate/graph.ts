@@ -3,10 +3,8 @@ import type {
   DiagramGraphEdge,
   DiagramGraphNode,
 } from "~/features/diagram/graph";
-import {
-  diagramGraphSchema,
-  normalizeDiagramText,
-} from "~/features/diagram/graph";
+import { diagramGraphSchema } from "~/features/diagram/graph";
+import { normalizeDiagramText } from "~/features/diagram/text";
 import type { RepositoryPathType } from "~/server/generate/github";
 
 export interface GraphValidationIssue {

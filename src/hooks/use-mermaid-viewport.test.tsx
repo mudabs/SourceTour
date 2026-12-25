@@ -402,6 +402,11 @@ function setupDrawing({
     diagram,
     middle,
     unmount,
+    /** Before the browser reports it. */
+    changeRoom: (height: number) => {
+      room = { ...room, height };
+    },
+    reportRoom: () => act(() => resize()),
     resizeTo: (width: number, height: number) => {
       room = { ...CONTAINER_BOUNDS, width, height };
       act(() => resize());
@@ -473,6 +478,23 @@ describe("sections and the overview", () => {
     act(() => plain.result.current.focusDiagram());
     expect(plain.middle()).toEqual(start);
     expect(plain.result.current.section).toBeNull();
+  });
+
+  it("brings a part chosen elsewhere into the room its details leave", () => {
+    const { result, diagram, changeRoom, reportRoom, middle } = setupDrawing();
+    const before = middle();
+    act(() => result.current.revealSelection());
+    expect(middle()).toEqual(before);
+
+    diagram
+      .querySelectorAll("[data-area]")[1]!
+      .setAttribute("aria-pressed", "true");
+    changeRoom(300);
+    act(() => result.current.revealSelection());
+    const shown = middle();
+    expect(shown[1]).toBe(3150);
+    reportRoom();
+    expect(middle()).toEqual(shown);
   });
 
   it("frames what is in view, and goes where the overview is clicked", () => {

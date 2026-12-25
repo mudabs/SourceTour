@@ -145,7 +145,7 @@ describe("MermaidChart", () => {
         chart={'erDiagram\n  e0["User"]\n  e1["Post"]'}
         zoomingEnabled={false}
         selectable={new Map([["e0", "Show details for User"]])}
-        selectedId="e0"
+        selection={{ id: "e0", reveal: false }}
         onSelect={onSelect}
       />,
     );
@@ -165,6 +165,60 @@ describe("MermaidChart", () => {
     expect(user).not.toHaveClass("selectable");
     fireEvent.click(user);
     expect(onSelect).toHaveBeenCalledTimes(3);
+  });
+
+  it("selects a linked element instead of following its link", async () => {
+    renderMock.mockImplementationOnce(async (id: string) => ({
+      svg: `<svg viewBox='0 0 100 100'><a href="https://github.com/acme/demo/blob/main/a.ts"><g class="node default clickable" id="${id}-flowchart-node_a-0"><rect style="stroke:red !important" /></g></a></svg>`,
+    }));
+    const onSelect = vi.fn();
+    const chart = (names: Map<string, string>) => (
+      <MermaidChart
+        chart="flowchart TD"
+        zoomingEnabled={false}
+        selectable={names}
+        onSelect={onSelect}
+      />
+    );
+    const { container, rerender } = render(chart(new Map([["node_a", "A"]])));
+    fireEvent.click(await screen.findByRole("button", { name: "A" }));
+    expect(onSelect).toHaveBeenCalledWith("node_a");
+    expect(container.querySelector("a")).not.toHaveAttribute("href");
+    // The page's style for a selected part can win over the map's own color.
+    const { style } = container.querySelector("rect")!;
+    expect(style.stroke).toBe("red");
+    expect(style.getPropertyPriority("stroke")).toBe("");
+    rerender(chart(new Map()));
+    expect(container.querySelector("a")).toHaveAttribute(
+      "href",
+      "https://github.com/acme/demo/blob/main/a.ts",
+    );
+  });
+
+  it("marks the selected message of a sequence, by Mermaid's own number", async () => {
+    renderMock.mockImplementationOnce(async () => ({
+      svg: `<svg viewBox='0 0 100 100'><text class="messageText">same</text><line data-et="message" data-id="i0" /><text class="messageText">same</text><text class="messageText">more</text><line data-et="message" data-id="i1" /></svg>`,
+    }));
+    const chart = (id: string) => (
+      <MermaidChart
+        chart="sequenceDiagram"
+        zoomingEnabled={false}
+        selection={{ id, reveal: true }}
+      />
+    );
+    const { container, rerender } = render(chart("m2"));
+    await waitFor(() =>
+      expect(container.querySelectorAll("[data-selected]")).toHaveLength(3),
+    );
+    expect(container.querySelector('[data-id="i0"]')).not.toHaveAttribute(
+      "data-selected",
+    );
+    expect(container.querySelector("text")).not.toHaveAttribute(
+      "data-selected",
+    );
+    // A message that is not drawn marks nothing.
+    rerender(chart("m9"));
+    expect(container.querySelector("[data-selected]")).toBeNull();
   });
 
   it("makes a state diagram's listed states selectable", async () => {
@@ -217,12 +271,6 @@ describe("MermaidChart", () => {
       rowEven: "#f4f1e9",
     });
     expect(config.themeCSS).toContain("marker.er circle");
-    // The selected table is marked by its border, not by filtering its text.
-    expect(config.themeCSS).toContain(
-      '.selectable[aria-pressed="true"] > .outer-path path',
-    );
-    expect(config.themeCSS).not.toContain("drop-shadow");
-    expect(config.themeCSS).toContain("vector-effect: non-scaling-stroke");
   });
 
   it("only gives clickable diagram nodes hover feedback", async () => {

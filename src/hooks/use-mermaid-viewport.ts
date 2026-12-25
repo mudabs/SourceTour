@@ -39,7 +39,7 @@ const SELECTION_MARGIN = 12;
 // Around a section or a selected part, and how large it may get to fill the room.
 const AREA_MARGIN = 24;
 const AREA_MAX_SCALE = 1.22;
-const SELECTED = '.rd-story-focus, [aria-pressed="true"]';
+const SELECTED = '.rd-story-focus, [aria-pressed="true"], [data-selected]';
 
 interface UseMermaidViewportOptions {
   fitPadding: number;
@@ -487,6 +487,37 @@ export function useMermaidViewport({
     else fitDiagram(true);
   }, [fitDiagram, showArea, showSection]);
 
+  /** Moves to the part just selected, in the room its details leave. */
+  const revealSelection = useCallback(() => {
+    const layer = interactionLayerRef.current;
+    const svgElement = diagramRef.current?.querySelector("svg");
+    if (!viewStateRef.current || !layer || !svgElement) return;
+    const area = getDrawnArea(
+      svgElement,
+      svgElement.querySelectorAll(SELECTED),
+      viewStateRef.current,
+    );
+    const room = getViewportBounds(layer);
+    if (!area || room.width <= 0 || room.height <= 0) return;
+    const view = moveToRoom(
+      viewStateRef.current,
+      roomRef.current,
+      room,
+      fitPadding,
+    );
+    viewStateRef.current = view;
+    roomRef.current = room;
+    // No closer than it takes to read, so what is around it stays in view.
+    showPoint(
+      area.x + area.width / 2,
+      area.y + area.height / 2,
+      Math.max(
+        view.scale,
+        getReadableScale(view.fitScale, getDiagramFontSize(svgElement)),
+      ),
+    );
+  }, [fitPadding, showPoint]);
+
   const scaleDiagramForReading = useCallback(() => {
     const containerElement = interactionLayerRef.current;
     const svgElement = diagramRef.current?.querySelector("svg");
@@ -929,6 +960,7 @@ export function useMermaidViewport({
     isPanZoomReady,
     paintOverview,
     prepareForRender,
+    revealSelection,
     section,
     sections,
     showOverviewPoint,

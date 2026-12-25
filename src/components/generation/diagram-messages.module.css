@@ -1,0 +1,42 @@
+/* A sequence's messages by number, between the drawing and their details. */
+.strip {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  /* Many messages scroll sideways, still from the first one. */
+  justify-content: safe center;
+  gap: 7px;
+  margin-top: 6px;
+  padding: 4px;
+  overflow-x: auto;
+}
+.strip > span {
+  margin-right: 6px;
+  color: var(--muted);
+  font-family: var(--font-mono, monospace);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.105em;
+  text-transform: uppercase;
+}
+.strip button {
+  flex-shrink: 0;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 6px;
+  border-radius: var(--canvas-radius-control);
+  background: var(--wash);
+  font-family: var(--font-mono, monospace);
+  font-size: 12px;
+  font-weight: 600;
+}
+.strip button[aria-pressed="true"] {
+  background: hsl(var(--neo-button));
+  color: hsl(var(--neo-button-text));
+}
+@media (pointer: coarse) {
+  .strip button {
+    min-width: 40px;
+    height: 44px;
+  }
+}

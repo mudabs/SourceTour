@@ -87,7 +87,7 @@ const map: Steps = async (page) => {
 const selected: Steps = async (page) => {
   await map(page);
   await page.locator(`${MAP} g.node[id*="-flowchart-node_basket-"]`).click();
-  await page.waitForSelector('[role="dialog"][aria-label="About Basket"]');
+  await page.waitForSelector('[aria-label="About Basket"]');
 };
 /** Moves to the order service; `open` shows the navigator again after it. */
 const section =
@@ -100,6 +100,13 @@ const section =
     const shown = await page.$('[role="group"][aria-label="Navigator"]');
     if (open !== Boolean(shown)) await clickButton(page, "Order service");
   };
+const index: Steps = async (page) => {
+  await map(page);
+  await page.locator('[aria-label="Diagram index"]').click();
+  await page.waitForSelector('[role="dialog"] li button');
+  // A blinking cursor would change the picture.
+  await page.addStyleTag({ content: "input { caret-color: transparent }" });
+};
 const fitted: Steps = async (page) => {
   await map(page);
   await clickButton(page, "Fit map");
@@ -120,6 +127,11 @@ const kind =
     if (drawn) await page.waitForSelector(MAP);
     await settled(page);
   };
+const type: Steps = async (page) => {
+  await kind("Class diagram")(page);
+  await page.locator(`${MAP} [aria-label="Show details for Order"]`).click();
+  await page.waitForSelector('[aria-label="About Order"]');
+};
 const rail: Steps = async (page) => {
   await map(page);
   await page.locator('[aria-label="Collapse diagrams"]').click();
@@ -132,9 +144,8 @@ const drawer: Steps = async (page) => {
 };
 const message: Steps = async (page) => {
   await kind("Sequence")(page);
-  await clickButton(page, "Details");
-  await page.locator("#part-m2 button").click();
-  await page.waitForSelector("#part-m2-details");
+  await page.locator('[aria-label^="Message 2:"]').click();
+  await page.waitForSelector('section[aria-label^="About"]');
 };
 const phoneKind =
   (label: string): Steps =>
@@ -150,6 +161,11 @@ const phoneKind =
     await page.waitForSelector(`section[aria-label="${label}"]`);
     await page.waitForSelector(MAP);
   };
+const phoneMessage: Steps = async (page) => {
+  await phoneKind("Sequence")(page);
+  await page.locator('[aria-label^="Message 2:"]').click();
+  await page.waitForSelector('section[aria-label^="About"]');
+};
 /** Opens a type, presses its button and waits for what follows. */
 const making =
   (open: Steps, button: string, result: string): Steps =>
@@ -157,9 +173,11 @@ const making =
     await open(page);
     await clickButton(page, button);
     await page.waitForSelector(`::-p-text(${result})`);
-    // The clock counts on: its digits would change the picture every second.
+    // The clock counts on: its digits, and their width, would change the
+    // picture every second.
     await page.addStyleTag({
-      content: '[aria-label$="seconds elapsed"] { visibility: hidden }',
+      content:
+        '[aria-label$="seconds elapsed"] { visibility: hidden; flex: none; width: 3em }',
     });
   };
 const stopped: Steps = async (page) => {
@@ -232,6 +250,12 @@ export const STATES: readonly CanvasState[] = [
   repo("selected", "12-source", DESKTOP, selected, ["select-diagram_hook"]),
   repo("selected-tablet", null, TABLET, selected, ["select-diagram_hook"]),
   repo("selected-phone", null, PHONE, selected, ["select-diagram_hook"]),
+  repo("selected-private", null, DESKTOP, selected, null, {
+    repository: PRIVATE_REPO,
+    theme: "light",
+  }),
+  repo("index", "11-index", DESKTOP, index, ["index"]),
+  repo("index-phone", null, PHONE, index, ["index"]),
   repo("tour", "13-tour", DESKTOP, tour, ["tour", "next"]),
   repo("tour-tablet", null, TABLET, tour, ["tour", "next"]),
   repo("tour-phone", "15-phone-tour", [390, 775], tour, ["tour", "next"]),
@@ -244,6 +268,7 @@ export const STATES: readonly CanvasState[] = [
     ["type-class"],
     { theme: "light" },
   ),
+  repo("type", null, DESKTOP, type, ["type-class", "select-c0"]),
   repo(
     "entities-tablet",
     "29-tablet-entities",
@@ -254,6 +279,11 @@ export const STATES: readonly CanvasState[] = [
   ),
   repo("sequence", "25-sequence", DESKTOP, kind("Sequence"), ["type-sequence"]),
   repo("message", "30-message", DESKTOP, message, [
+    "type-sequence",
+    "select-m2",
+  ]),
+  repo("message-phone", null, PHONE, phoneMessage, [
+    "toggle",
     "type-sequence",
     "select-m2",
   ]),
