@@ -107,7 +107,7 @@ Recorded on 2026-12-23 at the `canvas` commit `7bbdf19` and updated with the wor
 | Section picker | A menu beside the title         | Under the buttons beside the title, over the drawing                                                                                                                      |
 | Title          | Counts for every type           | Counts for the architecture map only                                                                                                                                      |
 | Header         | Index and Take tour             | Also Menu. Take tour is there only on the architecture map, once it has a story                                                                                           |
-| Actions        | None beside the title           | Story or Details, Info, Export, Regenerate, and Video where it is on. Regenerate remakes the architecture map, also from another type                                     |
+| Actions        | None beside the title           | Story or Details, Info, Export, Regenerate, and Video where it is on. Regenerate remakes the architecture map, also from another type once that is drawn                  |
 | Index          | For all types, without a filter | Has a filter. Missing for the five types that store no parts: C4 containers, Deployment, Folder map, File dependencies and Data flow. Their boxes link to files as before |
 
 ## Why the records cannot reach the live site

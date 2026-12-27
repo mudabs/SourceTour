@@ -324,7 +324,7 @@ export function RepositoryWorkspace({
                 regenerateRef={regenerate}
                 getSvg={getSvg}
                 pending={!presented}
-                exportDisabled={Boolean(kind) && !(record && recordDrawn)}
+                undrawn={Boolean(kind) && !(record && recordDrawn)}
                 readme={kind ? undefined : readme}
               />
             )}

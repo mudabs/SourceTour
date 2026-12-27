@@ -52,7 +52,7 @@ export function RepositoryToolbar({
   regenerateRef,
   getSvg,
   pending,
-  exportDisabled = false,
+  undrawn = false,
   readme,
 }: {
   repository: string;
@@ -67,7 +67,8 @@ export function RepositoryToolbar({
   regenerateRef: RefObject<HTMLButtonElement | null>;
   getSvg: () => SVGSVGElement | null;
   pending: boolean;
-  exportDisabled?: boolean;
+  /** The type shown is loading, failed or not made: nothing to export, and Regenerate would remake the map instead. */
+  undrawn?: boolean;
   readme?: { owner: string; repo: string };
 }) {
   return (
@@ -98,20 +99,22 @@ export function RepositoryToolbar({
         repository={repository}
         diagram={diagram}
         getSvg={getSvg}
-        disabled={pending || exportDisabled}
+        disabled={pending || undrawn}
         readme={readme}
       />
       <button
         ref={regenerateRef}
         type="button"
         className={styles.action}
-        disabled={regenerateDisabled || pending}
+        disabled={regenerateDisabled || pending || undrawn}
         title={
           regenerateDisabled
             ? "Regeneration is disabled for example repositories."
-            : view
-              ? "Regenerate the architecture map"
-              : "Regenerate"
+            : undrawn
+              ? "Open the architecture map to regenerate it."
+              : view
+                ? "Regenerate the architecture map"
+                : "Regenerate"
         }
         onClick={onRegenerate}
       >

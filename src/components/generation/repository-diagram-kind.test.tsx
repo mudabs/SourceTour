@@ -9,6 +9,7 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DiagramKindResponse } from "~/features/diagram/kinds";
+import type { DiagramStreamState } from "~/features/diagram/types";
 import { RepositoryWorkspace } from "./repository-workspace";
 
 const completions = new Map<string, () => void>();
@@ -592,15 +593,66 @@ describe("diagram types on the repository page", () => {
       );
     });
 
-    it("says that Regenerate remakes the map while another type is shown", () => {
+    it("keeps Regenerate, which remakes the map, off until the chosen type is drawn", async () => {
       open();
       const regenerate = screen.getByRole("button", { name: "Regenerate" });
+      expect(regenerate).toBeDisabled();
+      expect(regenerate).toHaveAttribute(
+        "title",
+        "Open the architecture map to regenerate it.",
+      );
+      await last().answer({ status: "missing" });
+      expect(regenerate).toBeDisabled();
+      choose("Make the Kind A");
+      expect(regenerate).toBeDisabled();
+      await last().answer({ error: "Please try again." }, 502);
+      expect(screen.getByText("Please try again.")).toBeVisible();
+      expect(regenerate).toBeDisabled();
+
+      choose("Architecture map");
+      expect(regenerate).toBeEnabled();
+      expect(regenerate).toHaveAttribute("title", "Regenerate");
+
+      choose("Kind A");
+      await last().answer(made("a"));
+      expect(regenerate).toBeDisabled();
+      act(() => completions.get("a")!());
+      expect(regenerate).toBeEnabled();
       expect(regenerate).toHaveAttribute(
         "title",
         "Regenerate the architecture map",
       );
-      choose("Architecture map");
-      expect(regenerate).toHaveAttribute("title", "Regenerate");
+    });
+
+    it("lets a failed map be made again when another type was chosen before", async () => {
+      const onRegenerate = vi.fn();
+      const page = (state: DiagramStreamState) => (
+        <RepositoryWorkspace
+          repository="acme/demo"
+          loading={false}
+          onRegenerate={onRegenerate}
+          onCancel={vi.fn()}
+          onRenderError={vi.fn()}
+          state={state}
+          kinds={testKinds}
+        />
+      );
+      const map = {
+        status: "complete",
+        diagram: "map",
+        explanation: "",
+      } as const;
+      const { rerender } = render(page(map));
+      act(() => completions.get("map")!());
+      choose("Test diagram");
+      await last().answer({ error: "Please try again." }, 502);
+      expect(screen.getByRole("button", { name: "Regenerate" })).toBeDisabled();
+
+      rerender(page({ ...map, status: "error", error: "The map failed." }));
+      const regenerate = screen.getByRole("button", { name: "Regenerate" });
+      expect(regenerate).toBeEnabled();
+      fireEvent.click(regenerate);
+      expect(onRegenerate).toHaveBeenCalledTimes(1);
     });
 
     it("clears the drawing, its details and its export at once on a switch", async () => {
