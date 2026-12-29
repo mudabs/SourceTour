@@ -42,6 +42,7 @@ function PanelButton({
 /** What can be done with the diagram on the stage, in one compact group. */
 export function RepositoryToolbar({
   repository,
+  view,
   diagram,
   detail,
   info,
@@ -51,10 +52,12 @@ export function RepositoryToolbar({
   regenerateRef,
   getSvg,
   pending,
-  exportDisabled = false,
+  undrawn = false,
   readme,
 }: {
   repository: string;
+  /** The type shown instead of the map. */
+  view?: string;
   diagram: string;
   detail: PanelToggle & { label: string };
   info: PanelToggle;
@@ -64,7 +67,8 @@ export function RepositoryToolbar({
   regenerateRef: RefObject<HTMLButtonElement | null>;
   getSvg: () => SVGSVGElement | null;
   pending: boolean;
-  exportDisabled?: boolean;
+  /** The type shown is loading, failed or not made: nothing to export, and Regenerate would remake the map instead. */
+  undrawn?: boolean;
   readme?: { owner: string; repo: string };
 }) {
   return (
@@ -90,21 +94,27 @@ export function RepositoryToolbar({
         pending={pending}
       />
       <DiagramExport
+        // Another type closes the menu and drops what it said about this one.
+        key={view}
         repository={repository}
         diagram={diagram}
         getSvg={getSvg}
-        disabled={pending || exportDisabled}
+        disabled={pending || undrawn}
         readme={readme}
       />
       <button
         ref={regenerateRef}
         type="button"
         className={styles.action}
-        disabled={regenerateDisabled || pending}
+        disabled={regenerateDisabled || pending || undrawn}
         title={
           regenerateDisabled
             ? "Regeneration is disabled for example repositories."
-            : "Regenerate"
+            : undrawn
+              ? "Open the architecture map to regenerate it."
+              : view
+                ? "Regenerate the architecture map"
+                : "Regenerate"
         }
         onClick={onRegenerate}
       >

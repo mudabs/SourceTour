@@ -160,12 +160,16 @@ describe("exportMermaidSvgAsPng", () => {
     const page = setup();
     const table = document.createElementNS("http://www.w3.org/2000/svg", "g");
     table.setAttribute("aria-pressed", "true");
+    // A tour's parts and a sequence's messages have only this mark.
+    table.setAttribute("data-selected", "");
     page.svg.append(table);
 
     await exportMermaidSvgAsPng(page.svg, "white");
 
     expect(page.sources[0]).not.toContain("aria-pressed");
+    expect(page.sources[0]).not.toContain("data-selected");
     expect(table.getAttribute("aria-pressed")).toBe("true");
+    expect(table.hasAttribute("data-selected")).toBe(true);
   });
 
   it("adds a link strip under the diagram, in the background's own colors", async () => {

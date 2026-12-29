@@ -47,7 +47,8 @@ export function ExportAction({
             className={styles.exportActionButton}
             aria-label={label}
             aria-busy={status === "busy"}
-            disabled={status === "busy"}
+            // Not `disabled`, which would drop the keyboard's place in the menu.
+            aria-disabled={status === "busy"}
             onPointerEnter={() => setPointerMotion(true)}
             onPointerDown={() => setPointerMotion(true)}
             onKeyDown={() => setPointerMotion(false)}
@@ -56,6 +57,7 @@ export function ExportAction({
                 setPointerMotion(false);
             }}
             onClick={async (event) => {
+              if (status === "busy") return;
               setPointerMotion(event.detail !== 0);
               if (reset.current) clearTimeout(reset.current);
               setStatus("busy");

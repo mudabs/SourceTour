@@ -115,6 +115,16 @@ const story: Steps = async (page) => {
   await map(page);
   await clickButton(page, "Story");
 };
+/** The Export menu over what `open` leaves on the screen. */
+const exporting =
+  (open: Steps): Steps =>
+  async (page) => {
+    await open(page);
+    await page.locator('button[title="Export"]:not(:disabled)').click();
+    await page.waitForSelector(
+      '[aria-label="Export diagram"][data-open="true"]',
+    );
+  };
 const tourTo =
   (step: number): Steps =>
   async (page) => {
@@ -269,6 +279,8 @@ export const STATES: readonly CanvasState[] = [
   repo("tour-parts-phone", null, [390, 775], tourTo(4), ["tour", "next"]),
   repo("tour-missing", null, DESKTOP, tourTo(5), null, { theme: "light" }),
   repo("story", null, DESKTOP, story, null),
+  repo("export", null, DESKTOP, exporting(map), null),
+  repo("export-phone", null, PHONE, exporting(phoneKind("Sequence")), null),
   repo("classes", "21-classes", DESKTOP, kind("Class diagram"), ["type-class"]),
   repo(
     "classes-light",
